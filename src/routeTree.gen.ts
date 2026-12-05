@@ -13,18 +13,11 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
-import { Route as AppReadRouteImport } from './routes/_app/read'
 import { Route as PlayTitleRouteImport } from './routes/play/$title'
-import { Route as ReaderBookRouteImport } from './routes/reader/$book'
 import { Route as WebIndexDothtmlRouteImport } from './routes/web/index[.]html'
-import { Route as AppReadIndexRouteImport } from './routes/_app/read/index'
-import { Route as AppReadMangaRouteImport } from './routes/_app/read/manga'
-import { Route as AppReadRequestsRouteImport } from './routes/_app/read/requests'
 import { Route as AppWatchIndexRouteImport } from './routes/_app/watch/index'
 import { Route as AppWatchTitleRouteImport } from './routes/_app/watch/$title'
 import { Route as AppWatchRequestsRouteImport } from './routes/_app/watch/requests'
-import { Route as AppReadMangaSeriesRouteImport } from './routes/_app/read/manga_.$series'
-import { Route as AppReadRequestIdRouteImport } from './routes/_app/read/request/$id'
 import { Route as AppWatchLibraryLibraryRouteImport } from './routes/_app/watch/library/$library'
 import { Route as AppWatchRequestTypeTmdbIdRouteImport } from './routes/_app/watch/request/$type.$tmdbId'
 
@@ -47,40 +40,15 @@ const AppIndexRoute = AppIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppReadRoute = AppReadRouteImport.update({
-  id: '/read',
-  path: '/read',
-  getParentRoute: () => AppRoute,
-} as any)
 const PlayTitleRoute = PlayTitleRouteImport.update({
   id: '/play/$title',
   path: '/play/$title',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ReaderBookRoute = ReaderBookRouteImport.update({
-  id: '/reader/$book',
-  path: '/reader/$book',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WebIndexDothtmlRoute = WebIndexDothtmlRouteImport.update({
   id: '/web/index.html',
   path: '/web/index.html',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppReadIndexRoute = AppReadIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppReadRoute,
-} as any)
-const AppReadMangaRoute = AppReadMangaRouteImport.update({
-  id: '/manga',
-  path: '/manga',
-  getParentRoute: () => AppReadRoute,
-} as any)
-const AppReadRequestsRoute = AppReadRequestsRouteImport.update({
-  id: '/requests',
-  path: '/requests',
-  getParentRoute: () => AppReadRoute,
 } as any)
 const AppWatchIndexRoute = AppWatchIndexRouteImport.update({
   id: '/watch/',
@@ -96,16 +64,6 @@ const AppWatchRequestsRoute = AppWatchRequestsRouteImport.update({
   id: '/watch/requests',
   path: '/watch/requests',
   getParentRoute: () => AppRoute,
-} as any)
-const AppReadMangaSeriesRoute = AppReadMangaSeriesRouteImport.update({
-  id: '/manga_/$series',
-  path: '/manga/$series',
-  getParentRoute: () => AppReadRoute,
-} as any)
-const AppReadRequestIdRoute = AppReadRequestIdRouteImport.update({
-  id: '/request/$id',
-  path: '/request/$id',
-  getParentRoute: () => AppReadRoute,
 } as any)
 const AppWatchLibraryLibraryRoute = AppWatchLibraryLibraryRouteImport.update({
   id: '/watch/library/$library',
@@ -123,18 +81,11 @@ export interface FileRoutesByFullPath {
   '/$': typeof SplatRoute
   '/': typeof AppIndexRoute
   '/login': typeof LoginRoute
-  '/read': typeof AppReadRouteWithChildren
   '/play/$title': typeof PlayTitleRoute
-  '/reader/$book': typeof ReaderBookRoute
   '/web/index.html': typeof WebIndexDothtmlRoute
-  '/read/manga': typeof AppReadMangaRoute
-  '/read/requests': typeof AppReadRequestsRoute
   '/watch/$title': typeof AppWatchTitleRoute
   '/watch/requests': typeof AppWatchRequestsRoute
-  '/read/': typeof AppReadIndexRoute
   '/watch/': typeof AppWatchIndexRoute
-  '/read/manga/$series': typeof AppReadMangaSeriesRoute
-  '/read/request/$id': typeof AppReadRequestIdRoute
   '/watch/library/$library': typeof AppWatchLibraryLibraryRoute
   '/watch/request/$type/$tmdbId': typeof AppWatchRequestTypeTmdbIdRoute
 }
@@ -142,17 +93,11 @@ export interface FileRoutesByTo {
   '/$': typeof SplatRoute
   '/login': typeof LoginRoute
   '/play/$title': typeof PlayTitleRoute
-  '/reader/$book': typeof ReaderBookRoute
   '/web/index.html': typeof WebIndexDothtmlRoute
   '/': typeof AppIndexRoute
-  '/read/manga': typeof AppReadMangaRoute
-  '/read/requests': typeof AppReadRequestsRoute
   '/watch/$title': typeof AppWatchTitleRoute
   '/watch/requests': typeof AppWatchRequestsRoute
-  '/read': typeof AppReadIndexRoute
   '/watch': typeof AppWatchIndexRoute
-  '/read/manga/$series': typeof AppReadMangaSeriesRoute
-  '/read/request/$id': typeof AppReadRequestIdRoute
   '/watch/library/$library': typeof AppWatchLibraryLibraryRoute
   '/watch/request/$type/$tmdbId': typeof AppWatchRequestTypeTmdbIdRoute
 }
@@ -161,19 +106,12 @@ export interface FileRoutesById {
   '/$': typeof SplatRoute
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
-  '/_app/read': typeof AppReadRouteWithChildren
   '/play/$title': typeof PlayTitleRoute
-  '/reader/$book': typeof ReaderBookRoute
   '/web/index.html': typeof WebIndexDothtmlRoute
   '/_app/': typeof AppIndexRoute
-  '/_app/read/manga': typeof AppReadMangaRoute
-  '/_app/read/requests': typeof AppReadRequestsRoute
   '/_app/watch/$title': typeof AppWatchTitleRoute
   '/_app/watch/requests': typeof AppWatchRequestsRoute
-  '/_app/read/': typeof AppReadIndexRoute
   '/_app/watch/': typeof AppWatchIndexRoute
-  '/_app/read/manga_/$series': typeof AppReadMangaSeriesRoute
-  '/_app/read/request/$id': typeof AppReadRequestIdRoute
   '/_app/watch/library/$library': typeof AppWatchLibraryLibraryRoute
   '/_app/watch/request/$type/$tmdbId': typeof AppWatchRequestTypeTmdbIdRoute
 }
@@ -183,18 +121,11 @@ export interface FileRouteTypes {
     | '/$'
     | '/'
     | '/login'
-    | '/read'
     | '/play/$title'
-    | '/reader/$book'
     | '/web/index.html'
-    | '/read/manga'
-    | '/read/requests'
     | '/watch/$title'
     | '/watch/requests'
-    | '/read/'
     | '/watch/'
-    | '/read/manga/$series'
-    | '/read/request/$id'
     | '/watch/library/$library'
     | '/watch/request/$type/$tmdbId'
   fileRoutesByTo: FileRoutesByTo
@@ -202,17 +133,11 @@ export interface FileRouteTypes {
     | '/$'
     | '/login'
     | '/play/$title'
-    | '/reader/$book'
     | '/web/index.html'
     | '/'
-    | '/read/manga'
-    | '/read/requests'
     | '/watch/$title'
     | '/watch/requests'
-    | '/read'
     | '/watch'
-    | '/read/manga/$series'
-    | '/read/request/$id'
     | '/watch/library/$library'
     | '/watch/request/$type/$tmdbId'
   id:
@@ -220,19 +145,12 @@ export interface FileRouteTypes {
     | '/$'
     | '/_app'
     | '/login'
-    | '/_app/read'
     | '/play/$title'
-    | '/reader/$book'
     | '/web/index.html'
     | '/_app/'
-    | '/_app/read/manga'
-    | '/_app/read/requests'
     | '/_app/watch/$title'
     | '/_app/watch/requests'
-    | '/_app/read/'
     | '/_app/watch/'
-    | '/_app/read/manga_/$series'
-    | '/_app/read/request/$id'
     | '/_app/watch/library/$library'
     | '/_app/watch/request/$type/$tmdbId'
   fileRoutesById: FileRoutesById
@@ -242,7 +160,6 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   PlayTitleRoute: typeof PlayTitleRoute
-  ReaderBookRoute: typeof ReaderBookRoute
   WebIndexDothtmlRoute: typeof WebIndexDothtmlRoute
 }
 
@@ -276,25 +193,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/read': {
-      id: '/_app/read'
-      path: '/read'
-      fullPath: '/read'
-      preLoaderRoute: typeof AppReadRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/play/$title': {
       id: '/play/$title'
       path: '/play/$title'
       fullPath: '/play/$title'
       preLoaderRoute: typeof PlayTitleRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reader/$book': {
-      id: '/reader/$book'
-      path: '/reader/$book'
-      fullPath: '/reader/$book'
-      preLoaderRoute: typeof ReaderBookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/web/index.html': {
@@ -303,27 +206,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/web/index.html'
       preLoaderRoute: typeof WebIndexDothtmlRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/read/': {
-      id: '/_app/read/'
-      path: '/'
-      fullPath: '/read/'
-      preLoaderRoute: typeof AppReadIndexRouteImport
-      parentRoute: typeof AppReadRoute
-    }
-    '/_app/read/manga': {
-      id: '/_app/read/manga'
-      path: '/manga'
-      fullPath: '/read/manga'
-      preLoaderRoute: typeof AppReadMangaRouteImport
-      parentRoute: typeof AppReadRoute
-    }
-    '/_app/read/requests': {
-      id: '/_app/read/requests'
-      path: '/requests'
-      fullPath: '/read/requests'
-      preLoaderRoute: typeof AppReadRequestsRouteImport
-      parentRoute: typeof AppReadRoute
     }
     '/_app/watch/': {
       id: '/_app/watch/'
@@ -346,20 +228,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppWatchRequestsRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/read/manga_/$series': {
-      id: '/_app/read/manga_/$series'
-      path: '/manga/$series'
-      fullPath: '/read/manga/$series'
-      preLoaderRoute: typeof AppReadMangaSeriesRouteImport
-      parentRoute: typeof AppReadRoute
-    }
-    '/_app/read/request/$id': {
-      id: '/_app/read/request/$id'
-      path: '/request/$id'
-      fullPath: '/read/request/$id'
-      preLoaderRoute: typeof AppReadRequestIdRouteImport
-      parentRoute: typeof AppReadRoute
-    }
     '/_app/watch/library/$library': {
       id: '/_app/watch/library/$library'
       path: '/watch/library/$library'
@@ -377,27 +245,7 @@ declare module '@tanstack/react-router' {
   }
 }
 
-interface AppReadRouteChildren {
-  AppReadMangaRoute: typeof AppReadMangaRoute
-  AppReadRequestsRoute: typeof AppReadRequestsRoute
-  AppReadIndexRoute: typeof AppReadIndexRoute
-  AppReadMangaSeriesRoute: typeof AppReadMangaSeriesRoute
-  AppReadRequestIdRoute: typeof AppReadRequestIdRoute
-}
-
-const AppReadRouteChildren: AppReadRouteChildren = {
-  AppReadMangaRoute: AppReadMangaRoute,
-  AppReadRequestsRoute: AppReadRequestsRoute,
-  AppReadIndexRoute: AppReadIndexRoute,
-  AppReadMangaSeriesRoute: AppReadMangaSeriesRoute,
-  AppReadRequestIdRoute: AppReadRequestIdRoute,
-}
-
-const AppReadRouteWithChildren =
-  AppReadRoute._addFileChildren(AppReadRouteChildren)
-
 interface AppRouteChildren {
-  AppReadRoute: typeof AppReadRouteWithChildren
   AppIndexRoute: typeof AppIndexRoute
   AppWatchTitleRoute: typeof AppWatchTitleRoute
   AppWatchRequestsRoute: typeof AppWatchRequestsRoute
@@ -407,7 +255,6 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppReadRoute: AppReadRouteWithChildren,
   AppIndexRoute: AppIndexRoute,
   AppWatchTitleRoute: AppWatchTitleRoute,
   AppWatchRequestsRoute: AppWatchRequestsRoute,
@@ -423,7 +270,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   PlayTitleRoute: PlayTitleRoute,
-  ReaderBookRoute: ReaderBookRoute,
   WebIndexDothtmlRoute: WebIndexDothtmlRoute,
 }
 export const routeTree = rootRouteImport

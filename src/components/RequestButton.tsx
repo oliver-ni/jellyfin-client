@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { colors, radii, space } from '@/theme/tokens.stylex'
 import { Button, type ButtonSize } from './Button'
 
-/** Files a request (a film, seasons of a series, a manga) with its pending and error states. */
+/** Files a request (a film, seasons of a series) with its pending and error states. */
 export function RequestButton({
   request: send,
   size,
