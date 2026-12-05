@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
-import { Link, Outlet, createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Devices, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -8,16 +8,12 @@ import { Menu, MenuItem, MenuTrigger, Popover, Button as AriaButton } from 'reac
 import { BrandMark } from '@/components/BrandMark'
 import { QuickConnectDialog } from '@/components/QuickConnectDialog'
 import { SearchPalette } from '@/components/SearchPalette'
-import { Segmented } from '@/components/Segmented'
 import { useRouteGhost } from '@/hooks/useRouteGhost'
 import { logout } from '@/lib/auth'
 import { libraryLink } from '@/lib/item-link'
 import { springs } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { SECTIONS, sectionOf } from '@/lib/section'
-import { KOMGA_URL } from '@/komga/api'
 import { requireSession, useSession, type Session } from '@/lib/session'
-import { signOut as komgaSignOut } from '@/komga/queries'
 import { signOut as seerrSignOut, useSeerr } from '@/seerr/queries'
 import { glass, overlay } from '@/theme/glass'
 import { menu } from '@/theme/menu'
@@ -56,7 +52,6 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 function TopNav({ session }: { session: Session }) {
   const navigate = useNavigate()
-  const section = useLocation({ select: (l) => sectionOf(l.pathname) })
   const views = useQuery(queries.views(session.userId))
   const libraries = views.data?.Items?.filter((v) => v.CollectionType !== 'playlists') ?? []
   const [searchOpen, setSearchOpen] = useState(false)
@@ -77,12 +72,7 @@ function TopNav({ session }: { session: Session }) {
 
   return (
     <header {...stylex.props(styles.nav)}>
-      <SearchPalette
-        userId={session.userId}
-        section={section}
-        isOpen={searchOpen}
-        onOpenChange={setSearchOpen}
-      />
+      <SearchPalette userId={session.userId} isOpen={searchOpen} onOpenChange={setSearchOpen} />
       <QuickConnectDialog
         userName={session.userName}
         isOpen={quickConnectOpen}
@@ -95,38 +85,14 @@ function TopNav({ session }: { session: Session }) {
       >
         <BrandMark />
       </Link>
-      {KOMGA_URL && (
-        <div {...stylex.props(styles.section)}>
-          <Segmented
-            label="Section"
-            options={SECTIONS}
-            selected={section}
-            onChange={(next) => void navigate({ to: next === 'read' ? '/read' : '/watch' })}
-            style={styles.switch}
-          />
-        </div>
-      )}
       <nav aria-label="Libraries" {...stylex.props(glass.surface, styles.links)}>
-        {section === 'watch' ? (
-          <>
-            <NavLink to="/watch">Home</NavLink>
-            {libraries.map((lib) => (
-              <NavLink key={lib.Id} {...libraryLink(lib)}>
-                {lib.Name}
-              </NavLink>
-            ))}
-          </>
-        ) : (
-          <>
-            <NavLink to="/read">Home</NavLink>
-            <NavLink to="/read/manga">Manga</NavLink>
-          </>
-        )}
-        {seerr && seerr.state !== 'unavailable' && (
-          <NavLink to={section === 'watch' ? '/watch/requests' : '/read/requests'}>
-            Requests
+        <NavLink to="/watch">Home</NavLink>
+        {libraries.map((lib) => (
+          <NavLink key={lib.Id} {...libraryLink(lib)}>
+            {lib.Name}
           </NavLink>
-        )}
+        ))}
+        {seerr && seerr.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
       </nav>
       <div {...stylex.props(styles.right)}>
         <AriaButton
@@ -163,7 +129,7 @@ function TopNav({ session }: { session: Session }) {
               onAction={async (key) => {
                 if (key === 'quick-connect') setQuickConnectOpen(true)
                 if (key === 'logout') {
-                  await Promise.all([logout(), seerrSignOut(), komgaSignOut()])
+                  await Promise.all([logout(), seerrSignOut()])
                   await navigate({ to: '/login', replace: true })
                 }
               }}
@@ -189,10 +155,7 @@ function TopNav({ session }: { session: Session }) {
 }
 
 type NavLinkProps = { children: ReactNode } & (
-  | {
-      to: '/watch' | '/watch/requests' | '/read' | '/read/manga' | '/read/requests'
-      params?: undefined
-    }
+  | { to: '/watch' | '/watch/requests'; params?: undefined }
   | ReturnType<typeof libraryLink>
 )
 
@@ -250,13 +213,6 @@ const styles = stylex.create({
     fontSize: 18,
     lineHeight: 1,
     borderRadius: radii.full,
-  },
-  section: {
-    pointerEvents: 'auto',
-    display: 'flex',
-  },
-  switch: {
-    height: sizes.navControl,
   },
   links: {
     pointerEvents: 'auto',

@@ -1,8 +1,8 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 
-const ROOTS = ['/watch', '/read', '/reader', '/play', '/login', '/web']
+const ROOTS = ['/watch', '/play', '/login', '/web']
 
-/** Paths from before the Watch/Read split lived at the root; they are Watch's now. */
+/** Paths that used to live at the root are under `/watch` now. */
 export const Route = createFileRoute('/$')({
   beforeLoad: ({ location }) => {
     if (ROOTS.some((r) => location.pathname === r || location.pathname.startsWith(`${r}/`))) {

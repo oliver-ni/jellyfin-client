@@ -49,15 +49,6 @@ or as Docker `--build-arg`s); leave them unset for a generic build:
   `https://<client origin>/sso/OID/redirect/<provider>` as a redirect URI with the provider. How
   the hand-off works is in `src/lib/sso.ts`.
 
-Manga comes from a [Komga](https://komga.org) server named at build time with
-`VITE_KOMGA_URL=https://komga.example.com`, which adds a Manga tab: the library, continue reading, series
-pages and a reader (paged, right-to-left for manga; one strip for webtoons) that keeps bookmarks in
-Komga. The browser talks to Komga directly, so Komga must allow the client's origin in
-`komga.cors.allowed-origins`, and the two should be the same site (for example `ochazuke.org` and
-`komga.ochazuke.org`) so its session cookie travels. Signing in is Komga's own, opened in a popup the
-first time: its OIDC flow named by `VITE_SSO_PROVIDER` when set (register the provider under that
-name in Komga too), otherwise its login page. How that works is in `src/komga/queries.ts`.
-
 Seerr is reached through the app's own origin at `/seerr`; point the dev proxy at an instance with
 `SEERR_URL=https://seerr.example.com npm run dev` (or a `.env.local`). Its session is made from the
 Jellyfin one through Quick Connect, so nobody types a password twice; turn Quick Connect on in the
@@ -68,12 +59,6 @@ aired, last searched, import blocked). It's read through a same-origin `/sonarr`
 API key on the way and admits only a handful of GETs, so the key never reaches the browser:
 `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`. The Docker image does the same
 from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
-
-Manga can be requested too when the server runs the manga request service next to Suwayomi (in
-[oliver-ni/nix](https://github.com/oliver-ni/nix), `modules/nixos/manga/requests.py`): search finds
-titles on its sources and Requests lists their chapters as they download. The client reaches it at
-`/suwayomi`, which the server should open only to requests carrying a Seerr session; in
-development, `SUWAYOMI_REQUESTS_URL=http://localhost:4568 npm run dev`.
 
 ### Throwaway Jellyfin + Seerr + Sonarr
 
