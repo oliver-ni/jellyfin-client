@@ -92,7 +92,7 @@ function TopNav({ session }: { session: Session }) {
             {lib.Name}
           </NavLink>
         ))}
-        {seerr && seerr.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
+        {seerr?.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
       </nav>
       <div {...stylex.props(styles.right)}>
         <AriaButton
