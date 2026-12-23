@@ -51,6 +51,7 @@ function LoginPage() {
     persister: undefined,
   })
   const server = probe.data ?? null
+  const serverName = server?.serverName ?? host(serverUrl ?? '')
   const probeError = probe.error ? messageOf(probe.error) : null
 
   const signIn = useMutation({
@@ -87,6 +88,7 @@ function LoginPage() {
         <CredentialsStep
           key={serverUrl}
           serverUrl={serverUrl}
+          serverName={serverName}
           ready={server !== null}
           busy={signIn.isPending}
           error={signIn.error ? messageOf(signIn.error) : probeError}
@@ -95,7 +97,7 @@ function LoginPage() {
             <>
               {SSO_PROVIDER && (
                 <Button variant="ghost" size="sm" onPress={() => setWithPassword(false)}>
-                  Back to {server?.serverName ?? host(serverUrl)} account
+                  Back to {serverName} account
                 </Button>
               )}
               {changeServer && (
@@ -173,7 +175,7 @@ function SsoStep({ server, error, onContinue, onUsePassword }: SsoStepProps) {
       error={error}
       footer={
         <Button variant="ghost" size="sm" onPress={onUsePassword}>
-          Use a password instead
+          Use a Jellyfin password instead
         </Button>
       }
     >
@@ -190,6 +192,7 @@ function SsoStep({ server, error, onContinue, onUsePassword }: SsoStepProps) {
 
 interface CredentialsStepProps extends StepProps {
   serverUrl: string
+  serverName: string
   /** Whether the server has answered, so a submit can go somewhere. */
   ready: boolean
   onSubmit: (credentials: { username: string; password: string }) => void
@@ -198,6 +201,7 @@ interface CredentialsStepProps extends StepProps {
 
 function CredentialsStep({
   serverUrl,
+  serverName,
   ready,
   busy,
   error,
@@ -211,7 +215,16 @@ function CredentialsStep({
     onSubmit({ username, password })
   }
   return (
-    <Step title="Sign in" subtitle={!FIXED_SERVER && host(serverUrl)} error={error} footer={footer}>
+    <Step
+      title={SSO_PROVIDER ? 'Sign in with a Jellyfin password' : 'Sign in'}
+      subtitle={
+        SSO_PROVIDER
+          ? `Your ${serverName} account password won’t work here.`
+          : !FIXED_SERVER && host(serverUrl)
+      }
+      error={error}
+      footer={footer}
+    >
       <Form onSubmit={submit} {...stylex.props(styles.form)}>
         <TextField
           label="Username"
