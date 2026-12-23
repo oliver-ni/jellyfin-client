@@ -1,8 +1,20 @@
 import { createClientConfig } from '@/api/client-config'
 import { client } from '@/api/gen/client.gen'
-import { authenticateUserByName, getCurrentUser, getPublicSystemInfo } from '@/api/gen/sdk.gen'
+import {
+  authenticateUserByName,
+  getCurrentUser,
+  getPublicSystemInfo,
+  reportSessionEnded,
+} from '@/api/gen/sdk.gen'
 import { clearPersistedQueries } from './query'
-import { authorizationHeader, normalizeServerUrl, setSession, type Session } from './session'
+import {
+  authorizationHeader,
+  getSavedSession,
+  getSession,
+  normalizeServerUrl,
+  setSession,
+  type Session,
+} from './session'
 
 function applySession(session: Session | null) {
   setSession(session)
@@ -82,7 +94,36 @@ export async function loginWithToken(server: Server, accessToken: string) {
   await startSession(server, { userId: data.Id, userName: data.Name ?? '', accessToken })
 }
 
+/**
+ * A token the server no longer accepts ends the session; the reload then lands on sign-in through
+ * `requireSession`, which brings the user back here afterwards. Quick Connect also answers 401
+ * when it is turned off, so its calls don't count.
+ */
+client.interceptors.response.use(async (response, request) => {
+  const session = getSession()
+  if (
+    response.status === 401 &&
+    session &&
+    request.headers.get('Authorization') === authorizationHeader(session.accessToken) &&
+    !new URL(request.url).pathname.includes('/QuickConnect/')
+  ) {
+    // Another tab may have signed in again already; the reload then picks that session up.
+    if (getSavedSession()?.accessToken === session.accessToken) {
+      applySession(null)
+      await clearPersistedQueries()
+    }
+    window.location.reload()
+  }
+  return response
+})
+
+/** Also revokes the token on the server, without waiting: signing out has to work offline. */
 export async function logout() {
+  const token = getSession()?.accessToken
+  void reportSessionEnded({
+    headers: { Authorization: authorizationHeader(token) },
+    keepalive: true,
+  })
   applySession(null)
   await clearPersistedQueries()
 }

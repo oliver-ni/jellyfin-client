@@ -183,6 +183,9 @@ function NavLink({ children, ...target }: NavLinkProps) {
   )
 }
 
+/** The phone's bottom bar is taller than the top bar's controls, so its links are 44px touch targets. */
+const BOTTOM_NAV_HEIGHT = '52px'
+
 const styles = stylex.create({
   shell: {
     minHeight: '100dvh',
@@ -219,7 +222,7 @@ const styles = stylex.create({
     display: 'flex',
     alignItems: 'center',
     gap: space.xxs,
-    height: sizes.navControl,
+    height: { default: sizes.navControl, '@media (max-width: 720px)': BOTTOM_NAV_HEIGHT },
     padding: space.xs,
     borderRadius: radii.full,
     position: {
@@ -364,7 +367,7 @@ const styles = stylex.create({
     flexDirection: 'column',
     paddingBottom: {
       default: 0,
-      '@media (max-width: 720px)': `calc(${sizes.navControl} + 2 * ${space.lg})`,
+      '@media (max-width: 720px)': `calc(${BOTTOM_NAV_HEIGHT} + 2 * ${space.lg})`,
     },
   },
 })

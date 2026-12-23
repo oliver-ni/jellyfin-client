@@ -111,6 +111,9 @@ export function Player({
     [store],
   )
 
+  // A touch on the bare video only brings the controls back; the next one plays or pauses.
+  const revealing = useRef(false)
+
   useFullscreenState(container, store)
   useSegments(store, segments)
   const { handlers, hidden } = useControlsVisibility(store)
@@ -140,7 +143,12 @@ export function Player({
             ref={videoRef}
             playsInline
             preload="auto"
-            onClick={() => togglePlayback(engine, store)}
+            onPointerDown={(e) => {
+              revealing.current = e.pointerType === 'touch' && !store.getState().controlsVisible
+            }}
+            onClick={() => {
+              if (!revealing.current) togglePlayback(engine, store)
+            }}
             onDoubleClick={() => toggleFullscreen(container.current)}
             {...stylex.props(styles.video)}
           />

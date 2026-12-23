@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent, type RefObject } from 'react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+  type RefObject,
+} from 'react'
 import { useStore } from 'zustand'
 import type { PlayerEngine } from './engine'
 import { flash, type PlayerStore } from './store'
@@ -31,7 +38,9 @@ export function useControlsVisibility(store: PlayerStore) {
       handlers: {
         onPointerMove: show,
         onPointerDown: show,
-        onPointerLeave: () => {
+        // Touch pointers leave when the finger lifts, which is not the cursor leaving the player.
+        onPointerLeave: (e: PointerEvent) => {
+          if (e.pointerType === 'touch') return
           window.clearTimeout(timer.current)
           if (!pinned()) store.setState({ controlsVisible: false })
         },

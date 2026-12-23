@@ -114,16 +114,21 @@ function RequestPage() {
 
 /**
  * The title-level action: a film's request or its state; for a series, one request covering
- * every open season when there are several (single seasons are requested from their tab).
+ * every open season, which each season's tab also offers on its own.
  */
 function HeroAction({ title }: { title: seerr.MovieDetails | seerr.TvDetails }) {
   if (title.type === 'tv') {
     const open = seerr.openSeasons(title).map((s) => s.number)
-    return open.length > 1 ? (
+    if (open.length === 0) return null
+    return (
       <RequestButton request={() => requestTitle(title, open)} size="lg">
-        Request all {open.length} seasons
+        {open.length > 1
+          ? `Request all ${open.length} seasons`
+          : title.seasons.length > 1
+            ? `Request season ${open[0]}`
+            : 'Request'}
       </RequestButton>
-    ) : null
+    )
   }
   if (seerr.requestable(title.availability)) {
     return (

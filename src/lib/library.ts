@@ -158,7 +158,8 @@ export function libraryItemsQuery({ userId, libraryId, itemTypes, search }: Libr
     fields: CARD_FIELDS,
     enableImageTypes: ['Primary'],
     imageTypeLimit: 1,
-    limit: PAGE_SIZE,
+    // The server reshuffles on every request, so pages of a random order would repeat and skip titles.
+    limit: sort.key === 'random' ? undefined : PAGE_SIZE,
   }
 
   return infiniteQueryOptions({

@@ -1,6 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
 import { Link, type LinkProps } from '@tanstack/react-router'
-import { Play } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
 import type { ReactNode, Ref } from 'react'
 import { fadeUp, springs, type MorphShape } from '@/lib/motion'
@@ -55,11 +54,6 @@ export function Card({
           {...stylex.props(styles.media, shape === 'poster' ? styles.poster : styles.landscape)}
         >
           <BlurImage src={image?.url} blurhash={image?.blurhash} alt="" style={media.fill} />
-          <div {...stylex.props(media.hoverScrim)}>
-            <span {...stylex.props(media.playBadge)}>
-              <Play size={18} weight="fill" />
-            </span>
-          </div>
           {children}
         </m.div>
         <div {...stylex.props(styles.meta)}>
