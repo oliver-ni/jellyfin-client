@@ -28,7 +28,7 @@ import type {
   Thumbnail,
 } from '@/player'
 import { buildDeviceProfile } from './device-profile'
-import { audioStreamLabel, codecLabel, episodeCode, languageName, resolutionLabel } from './format'
+import { codecLabel, episodeCode, resolutionLabel, trackLabel } from './format'
 import { CARD_FIELDS } from './queries'
 import { landscapeImage } from './images'
 import { getDeviceId, getSession } from './session'
@@ -206,22 +206,6 @@ function deliveryLabel(method: PlayMethod, ms: MediaSourceInfo): string {
   return parts.filter((p): p is string => Boolean(p)).join(' · ')
 }
 
-/** "Language · codec · channels", led by the stream title only when it says something more. */
-function trackLabel(s: MediaStream): string {
-  const tech =
-    s.Type === 'Audio'
-      ? audioStreamLabel(s)
-      : [languageName(s.Language), codecLabel(s.Codec)].filter(Boolean).join(' · ')
-  const title = s.Title?.trim()
-  if (!title) return tech || 'Unknown'
-  const known = tech.toLowerCase()
-  const novel = title
-    .toLowerCase()
-    .split(/[^a-z0-9.]+/)
-    .some((w) => w && !known.includes(w))
-  return novel && tech ? `${title} · ${tech}` : novel ? title : tech
-}
-
 function toAudioTrack(s: MediaStream): AudioTrack {
   return { id: String(s.Index ?? 0), label: trackLabel(s), language: s.Language ?? undefined }
 }
@@ -273,7 +257,19 @@ export const playbackQueries = {
   ) =>
     queryOptions({
       queryKey: ['playback-session', itemId, mediaSourceId, selection],
-      queryFn: ({ signal }) => negotiatePlayback(itemId, mediaSourceId, userId, selection, signal),
+      queryFn: ({ signal }) => {
+        const negotiate = (s: PlaybackSelection) =>
+          negotiatePlayback(itemId, mediaSourceId, userId, s, signal)
+        // A track the server won't play must not make the episode unplayable.
+        return negotiate(selection).catch((error: unknown) => {
+          // Subtitles turned off (-1) stay off.
+          const subtitleIndex = selection.subtitleIndex === -1 ? -1 : null
+          if (selection.audioIndex === null && selection.subtitleIndex === subtitleIndex) {
+            throw error
+          }
+          return negotiate({ ...selection, audioIndex: null, subtitleIndex })
+        })
+      },
       staleTime: Infinity,
       gcTime: 0,
       retry: false,
