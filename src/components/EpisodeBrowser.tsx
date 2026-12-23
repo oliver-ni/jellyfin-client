@@ -272,11 +272,11 @@ const styles = stylex.create({
   input: {
     width: 108,
     height: 32,
-    paddingInline: space.sm,
+    paddingInline: space.md,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.border,
-    borderRadius: radii.md,
+    borderRadius: radii.full,
     backgroundColor: colors.surface,
     color: colors.text,
     fontSize: 13,
