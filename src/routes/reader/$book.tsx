@@ -408,9 +408,9 @@ function Reader({ book, direction, pages }: ReaderProps) {
               Bookmark couldn’t sync.{' '}
               <button
                 type="button"
-                onClick={() =>
-                  save({ page, completed: !!book.progress?.completed || page === count })
-                }
+                onClick={() => {
+                  if (progress.variables) save(progress.variables)
+                }}
               >
                 Retry
               </button>
