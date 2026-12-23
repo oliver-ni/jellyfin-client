@@ -91,6 +91,7 @@ async function negotiatePlayback(
   userId: string,
   selection: PlaybackSelection,
   signal?: AbortSignal,
+  allowDirect = true,
 ): Promise<PlaybackSession> {
   const maxBitrate =
     selection.qualityId === AUTO_QUALITY ? MAX_BITRATE : Number(selection.qualityId)
@@ -105,8 +106,8 @@ async function negotiatePlayback(
       AudioStreamIndex: selection.audioIndex,
       SubtitleStreamIndex: selection.subtitleIndex,
       MediaSourceId: mediaSourceId,
-      EnableDirectPlay: true,
-      EnableDirectStream: true,
+      EnableDirectPlay: allowDirect,
+      EnableDirectStream: allowDirect,
       EnableTranscoding: true,
       AllowVideoStreamCopy: true,
       AllowAudioStreamCopy: true,
@@ -115,7 +116,24 @@ async function negotiatePlayback(
     signal,
   })
   if (error || !data) throw new Error('Could not get playback info from the server.')
-  return toPlaybackSession(itemId, data, selection)
+  const session = toPlaybackSession(itemId, data, selection)
+  if (allowDirect && session.playMethod !== 'Transcode' && !playsChosenAudio(session)) {
+    const pinned = { ...selection, audioIndex: Number(session.source.audioTrackId) }
+    // An account that may only play files directly still gets the file.
+    return negotiatePlayback(itemId, mediaSourceId, userId, pinned, signal, false).catch(
+      () => session,
+    )
+  }
+  return session
+}
+
+/**
+ * Whether the untouched file plays the chosen audio. Browsers may start on the track flagged as
+ * default, while the server only checks that the chosen one comes first in the file.
+ */
+function playsChosenAudio({ mediaSource, source }: PlaybackSession): boolean {
+  const flagged = mediaSource.MediaStreams?.find((s) => s.Type === 'Audio' && s.IsDefault)
+  return !flagged || !source.audioTrackId || String(flagged.Index) === source.audioTrackId
 }
 
 const PLAYBACK_ERRORS: Record<NonNullable<PlaybackInfoResponse['ErrorCode']>, string> = {
