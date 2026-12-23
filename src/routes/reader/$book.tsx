@@ -357,7 +357,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
             <Select
               aria-label="Reading mode"
               value={mode}
-              onChange={setMode}
+              onChange={(next) => { setJump(page); setMode(next) }}
               options={[
                 { key: 'auto', label: 'From series' },
                 { key: 'rtl', label: 'Right to left' },
