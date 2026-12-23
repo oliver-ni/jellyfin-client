@@ -262,8 +262,12 @@ export const playbackQueries = {
           negotiatePlayback(itemId, mediaSourceId, userId, s, signal)
         // A track the server won't play must not make the episode unplayable.
         return negotiate(selection).catch((error: unknown) => {
-          if (selection.audioIndex === null && selection.subtitleIndex === null) throw error
-          return negotiate({ ...selection, audioIndex: null, subtitleIndex: null })
+          // Subtitles turned off (-1) stay off.
+          const subtitleIndex = selection.subtitleIndex === -1 ? -1 : null
+          if (selection.audioIndex === null && selection.subtitleIndex === subtitleIndex) {
+            throw error
+          }
+          return negotiate({ ...selection, audioIndex: null, subtitleIndex })
         })
       },
       staleTime: Infinity,
