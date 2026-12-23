@@ -66,20 +66,27 @@ export const NONE_KEY = '__none__'
 export function OptionSection({ title, options, selected, onSelect, none }: OptionSectionProps) {
   const items = none ? [{ id: NONE_KEY, label: none }, ...options] : options
   const selectedKey = selected ?? (none ? NONE_KEY : null)
+  // Item ids must be unique across the whole menu, and a track can share its id with a size.
+  const prefix = `${title}:`
   return (
     <MenuSection
       selectionMode="single"
-      selectedKeys={selectedKey ? [selectedKey] : []}
+      selectedKeys={selectedKey ? [prefix + selectedKey] : []}
       onSelectionChange={(keys) => {
         if (keys === 'all') return
         const key = keys.values().next().value as Key | undefined
-        if (key != null) onSelect(String(key))
+        if (key != null) onSelect(String(key).slice(prefix.length))
       }}
       {...stylex.props(styles.section)}
     >
       <Header {...stylex.props(styles.header)}>{title}</Header>
       {items.map((opt) => (
-        <MenuItem key={opt.id} id={opt.id} textValue={opt.label} {...stylex.props(styles.item)}>
+        <MenuItem
+          key={opt.id}
+          id={prefix + opt.id}
+          textValue={opt.label}
+          {...stylex.props(styles.item)}
+        >
           {({ isSelected }) => (
             <>
               <span {...stylex.props(styles.check, isSelected && styles.checkOn)}>
