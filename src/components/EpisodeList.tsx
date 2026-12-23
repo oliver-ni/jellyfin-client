@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { createLink, Link } from '@tanstack/react-router'
 import { Check, Play } from '@phosphor-icons/react'
-import { AnimatePresence, motion as m } from 'motion/react'
+import { AnimatePresence, cancelFrame, frame, motion as m } from 'motion/react'
 import { useLayoutEffect, useRef, type Ref } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
@@ -79,8 +79,8 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
   const rowRef = useRef<HTMLLIElement>(null)
   const stillRef = useRef<HTMLAnchorElement>(null)
 
-  // Scrolls the open row into view a frame after the router's scroll reset; declared before the
-  // morph target so it runs first in that frame and the target is measured where the row ends up.
+  // Scroll after the router reset and Motion's keyframe measurements, which restore window scroll
+  // and would cancel smooth scrolling. Schedule before the morph target measures its destination.
   // Jumps when the row mounted open (arriving by link) and glides when it opened in place.
   const lastExpanded = useRef(expanded)
   useLayoutEffect(() => {
@@ -88,15 +88,16 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
     const arriving = lastExpanded.current === expanded
     lastExpanded.current = expanded
     if (!expanded || !row) return
-    const frame = requestAnimationFrame(() => {
+    const scroll = () => {
       const { top, bottom } = row.getBoundingClientRect()
       const viewport = window.innerHeight
       if (top >= 0 && bottom <= viewport) return
       const far = Math.abs((top + bottom) / 2 - viewport / 2) > viewport
       const behavior = arriving || far ? 'instant' : 'smooth'
       row.scrollIntoView({ block: 'center', behavior })
-    })
-    return () => cancelAnimationFrame(frame)
+    }
+    frame.render(scroll)
+    return () => cancelFrame(scroll)
   }, [expanded])
 
   const source = useMorphTarget(id, 'landscape', stillRef)
