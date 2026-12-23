@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
@@ -92,20 +92,24 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
     placeholderData: keepPreviousData,
   })
 
-  // Seerr also knows titles by their other names, which Jellyfin's search misses.
+  // Seerr also knows titles by their other names, which Jellyfin's search misses. Each is loaded on
+  // its own because Jellyfin's list endpoint skips library access for explicit ids.
   const found = library.data?.Items ?? []
-  const otherIds = (discover.data ?? []).flatMap((t) =>
-    t.jellyfinId && !found.some((it) => it.Id === t.jellyfinId) ? [t.jellyfinId] : [],
-  )
-  const others = useQuery({
-    ...queries.byIds(userId, otherIds),
-    enabled: enabled && signedIn && library.isSuccess && otherIds.length > 0,
-    placeholderData: keepPreviousData,
-    staleTime: 60_000,
+  const otherIds = new Set((discover.data ?? []).flatMap((t) => t.jellyfinId ?? []))
+  for (const it of found) otherIds.delete(it.Id ?? '')
+  const others = useQueries({
+    queries: [...otherIds].map((id) => ({
+      ...queries.item(userId, id),
+      enabled: enabled && signedIn && library.isSuccess,
+      retry: false,
+    })),
+    combine: (results) => ({
+      items: results.flatMap((r) => (r.isSuccess ? [r.data] : [])),
+      isFetching: results.some((r) => r.isFetching),
+    }),
   })
-  const alsoFound = (others.data?.Items ?? []).filter((it) => it.Id && otherIds.includes(it.Id))
 
-  const items = query ? rank([...found, ...alsoFound], query) : []
+  const items = query ? rank([...found, ...others.items], query) : []
   const titles = query
     ? (discover.data ?? [])
         .filter((t) => !t.jellyfinId && t.availability !== 'available')
