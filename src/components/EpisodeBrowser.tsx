@@ -204,7 +204,7 @@ export function EpisodeBrowser({
           })}
         </ol>
       )}
-      {!grid || target ? (
+      {(!grid || target) && (
         <EpisodeList
           key={`${start}:${search.view ?? 'list'}`}
           episodes={(grid && target ? [target] : shown).map((e) => e.item)}
@@ -216,8 +216,6 @@ export function EpisodeBrowser({
           }
           search={pageSearch}
         />
-      ) : (
-        <p {...stylex.props(styles.note)}>Select an episode for details.</p>
       )}
     </div>
   )
