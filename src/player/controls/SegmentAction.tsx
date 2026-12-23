@@ -118,7 +118,9 @@ function NextUp({ next, raised, onNext, onDismiss }: NextUpProps) {
       </div>
       <Button {...stylex.props(styles.action)} onPress={onNext}>
         {autoplay && <span ref={fill} {...stylex.props(styles.countdown)} />}
-        <span {...stylex.props(styles.actionLabel)}>Next episode</span>
+        <span {...stylex.props(styles.actionLabel)}>
+          Next<span {...stylex.props(styles.actionLabelRest)}> episode</span>
+        </span>
         <SkipForward size={14} weight="fill" {...stylex.props(styles.actionLabel)} />
       </Button>
       <Button {...stylex.props(styles.dismiss)} onPress={onDismiss} aria-label="Dismiss">
@@ -168,6 +170,10 @@ const styles = stylex.create({
     position: 'relative',
     zIndex: 1,
   },
+  // A phone has room for the title or the full label, not both.
+  actionLabelRest: {
+    display: { default: 'inline', '@media (max-width: 600px)': 'none' },
+  },
   countdown: {
     position: 'absolute',
     inset: 0,
@@ -177,12 +183,8 @@ const styles = stylex.create({
   },
   nextRow: {
     display: 'flex',
-    // On a phone the title takes its own line above the buttons.
-    flexWrap: { default: 'nowrap', '@media (max-width: 600px)': 'wrap' },
-    justifyContent: 'flex-end',
     alignItems: 'center',
-    columnGap: 14,
-    rowGap: 8,
+    gap: 14,
     maxWidth: 'calc(100vw - 48px)',
     paddingBlock: 8,
     paddingInlineStart: 16,
@@ -197,7 +199,6 @@ const styles = stylex.create({
     alignItems: 'flex-end',
     gap: 1,
     minWidth: 0,
-    flexBasis: { default: 'auto', '@media (max-width: 600px)': '100%' },
     textAlign: 'right',
   },
   nextKicker: {
