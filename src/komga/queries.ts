@@ -72,7 +72,11 @@ async function sessionUser(account: string | null, signal: AbortSignal) {
 }
 
 // Reading state belongs to the current Komga session, not the watch client's disk cache.
-queryClient.setQueryDefaults(['komga'], { persister: undefined })
+queryClient.setQueryDefaults(['komga'], {
+  persister: undefined,
+  retry: (count, error) =>
+    count < 1 && !(error instanceof komga.KomgaError && error.status === 401),
+})
 
 /**
  * Everything Komga serves behind its session goes through here: a rejected session flips `me`
@@ -80,7 +84,11 @@ queryClient.setQueryDefaults(['komga'], { persister: undefined })
  */
 const withSession = async <T>(call: () => Promise<T>) => {
   const session = komgaQueries.me()
-  const user = await queryClient.ensureQueryData(session)
+  // A failed auth check belongs to the gate, not each content query's retry loop.
+  const user =
+    queryClient.getQueryState(session.queryKey)?.status === 'error'
+      ? null
+      : await queryClient.ensureQueryData(session).catch(() => null)
   if (!user || currentAccount() !== session.queryKey[2])
     throw new komga.KomgaError(401, 'Sign in to manga')
   try {
@@ -118,6 +126,7 @@ export const komgaQueries = {
       queryFn: ({ signal }) => sessionUser(account, signal),
       staleTime: Infinity,
       retry: false,
+      retryOnMount: false,
       persister: undefined,
     })
   },
