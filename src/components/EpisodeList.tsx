@@ -180,11 +180,6 @@ function EpisodeDetails({ episode, userId }: { episode: BaseItemDto; userId: str
   const subs = unique(
     streams.filter((s) => s.Type === 'Subtitle').map((s) => languageName(s.Language) ?? s.Title),
   )
-  const facts = [
-    video && videoStreamLabel(video),
-    audio.join(', '),
-    subs.length > 0 && `Subtitles: ${subs.join(', ')}`,
-  ]
 
   return (
     <div {...stylex.props(styles.detailsInner)}>
@@ -195,7 +190,10 @@ function EpisodeDetails({ episode, userId }: { episode: BaseItemDto; userId: str
         </Link>
         <UserDataToggles userId={userId} item={episode} size={16} />
       </div>
-      <Facts items={facts} style={styles.facts} />
+      <div {...stylex.props(styles.facts)}>
+        <Facts items={[video && videoStreamLabel(video), audio.join(', ')]} />
+        {subs.length > 0 && <p>Subtitles: {subs.join(', ')}</p>}
+      </div>
     </div>
   )
 }
@@ -244,6 +242,9 @@ const styles = stylex.create({
     gap: space.sm,
   },
   facts: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space.xxs,
     fontSize: 13,
     color: colors.textFaint,
   },
