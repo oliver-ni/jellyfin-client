@@ -158,11 +158,6 @@ export function EpisodeBrowser({
           {error}
         </p>
       )}
-      {absolute && (
-        <p {...stylex.props(styles.note)}>
-          Series-wide numbers · Only episodes in your library are shown.
-        </p>
-      )}
       {grid && (
         <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
           {shown.map(({ item, number }) => {
