@@ -51,6 +51,7 @@ export function numberEpisodes(
     // Match identity, never season coordinates or a filename parsed out of its full path.
     const tvdb = absolute?.byTvdb.get(item.ProviderIds?.Tvdb ?? '')
     const path = absolute?.byPath.get(item.Path ?? '')
+    if (absolute && item.ProviderIds?.Tvdb && tvdb === undefined) return null
     if (tvdb != null && path != null && tvdb !== path) return null
     const inlineSpecial =
       !absolute && season !== undefined && season !== 0 && item.ParentIndexNumber === 0

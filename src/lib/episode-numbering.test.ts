@@ -116,7 +116,7 @@ describe('continuous anime numbering', () => {
     ).toBeNull()
   })
 
-  it('falls back if TVDB and file identities disagree', () => {
+  it.each(['101', 'unknown'])('falls back when TVDB id %s conflicts with the file match', (tvdb) => {
     const s = series()
     s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
     expect(
@@ -125,7 +125,7 @@ describe('continuous anime numbering', () => {
           {
             ParentIndexNumber: 34,
             IndexNumber: 29,
-            ProviderIds: { Tvdb: '101' },
+            ProviderIds: { Tvdb: tvdb },
             Path: s.episodes[1].path,
           },
         ],
