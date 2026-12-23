@@ -63,7 +63,7 @@ export function HeroCarousel({ slides }: { slides: readonly HeroSlide[] }) {
   useEffect(() => {
     const next = slides[(index + 1) % count]?.item
     if (!next) return
-    for (const url of [backdropImage(next, 1920)?.url, logoImage(next, 800)]) {
+    for (const url of [backdropImage(next, 1920)?.url, logoImage(next)]) {
       if (url) new Image().src = url
     }
   }, [slides, index, count])

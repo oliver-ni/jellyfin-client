@@ -33,7 +33,7 @@ export function ItemHero({ item, userId }: { item: BaseItemDto; userId: string }
       backdrop={backdropImage(item, 1920)}
       tile={itemImage(item, 'Primary', TILE_W * 2)}
       morphId={itemId}
-      logo={logoImage(item, 800)}
+      logo={logoImage(item)}
       title={item.Name ?? ''}
       tagline={item.Taglines?.[0]}
       meta={[

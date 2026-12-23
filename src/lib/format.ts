@@ -140,11 +140,17 @@ function channelLabel(
   return `${channels}ch`
 }
 
+/** Every Dolby Vision profile reads as "Dolby Vision", whatever fallback layer it carries. */
+function rangeLabel(range: MediaStream['VideoRangeType']): string | null {
+  if (!range || range === 'SDR' || range === 'Unknown' || range === 'DOVIInvalid') return null
+  if (range.startsWith('DOVI')) return 'Dolby Vision'
+  if (range === 'HDR10Plus') return 'HDR10+'
+  return range
+}
+
 export function videoStreamLabel(s: MediaStream): string {
   const parts = [resolutionLabel(s.Width, s.Height), codecLabel(s.Codec)]
-  if (s.VideoRangeType && s.VideoRangeType !== 'SDR' && s.VideoRangeType !== 'Unknown') {
-    parts.push(s.VideoRangeType.replace('DOVI', 'Dolby Vision'))
-  }
+  parts.push(rangeLabel(s.VideoRangeType))
   return parts.filter(Boolean).join(' · ')
 }
 

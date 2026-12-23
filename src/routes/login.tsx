@@ -21,9 +21,13 @@ const FIXED_SERVER = import.meta.env.VITE_JELLYFIN_URL
   ? normalizeServerUrl(import.meta.env.VITE_JELLYFIN_URL)
   : null
 
+/** `redirect` comes from the URL, so a link could otherwise send people to another site. */
+const isOwnPath = (href: unknown): href is string =>
+  typeof href === 'string' && /^\/(?![/\\])/.test(href)
+
 export const Route = createFileRoute('/login')({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+    redirect: isOwnPath(search.redirect) ? search.redirect : undefined,
   }),
   beforeLoad: () => {
     if (getSession()) throw redirect({ to: '/' })
@@ -51,6 +55,7 @@ function LoginPage() {
     persister: undefined,
   })
   const server = probe.data ?? null
+  const serverName = server?.serverName ?? host(serverUrl ?? '')
   const probeError = probe.error ? messageOf(probe.error) : null
 
   const signIn = useMutation({
@@ -83,10 +88,13 @@ function LoginPage() {
             signIn.reset()
           }}
         />
+      ) : FIXED_SERVER && probe.error ? (
+        <UnreachableStep busy={probe.isFetching} onRetry={() => void probe.refetch()} />
       ) : withPassword ? (
         <CredentialsStep
           key={serverUrl}
           serverUrl={serverUrl}
+          serverName={serverName}
           ready={server !== null}
           busy={signIn.isPending}
           error={signIn.error ? messageOf(signIn.error) : probeError}
@@ -95,7 +103,7 @@ function LoginPage() {
             <>
               {SSO_PROVIDER && (
                 <Button variant="ghost" size="sm" onPress={() => setWithPassword(false)}>
-                  Back to {server?.serverName ?? host(serverUrl)} account
+                  Back to {serverName} account
                 </Button>
               )}
               {changeServer && (
@@ -109,7 +117,6 @@ function LoginPage() {
       ) : (
         <SsoStep
           server={server}
-          error={probeError}
           onContinue={() => server && startSso(server, redirectTo)}
           onUsePassword={() => setWithPassword(true)}
         />
@@ -157,23 +164,42 @@ function ServerStep({ initial, busy, error, onSubmit }: ServerStepProps) {
   )
 }
 
+interface UnreachableStepProps {
+  busy: boolean
+  onRetry: () => void
+}
+
+/** In place of sign-in when the fixed server doesn't answer: there is no address to correct. */
+function UnreachableStep({ busy, onRetry }: UnreachableStepProps) {
+  return (
+    <Step
+      title="Can’t reach the server"
+      subtitle="It may be down, or you may be offline."
+      error={null}
+    >
+      <div {...stylex.props(styles.form)}>
+        <Submit label={busy ? 'Connecting…' : 'Try again'} isDisabled={busy} onPress={onRetry} />
+      </div>
+    </Step>
+  )
+}
+
 interface SsoStepProps {
   /** `null` until the server has answered. */
   server: Server | null
-  error: string | null
   onContinue: () => void
   onUsePassword: () => void
 }
 
 /** One button: the server's SSO provider takes it from here. */
-function SsoStep({ server, error, onContinue, onUsePassword }: SsoStepProps) {
+function SsoStep({ server, onContinue, onUsePassword }: SsoStepProps) {
   return (
     <Step
       title="Sign in"
-      error={error}
+      error={null}
       footer={
         <Button variant="ghost" size="sm" onPress={onUsePassword}>
-          Use a password instead
+          Use a Jellyfin password instead
         </Button>
       }
     >
@@ -190,6 +216,7 @@ function SsoStep({ server, error, onContinue, onUsePassword }: SsoStepProps) {
 
 interface CredentialsStepProps extends StepProps {
   serverUrl: string
+  serverName: string
   /** Whether the server has answered, so a submit can go somewhere. */
   ready: boolean
   onSubmit: (credentials: { username: string; password: string }) => void
@@ -198,6 +225,7 @@ interface CredentialsStepProps extends StepProps {
 
 function CredentialsStep({
   serverUrl,
+  serverName,
   ready,
   busy,
   error,
@@ -211,7 +239,16 @@ function CredentialsStep({
     onSubmit({ username, password })
   }
   return (
-    <Step title="Sign in" subtitle={!FIXED_SERVER && host(serverUrl)} error={error} footer={footer}>
+    <Step
+      title={SSO_PROVIDER ? 'Sign in with a Jellyfin password' : 'Sign in'}
+      subtitle={
+        SSO_PROVIDER
+          ? `Your ${serverName} account password won’t work here.`
+          : !FIXED_SERVER && host(serverUrl)
+      }
+      error={error}
+      footer={footer}
+    >
       <Form onSubmit={submit} {...stylex.props(styles.form)}>
         <TextField
           label="Username"

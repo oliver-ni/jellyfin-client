@@ -171,8 +171,6 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: space.xxl,
-    maxWidth: sizes.maxContent,
-    marginInline: 'auto',
     width: '100%',
     marginTop: `calc(-1 * ${space.lg})`,
   },

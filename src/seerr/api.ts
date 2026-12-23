@@ -384,9 +384,12 @@ export function signOut() {
 }
 
 export async function search(query: string): Promise<Title[]> {
-  const page = await request<{ results: RawTitle[] }>(
-    `/search?query=${encodeURIComponent(query)}&page=1`,
+  // Seerr rejects the reserved characters `encodeURIComponent` leaves alone ("K-On!").
+  const encoded = encodeURIComponent(query).replace(
+    /[!'()*]/g,
+    (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`,
   )
+  const page = await request<{ results: RawTitle[] }>(`/search?query=${encoded}&page=1`)
   return page.results.filter((r) => r.mediaType === 'movie' || r.mediaType === 'tv').map(toTitle)
 }
 
