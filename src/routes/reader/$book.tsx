@@ -156,7 +156,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
     const flush = () => {
       if (sent) return
       sent = true
-      save({ page, completed: page === count })
+      save({ page, completed: !!book.progress?.completed || page === count })
     }
     const timer = setTimeout(flush, 500)
     const hidden = () => {
@@ -170,7 +170,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
       document.removeEventListener('visibilitychange', hidden)
       flush()
     }
-  }, [page, count, save, loaded])
+  }, [page, count, save, loaded, book.progress?.completed])
   const onLoad = useCallback(
     (number: number) => setLoaded((old) => (old.has(number) ? old : new Set([...old, number]))),
     [],
@@ -398,7 +398,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
           {progress.isError && (
             <p role="alert">
               Bookmark couldn’t sync.{' '}
-              <button type="button" onClick={() => save({ page, completed: page === count })}>
+              <button type="button" onClick={() => save({ page, completed: !!book.progress?.completed || page === count })}>
                 Retry
               </button>
             </p>
