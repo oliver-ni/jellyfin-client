@@ -13,7 +13,8 @@ const MEDIA_ERRORS: Record<number, string> = {
   1: 'Playback was aborted.',
   2: 'A network error interrupted playback.',
   3: 'This video could not be decoded.',
-  4: 'This format is not supported by your browser.',
+  // Browsers use this code for failed requests as well as unsupported formats.
+  4: 'This video could not be loaded.',
 }
 
 /**
@@ -167,8 +168,9 @@ export class PlayerEngine {
       this.hls = hls
       hls.on(Hls.Events.ERROR, (_event, data) => {
         if (!data.fatal) return
+        // hls.js has already retried by the time a network error is fatal.
         if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
-          hls.startLoad()
+          this.fail(MEDIA_ERRORS[2])
         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
           hls.recoverMediaError()
         } else {
@@ -187,6 +189,11 @@ export class PlayerEngine {
     video.src = source.url
     video.load()
     void video.play().catch(() => undefined)
+  }
+
+  /** Reload the current source from where playback failed. */
+  retry() {
+    if (this.source) void this.load({ ...this.source, startTime: this.time.get() })
   }
 
   /** Adopt track selections and metadata from a source whose media URL hasn't changed. */

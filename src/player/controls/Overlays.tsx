@@ -177,6 +177,7 @@ export function PipOverlay() {
 }
 
 export function ErrorOverlay({ onBack }: { onBack?: () => void }) {
+  const engine = usePlayerEngine()
   const error = usePlayerState((s) => (s.status === 'error' ? s.error : null))
   return (
     <AnimatePresence>
@@ -191,11 +192,19 @@ export function ErrorOverlay({ onBack }: { onBack?: () => void }) {
           <div {...stylex.props(styles.card)}>
             <Warning size={28} />
             <p {...stylex.props(styles.cardText)}>{error}</p>
-            {onBack && (
-              <Button {...stylex.props(styles.bigButton)} onPress={onBack}>
-                Back
+            <div {...stylex.props(styles.cardActions)}>
+              <Button
+                {...stylex.props(styles.bigButton, styles.bigPrimary)}
+                onPress={() => engine.retry()}
+              >
+                Try again
               </Button>
-            )}
+              {onBack && (
+                <Button {...stylex.props(styles.bigButton)} onPress={onBack}>
+                  Back
+                </Button>
+              )}
+            </div>
           </div>
         </m.div>
       )}
@@ -308,6 +317,10 @@ const styles = stylex.create({
     padding: 32,
     textAlign: 'center',
     color: player.text,
+  },
+  cardActions: {
+    display: 'flex',
+    gap: 12,
   },
   cardText: {
     margin: 0,
