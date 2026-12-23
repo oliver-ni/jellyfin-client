@@ -21,9 +21,13 @@ const FIXED_SERVER = import.meta.env.VITE_JELLYFIN_URL
   ? normalizeServerUrl(import.meta.env.VITE_JELLYFIN_URL)
   : null
 
+/** `redirect` comes from the URL, so a link could otherwise send people to another site. */
+const isOwnPath = (href: unknown): href is string =>
+  typeof href === 'string' && /^\/(?![/\\])/.test(href)
+
 export const Route = createFileRoute('/login')({
   validateSearch: (search: Record<string, unknown>): { redirect?: string } => ({
-    redirect: typeof search.redirect === 'string' ? search.redirect : undefined,
+    redirect: isOwnPath(search.redirect) ? search.redirect : undefined,
   }),
   beforeLoad: () => {
     if (getSession()) throw redirect({ to: '/' })
