@@ -16,6 +16,7 @@ function series(tvdbId = 72454): Series {
     ].map((e) => ({
       ...e,
       hasFile: true,
+      path: null,
       monitored: true,
       airDate: null,
       lastSearch: null,
@@ -27,7 +28,7 @@ function series(tvdbId = 72454): Series {
 describe('continuous anime numbering', () => {
   it('joins Conan by TVDB episode id, never by library position or filename', () => {
     const numbers = absoluteNumbers(series())
-    expect(numbers?.get('1215')).toBe(1215)
+    expect(numbers?.byTvdb.get('1215')).toBe(1215)
     const numbered = numberEpisodes(
       [
         { Id: 'late', ParentIndexNumber: 35, IndexNumber: 1, ProviderIds: { Tvdb: '1222' } },
@@ -63,7 +64,7 @@ describe('continuous anime numbering', () => {
   it('does not let an unnumbered future episode hide known library episodes', () => {
     const s = series()
     s.episodes[2].absolute = null
-    expect(absoluteNumbers(s)?.get('1215')).toBe(1215)
+    expect(absoluteNumbers(s)?.byTvdb.get('1215')).toBe(1215)
     expect(
       numberEpisodes([{ ParentIndexNumber: 35, IndexNumber: 1 }], absoluteNumbers(s)),
     ).toBeNull()
@@ -89,6 +90,73 @@ describe('continuous anime numbering', () => {
       numberEpisodes(
         [{ ParentIndexNumber: 1, IndexNumber: 1, ProviderIds: { Tvdb: 'unknown' } }],
         numbers,
+      ),
+    ).toBeNull()
+  })
+
+  it('matches the exact Sonarr file when Jellyfin has no TVDB episode id', () => {
+    const s = series()
+    s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
+    expect(
+      numberEpisodes(
+        [{ ParentIndexNumber: 1, IndexNumber: 1, Path: s.episodes[1].path }],
+        absoluteNumbers(s),
+      )?.[0].number,
+    ).toBe(1215)
+  })
+
+  it('does not match the same filename in a different directory', () => {
+    const s = series()
+    s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
+    expect(
+      numberEpisodes(
+        [{ ParentIndexNumber: 34, IndexNumber: 29, Path: '/elsewhere/episode29.mkv' }],
+        absoluteNumbers(s),
+      ),
+    ).toBeNull()
+  })
+
+  it('falls back if TVDB and file identities disagree', () => {
+    const s = series()
+    s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
+    expect(
+      numberEpisodes(
+        [
+          {
+            ParentIndexNumber: 34,
+            IndexNumber: 29,
+            ProviderIds: { Tvdb: '101' },
+            Path: s.episodes[1].path,
+          },
+        ],
+        absoluteNumbers(s),
+      ),
+    ).toBeNull()
+  })
+
+  it('never uses an ambiguous multi-episode file without a matching TVDB id', () => {
+    const s = series()
+    s.episodes[0].path = s.episodes[1].path = '/media/combined.mkv'
+    const numbers = absoluteNumbers(s)
+    expect(
+      numberEpisodes([{ ParentIndexNumber: 1, Path: '/media/combined.mkv' }], numbers),
+    ).toBeNull()
+    expect(
+      numberEpisodes(
+        [{ ParentIndexNumber: 1, Path: '/media/combined.mkv', ProviderIds: { Tvdb: '1215' } }],
+        numbers,
+      )?.[0].number,
+    ).toBe(1215)
+  })
+
+  it('does not use a file Sonarr says it no longer has', () => {
+    const s = series()
+    s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
+    s.episodes[1].hasFile = false
+    expect(
+      numberEpisodes(
+        [{ ParentIndexNumber: 34, IndexNumber: 29, Path: s.episodes[1].path }],
+        absoluteNumbers(s),
       ),
     ).toBeNull()
   })

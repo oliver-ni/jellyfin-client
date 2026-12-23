@@ -17,6 +17,7 @@ export interface Episode {
   season: number
   number: number
   absolute: number | null
+  path: string | null
   hasFile: boolean
   monitored: boolean
   airDate: string | null
@@ -46,6 +47,7 @@ interface RawEpisode {
   seasonNumber: number
   episodeNumber: number
   absoluteEpisodeNumber?: number | null
+  episodeFile?: { path?: string }
   hasFile: boolean
   monitored: boolean
   airDateUtc?: string
@@ -86,7 +88,7 @@ export function isConfigured(): Promise<boolean> {
 export async function series(id: number): Promise<Series> {
   const [raw, episodes, queue] = await Promise.all([
     request<RawSeries>(`/series/${id}`),
-    request<RawEpisode[]>(`/episode?seriesId=${id}`),
+    request<RawEpisode[]>(`/episode?seriesId=${id}&includeEpisodeFile=true`),
     request<RawQueue>(`/queue?seriesIds=${id}&pageSize=1000`),
   ])
   const queued = new Map(queue.records.map((q) => [q.episodeId, q.trackedDownloadState]))
@@ -100,6 +102,7 @@ export async function series(id: number): Promise<Series> {
       season: e.seasonNumber,
       number: e.episodeNumber,
       absolute: e.absoluteEpisodeNumber ?? null,
+      path: e.episodeFile?.path ?? null,
       hasFile: e.hasFile,
       monitored: e.monitored,
       airDate: e.airDateUtc ?? null,
