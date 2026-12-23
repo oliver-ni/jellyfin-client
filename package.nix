@@ -11,6 +11,8 @@
   brandMark ? null,
   # Optional manga library, independently authenticated by Komga.
   komgaUrl ? null,
+  # Same-tab OIDC entry point; the proxy must return to /read/auth on this client.
+  komgaLoginUrl ? null,
 }:
 
 buildNpmPackage {
@@ -38,7 +40,8 @@ buildNpmPackage {
     lib.optionalAttrs (jellyfinUrl != null) { VITE_JELLYFIN_URL = jellyfinUrl; }
     // lib.optionalAttrs (ssoProvider != null) { VITE_SSO_PROVIDER = ssoProvider; }
     // lib.optionalAttrs (brandMark != null) { VITE_BRAND_MARK = brandMark; }
-    // lib.optionalAttrs (komgaUrl != null) { VITE_KOMGA_URL = komgaUrl; };
+    // lib.optionalAttrs (komgaUrl != null) { VITE_KOMGA_URL = komgaUrl; }
+    // lib.optionalAttrs (komgaLoginUrl != null) { VITE_KOMGA_LOGIN_URL = komgaLoginUrl; };
 
   installPhase = ''
     runHook preInstall

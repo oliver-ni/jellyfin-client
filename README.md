@@ -138,9 +138,21 @@ but keeps the Komga and Suwayomi integration in their own modules; the Watch nav
 unchanged while the final home for manga is being decided.
 
 Set `VITE_KOMGA_URL=https://komga.example.com` (Nix: `komgaUrl`) and allow the client's origin in
-Komga's `komga.cors.allowed-origins`. Komga signs in through its own popup; with
-`VITE_SSO_PROVIDER`, it uses that provider. No Komga password or service-account key enters the
-client. Requests use the existing Seerr-authenticated `/suwayomi` proxy. For development,
+Komga's `komga.cors.allowed-origins`. Also set `VITE_KOMGA_LOGIN_URL=https://komga.example.com/client-login`
+(Nix: `komgaLoginUrl`) to a proxy route that starts Komga's OIDC sign-in and returns to
+`https://<client origin>/read/auth` on success or failure. Read starts this automatically in the
+same tab and resumes the original manga page. Failed sign-in offers Retry/Back to Watch, never
+a redirect loop. There are no popups or polling.
+
+With Jellyfin and Komga using the same identity provider, its existing login is normally reused;
+Komga still has its own per-user session and permissions. Expired identity sessions and first-time
+consent may need interaction. A Jellyfin username/password login cannot authorize Komga.
+Komga's default OIDC success redirect is its own root, not a configurable client return URL:
+the proxy must remember **only** client-initiated flows with a short-lived secure HTTP-only cookie,
+redirect those returns to the fixed client callback, and leave native Komga sign-in alone. Do not
+accept an arbitrary external return URL. No Komga password or service-account key enters the client.
+
+Requests use the existing Seerr-authenticated `/suwayomi` proxy. For development,
 `SUWAYOMI_REQUESTS_URL` can point to the narrow manga-requests service; do not point it at the
 unrestricted Suwayomi server.
 

@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query'
 import { queryClient } from '@/lib/query'
-import { SSO_PROVIDER } from '@/lib/sso'
 import * as komga from './api'
+import { clearLogin } from './auth'
 
 // Reading state belongs to the current Komga session, not the watch client's disk cache.
 queryClient.setQueryDefaults(['komga'], { persister: undefined })
@@ -103,41 +103,8 @@ export function useKomga(): KomgaSession | undefined {
   return me.data ? { state: 'signedIn', user: me.data } : { state: 'signedOut' }
 }
 
-const SIGN_IN_TIMEOUT = 2 * 60_000
-
-/**
- * Komga's own sign-in, in a popup: its identity-provider flow when the server has one (the same
- * provider name as Jellyfin's SSO plugin uses, so one setting names it for both), else its login
- * page. Komga lands on its home page afterwards, so the popup can't report back; this polls `me`
- * until the session exists and then closes it. Must be called from a click, or the popup is
- * blocked.
- */
-export async function connect(): Promise<komga.User> {
-  const path = SSO_PROVIDER ? `/oauth2/authorization/${SSO_PROVIDER}` : '/login'
-  const popup = window.open(
-    `${komga.KOMGA_URL}${path}`,
-    'komga-sign-in',
-    'popup,width=480,height=720',
-  )
-  if (!popup) throw new Error('The sign-in window was blocked; allow pop-ups for this site.')
-  const deadline = Date.now() + SIGN_IN_TIMEOUT
-  try {
-    while (Date.now() < deadline) {
-      if (popup.closed) throw new Error('The sign-in window was closed.')
-      await new Promise((resolve) => setTimeout(resolve, 1000))
-      const user = await komga.me().catch(() => null)
-      if (user) {
-        setUser(user)
-        return user
-      }
-    }
-    throw new Error('Signing in took too long.')
-  } finally {
-    popup.close()
-  }
-}
-
 export async function signOut() {
+  clearLogin()
   await komga.logout()
   setUser(null)
 }

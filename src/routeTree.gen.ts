@@ -18,6 +18,7 @@ import { Route as PlayTitleRouteImport } from './routes/play/$title'
 import { Route as ReaderBookRouteImport } from './routes/reader/$book'
 import { Route as WebIndexDothtmlRouteImport } from './routes/web/index[.]html'
 import { Route as AppReadIndexRouteImport } from './routes/_app/read/index'
+import { Route as AppReadAuthRouteImport } from './routes/_app/read/auth'
 import { Route as AppReadMangaRouteImport } from './routes/_app/read/manga'
 import { Route as AppReadRequestsRouteImport } from './routes/_app/read/requests'
 import { Route as AppWatchIndexRouteImport } from './routes/_app/watch/index'
@@ -70,6 +71,11 @@ const WebIndexDothtmlRoute = WebIndexDothtmlRouteImport.update({
 const AppReadIndexRoute = AppReadIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AppReadRoute,
+} as any)
+const AppReadAuthRoute = AppReadAuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
   getParentRoute: () => AppReadRoute,
 } as any)
 const AppReadMangaRoute = AppReadMangaRouteImport.update({
@@ -127,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/play/$title': typeof PlayTitleRoute
   '/reader/$book': typeof ReaderBookRoute
   '/web/index.html': typeof WebIndexDothtmlRoute
+  '/read/auth': typeof AppReadAuthRoute
   '/read/manga': typeof AppReadMangaRoute
   '/read/requests': typeof AppReadRequestsRoute
   '/watch/$title': typeof AppWatchTitleRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/reader/$book': typeof ReaderBookRoute
   '/web/index.html': typeof WebIndexDothtmlRoute
   '/': typeof AppIndexRoute
+  '/read/auth': typeof AppReadAuthRoute
   '/read/manga': typeof AppReadMangaRoute
   '/read/requests': typeof AppReadRequestsRoute
   '/watch/$title': typeof AppWatchTitleRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/reader/$book': typeof ReaderBookRoute
   '/web/index.html': typeof WebIndexDothtmlRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/read/auth': typeof AppReadAuthRoute
   '/_app/read/manga': typeof AppReadMangaRoute
   '/_app/read/requests': typeof AppReadRequestsRoute
   '/_app/watch/$title': typeof AppWatchTitleRoute
@@ -187,6 +196,7 @@ export interface FileRouteTypes {
     | '/play/$title'
     | '/reader/$book'
     | '/web/index.html'
+    | '/read/auth'
     | '/read/manga'
     | '/read/requests'
     | '/watch/$title'
@@ -205,6 +215,7 @@ export interface FileRouteTypes {
     | '/reader/$book'
     | '/web/index.html'
     | '/'
+    | '/read/auth'
     | '/read/manga'
     | '/read/requests'
     | '/watch/$title'
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/reader/$book'
     | '/web/index.html'
     | '/_app/'
+    | '/_app/read/auth'
     | '/_app/read/manga'
     | '/_app/read/requests'
     | '/_app/watch/$title'
@@ -311,6 +323,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppReadIndexRouteImport
       parentRoute: typeof AppReadRoute
     }
+    '/_app/read/auth': {
+      id: '/_app/read/auth'
+      path: '/auth'
+      fullPath: '/read/auth'
+      preLoaderRoute: typeof AppReadAuthRouteImport
+      parentRoute: typeof AppReadRoute
+    }
     '/_app/read/manga': {
       id: '/_app/read/manga'
       path: '/manga'
@@ -378,6 +397,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppReadRouteChildren {
+  AppReadAuthRoute: typeof AppReadAuthRoute
   AppReadMangaRoute: typeof AppReadMangaRoute
   AppReadRequestsRoute: typeof AppReadRequestsRoute
   AppReadIndexRoute: typeof AppReadIndexRoute
@@ -386,6 +406,7 @@ interface AppReadRouteChildren {
 }
 
 const AppReadRouteChildren: AppReadRouteChildren = {
+  AppReadAuthRoute: AppReadAuthRoute,
   AppReadMangaRoute: AppReadMangaRoute,
   AppReadRequestsRoute: AppReadRequestsRoute,
   AppReadIndexRoute: AppReadIndexRoute,

@@ -1,8 +1,8 @@
 /**
  * Komga, as the manga library. Its API is called directly at `VITE_KOMGA_URL` with the browser
  * session: Komga allows this origin through CORS, and its cookie is same-site with ours, so
- * `credentials: 'include'` carries it. The session itself comes from Komga's own sign-in, run in a
- * popup (see queries.ts), so nothing here handles credentials.
+ * `credentials: 'include'` carries it. The session itself comes from Komga's OIDC sign-in in the
+ * same tab (see auth.ts), so nothing here handles credentials.
  */
 
 export const KOMGA_URL = import.meta.env.VITE_KOMGA_URL?.replace(/\/+$/, '') || null
@@ -180,7 +180,10 @@ export const me = () =>
     throw err
   })
 
-export const logout = () => request<void>('/api/logout', { method: 'POST' }).catch(() => undefined)
+export const logout = () =>
+  request<void>('/api/logout', { method: 'POST', signal: AbortSignal.timeout(5000) }).catch(
+    () => undefined,
+  )
 
 export const series = (page: number, query = '') =>
   request<PageOf<SeriesDto>>(
