@@ -368,6 +368,8 @@ export class PlayerEngine {
 
   private fail(message: string) {
     this.stopFrame()
+    // Buffered video would play on behind the error.
+    this.video?.pause()
     this.store.setState({ status: 'error', error: message, waiting: false, paused: true })
     this.callbacks.onError?.(message)
   }
