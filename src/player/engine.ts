@@ -92,9 +92,6 @@ export class PlayerEngine {
         if (this.stalledAtEnd()) this.end()
         else this.store.setState({ waiting: true })
       }),
-      on('stalled', () => {
-        if (!video.paused) this.store.setState({ waiting: true })
-      }),
       on('seeking', () => this.store.setState({ seeking: true })),
       on('seeked', () => {
         this.store.setState({ seeking: false })
