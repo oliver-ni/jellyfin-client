@@ -37,6 +37,7 @@ export function numberEpisodes(
 ): NumberedEpisode[] | null {
   const result: NumberedEpisode[] = []
   for (const item of episodes) {
+    if (item.LocationType === 'Virtual') continue
     if (absolute && item.ParentIndexNumber === 0) continue
     // TMDB/DVD and TVDB can give different episodes the same season/episode coordinates.
     const number = absolute ? absolute.get(item.ProviderIds?.Tvdb ?? '') : item.IndexNumber

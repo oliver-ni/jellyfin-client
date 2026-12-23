@@ -79,6 +79,7 @@ export const queries = {
       query: {
         userId,
         seasonId,
+        isMissing: false,
         fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview', 'ProviderIds'],
         enableImageTypes: CARD_IMAGES,
       },

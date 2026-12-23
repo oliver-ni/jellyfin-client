@@ -98,6 +98,29 @@ describe('continuous anime numbering', () => {
     expect(numberEpisodes([{ ParentIndexNumber: 1 }])).toBeNull()
   })
 
+  it('never offers missing virtual episodes as jump targets', () => {
+    const numbered = numberEpisodes(
+      [
+        {
+          Id: 'missing',
+          LocationType: 'Virtual',
+          ParentIndexNumber: 1,
+          IndexNumber: 1,
+          ProviderIds: { Tvdb: '101' },
+        },
+        {
+          Id: 'present',
+          LocationType: 'FileSystem',
+          ParentIndexNumber: 34,
+          IndexNumber: 29,
+          ProviderIds: { Tvdb: '1215' },
+        },
+      ],
+      absoluteNumbers(series()),
+    )
+    expect(numbered?.map((e) => e.item.Id)).toEqual(['present'])
+  })
+
   it('uses stable number ranges despite gaps in the library', () => {
     expect([1, 50, 51, 1200, 1215, 1222].map(episodeRangeStart)).toEqual([
       1, 1, 51, 1151, 1201, 1201,
