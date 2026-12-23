@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { createLink, Link } from '@tanstack/react-router'
 import { Check, Play } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
-import { useLayoutEffect, useRef, type Ref } from 'react'
+import { useCallback, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
 import {
@@ -79,25 +79,26 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
   const rowRef = useRef<HTMLLIElement>(null)
   const stillRef = useRef<HTMLAnchorElement>(null)
 
-  // Scrolls the open row into view a frame after the router's scroll reset; declared before the
-  // morph target so it runs first in that frame and the target is measured where the row ends up.
-  // Jumps when the row mounted open (arriving by link) and glides when it opened in place.
+  const scrollIntoView = useCallback((behavior: ScrollBehavior) => {
+    const row = rowRef.current
+    if (!row) return
+    const { top, bottom } = row.getBoundingClientRect()
+    const viewport = window.innerHeight
+    if (top >= 0 && bottom <= viewport) return
+    const far = Math.abs((top + bottom) / 2 - viewport / 2) > viewport
+    row.scrollIntoView({ block: 'center', behavior: far ? 'instant' : behavior })
+  }, [])
+
+  // Deep links jump after the router reset, before the morph target measures its destination.
+  // In-place expansion glides after its height animation; Motion's measurements cancel earlier glides.
   const lastExpanded = useRef(expanded)
   useLayoutEffect(() => {
-    const row = rowRef.current
     const arriving = lastExpanded.current === expanded
     lastExpanded.current = expanded
-    if (!expanded || !row) return
-    const frame = requestAnimationFrame(() => {
-      const { top, bottom } = row.getBoundingClientRect()
-      const viewport = window.innerHeight
-      if (top >= 0 && bottom <= viewport) return
-      const far = Math.abs((top + bottom) / 2 - viewport / 2) > viewport
-      const behavior = arriving || far ? 'instant' : 'smooth'
-      row.scrollIntoView({ block: 'center', behavior })
-    })
+    if (!expanded || !arriving) return
+    const frame = requestAnimationFrame(() => scrollIntoView('instant'))
     return () => cancelAnimationFrame(frame)
-  }, [expanded])
+  }, [expanded, scrollIntoView])
 
   const source = useMorphTarget(id, 'landscape', stillRef)
   useMorphHandoff(stillRef, id, 'landscape', still?.url, (to) => !onPage(to, link))
@@ -161,6 +162,9 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={springs.gentle}
+              onAnimationComplete={() => {
+                if (lastExpanded.current) scrollIntoView('smooth')
+              }}
               {...stylex.props(styles.details)}
             >
               <EpisodeDetails episode={episode} userId={userId} />
