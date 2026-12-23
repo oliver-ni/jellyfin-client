@@ -29,6 +29,18 @@ export interface SelectProps<K extends Key> {
   onChange: (key: K) => void
 }
 
+// Select preserves its collection between opens, so restored focus may not scroll again.
+function revealInitialOption(list: HTMLDivElement | null) {
+  if (!list) return
+  requestAnimationFrame(() => {
+    if (!list.isConnected) return
+    const option =
+      list.querySelector<HTMLElement>('[role="option"][data-focused]') ??
+      list.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')
+    option?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+}
+
 /** Compact text-style dropdown ("Sort  Recently added ⌄") for toolbars. */
 export function Select<K extends Key>({
   label,
@@ -57,7 +69,11 @@ export function Select<K extends Key>({
         maxHeight={360}
         {...stylex.props(glass.panel, overlay.popover, menu.popover, styles.popover)}
       >
-        <ListBox items={options} {...stylex.props(menu.list, styles.list)}>
+        <ListBox
+          ref={revealInitialOption}
+          items={options}
+          {...stylex.props(menu.list, styles.list)}
+        >
           {(opt) => (
             <ListBoxItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
               {({ isSelected }) => (
