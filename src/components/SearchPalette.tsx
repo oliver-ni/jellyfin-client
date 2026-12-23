@@ -70,7 +70,7 @@ const titleKey = (t: Title) => `${t.type}/${t.tmdbId}`
  * Global search, opened with `/` or the header's search capsule, over the library and then what
  * it lacks. Jellyfin results navigate to the item; with Seerr signed in, titles the library lacks
  * follow in a second section and open their request page. Seerr titles already matched to a
- * library item are left to the library results, whose series page carries the missing seasons.
+ * library item join the library results, whose series page carries the missing seasons.
  */
 export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPaletteProps) {
   const navigate = useNavigate()
@@ -92,14 +92,27 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
     placeholderData: keepPreviousData,
   })
 
-  const items = query ? rank(library.data?.Items ?? [], query) : []
+  // Seerr also knows titles by their other names, which Jellyfin's search misses.
+  const found = library.data?.Items ?? []
+  const otherIds = (discover.data ?? []).flatMap((t) =>
+    t.jellyfinId && !found.some((it) => it.Id === t.jellyfinId) ? [t.jellyfinId] : [],
+  )
+  const others = useQuery({
+    ...queries.byIds(userId, otherIds),
+    enabled: enabled && signedIn && library.isSuccess && otherIds.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  })
+  const alsoFound = (others.data?.Items ?? []).filter((it) => it.Id && otherIds.includes(it.Id))
+
+  const items = query ? rank([...found, ...alsoFound], query) : []
   const titles = query
     ? (discover.data ?? [])
         .filter((t) => !t.jellyfinId && t.availability !== 'available')
         .slice(0, MAX_TITLES)
     : []
   const empty = items.length === 0 && titles.length === 0
-  const fetching = library.isFetching || discover.isFetching
+  const fetching = library.isFetching || discover.isFetching || others.isFetching
 
   const open = (next: boolean) => {
     onOpenChange(next)

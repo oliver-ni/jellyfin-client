@@ -84,6 +84,16 @@ export const queries = {
         enableImageTypes: CARD_IMAGES,
       },
     }),
+  byIds: (userId: string, ids: string[]) =>
+    getItemsOptions({
+      query: {
+        userId,
+        ids,
+        fields: CARD_FIELDS,
+        enableImageTypes: CARD_IMAGES,
+        imageTypeLimit: 1,
+      },
+    }),
   search: (userId: string, searchTerm: string) =>
     getItemsOptions({
       query: {
