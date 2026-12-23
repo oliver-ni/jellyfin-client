@@ -26,9 +26,10 @@ export const toolbarControl = stylex.create({
     borderWidth: 0,
     cursor: 'pointer',
     whiteSpace: 'nowrap',
-    transitionProperty: 'color, background-color',
+    transitionProperty: 'color, background-color, transform',
     transitionDuration: motion.fast,
     transitionTimingFunction: motion.ease,
+    transform: { default: 'none', '[data-pressed]': 'scale(0.97)' },
   },
   selected: {
     color: colors.accentText,
