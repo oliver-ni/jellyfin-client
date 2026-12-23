@@ -22,7 +22,7 @@ export function itemFacts(item: BaseItemDto): Fact[] {
     item.Type === 'Series' && item.Status ? { label: 'Status', value: item.Status } : null,
     video ? { label: 'Video', value: videoStreamLabel(video) } : null,
     list('Audio', audio, true),
-    subs.length > 0 ? { label: 'Subtitles', value: subs.join(', '), wide: true } : null,
+    wide(list('Subtitles', subs)),
     links(
       (item.ExternalUrls ?? []).flatMap((u) =>
         u.Url ? [{ label: u.Name ?? u.Url, url: u.Url }] : [],
@@ -51,6 +51,9 @@ export function list(
   if (!multiline) return { label, value: shown.join(', ') }
   return { label, value: <FactLines values={shown} /> }
 }
+
+/** Gives a fact that can run long a whole row of the grid layout. */
+const wide = (fact: Fact | null): Fact | null => fact && { ...fact, wide: true }
 
 export function links(items: readonly WebLink[]): Fact | null {
   if (!items.length) return null
