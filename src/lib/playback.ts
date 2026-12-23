@@ -257,7 +257,15 @@ export const playbackQueries = {
   ) =>
     queryOptions({
       queryKey: ['playback-session', itemId, mediaSourceId, selection],
-      queryFn: ({ signal }) => negotiatePlayback(itemId, mediaSourceId, userId, selection, signal),
+      queryFn: ({ signal }) => {
+        const negotiate = (s: PlaybackSelection) =>
+          negotiatePlayback(itemId, mediaSourceId, userId, s, signal)
+        // A track the server won't play must not make the episode unplayable.
+        return negotiate(selection).catch((error: unknown) => {
+          if (selection.audioIndex === null && selection.subtitleIndex === null) throw error
+          return negotiate({ ...selection, audioIndex: null, subtitleIndex: null })
+        })
+      },
       staleTime: Infinity,
       gcTime: 0,
       retry: false,
