@@ -7,6 +7,8 @@ const KEY = 'jf.trackChoices'
 interface Track {
   label: string
   language?: string
+  /** Subtitles only: tells apart full and signs-only tracks that share a label. */
+  forced?: boolean
 }
 
 interface TrackChoice {
@@ -21,7 +23,7 @@ function readChoices(): Record<string, TrackChoice> {
 
 export function rememberTracks(seriesId: string, { audio, subtitle }: TrackChoice) {
   // Only the matching fields: a subtitle track's URL carries the access token.
-  const pick = ({ label, language }: Track): Track => ({ label, language })
+  const pick = ({ label, language, forced }: Track): Track => ({ label, language, forced })
   const choices = readChoices()
   const choice = { ...choices[seriesId] }
   if (audio) choice.audio = pick(audio)
@@ -36,8 +38,10 @@ export function rememberedTracks(item: BaseItemDto) {
   const streams = item.MediaSources?.[0]?.MediaStreams ?? []
   const find = (type: MediaStream['Type'], track: Track | null | undefined) => {
     if (!track) return null
-    const { label, language } = track
-    const candidates = streams.filter((s) => s.Type === type)
+    const { label, language, forced } = track
+    const candidates = streams.filter(
+      (s) => s.Type === type && (forced === undefined || Boolean(s.IsForced) === forced),
+    )
     const match =
       candidates.find((s) => trackLabel(s) === label) ??
       candidates.find((s) => language && s.Language === language)
