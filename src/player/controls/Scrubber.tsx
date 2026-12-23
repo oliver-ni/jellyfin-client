@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { motion as m, useMotionValue, useTransform } from 'motion/react'
+import { motion as m, useTransform } from 'motion/react'
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { usePlayerContext, usePlayerState } from '../context'
 import { formatTime } from '../format'
@@ -12,6 +12,13 @@ export interface ScrubberProps {
   thumbnailAt?: (time: number) => Thumbnail | null
 }
 
+const THUMBNAIL_HEIGHT = 96
+/** Room for the time label ("Credits · 1:23:45") when there is no thumbnail. */
+const TIME_WIDTH = 120
+
+const thumbnailWidth = (thumb: Thumbnail) =>
+  Math.round((THUMBNAIL_HEIGHT * thumb.width) / thumb.height)
+
 export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
   const { engine, time, store } = usePlayerContext()
   const duration = usePlayerState((s) => s.duration)
@@ -20,7 +27,6 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
   const scrubbing = usePlayerState((s) => s.scrubbing)
   const root = useRef<HTMLDivElement>(null)
   const [hover, setHover] = useState<number | null>(null)
-  const hoverX = useMotionValue(0)
 
   const progress = useTransform(time, (t) => (duration > 0 ? Math.min(1, t / duration) : 0))
   const fillTransform = useTransform(progress, (p) => `scaleX(${p})`)
@@ -28,9 +34,9 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
 
   const timeAt = (clientX: number) => {
     const rect = root.current?.getBoundingClientRect()
-    if (!rect || rect.width === 0) return { t: 0, x: 0 }
+    if (!rect || rect.width === 0) return 0
     const x = Math.min(rect.width, Math.max(0, clientX - rect.left))
-    return { t: (x / rect.width) * duration, x }
+    return (x / rect.width) * duration
   }
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
@@ -38,13 +44,12 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
     e.preventDefault()
     e.currentTarget.setPointerCapture(e.pointerId)
     store.setState({ scrubbing: true })
-    const { t } = timeAt(e.clientX)
+    const t = timeAt(e.clientX)
     time.set(t)
     store.setState({ currentTime: Math.floor(t) })
   }
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const { t, x } = timeAt(e.clientX)
-    hoverX.set(x)
+    const t = timeAt(e.clientX)
     setHover(t)
     if (store.getState().scrubbing) {
       time.set(t)
@@ -55,7 +60,7 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
   const onPointerUp = (e: PointerEvent<HTMLDivElement>) => {
     if (!store.getState().scrubbing) return
     e.currentTarget.releasePointerCapture(e.pointerId)
-    const { t } = timeAt(e.clientX)
+    const t = timeAt(e.clientX)
     store.setState({ scrubbing: false })
     engine.seek(t)
   }
@@ -74,6 +79,8 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
   const hoverSegment =
     preview != null ? segments?.find((s) => preview >= s.start && preview < s.end) : undefined
   const active = scrubbing || preview != null
+  // Keeps the preview inside the bar at either end.
+  const previewHalf = (thumb ? thumbnailWidth(thumb) : TIME_WIDTH) / 2
 
   return (
     <div
@@ -136,9 +143,11 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
         style={{ left: thumbX }}
         {...stylex.props(styles.thumb, active && styles.thumbActive)}
       />
-      {preview != null && (
+      {preview != null && duration > 0 && (
         <m.div
-          style={{ x: hoverX }}
+          style={{
+            left: `clamp(${previewHalf}px, ${(preview / duration) * 100}%, 100% - ${previewHalf}px)`,
+          }}
           initial={{ opacity: 0, y: 4 }}
           animate={{ opacity: 1, y: 0 }}
           transition={spring.snappy}
@@ -158,9 +167,8 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
 }
 
 function ThumbnailView({ thumb }: { thumb: Thumbnail }) {
-  const ratio = thumb.width / thumb.height
-  const height = 96
-  const width = Math.round(height * ratio)
+  const height = THUMBNAIL_HEIGHT
+  const width = thumbnailWidth(thumb)
   const scale = height / thumb.height
   return (
     <div {...stylex.props(styles.thumbnail)} style={{ width, height }}>
@@ -255,12 +263,11 @@ const styles = stylex.create({
   preview: {
     position: 'absolute',
     bottom: 22,
-    left: 0,
+    width: 'max-content',
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     gap: 6,
-    marginLeft: 0,
     pointerEvents: 'none',
     translate: '-50% 0',
   },
