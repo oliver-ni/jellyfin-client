@@ -7,13 +7,22 @@ import { Notice } from '@/components/Notice'
 import { detail } from '@/theme/detail'
 import { focus } from '@/theme/focus'
 import { colors } from '@/theme/tokens.stylex'
-import { finishLogin, hasPendingLogin, LOGIN_URL, startLogin } from './auth'
+import { logout as komgaLogout } from './api'
+import { currentAccount, hasPendingLogin, LOGIN_URL, startLogin } from './auth'
 
 /**
  * Reuse the identity-provider login in this tab. A failed return stops here, never in a loop.
  */
 export function Gate({ state }: { state: 'unavailable' | 'signedOut' | 'accountMismatch' }) {
-  const signIn = useMutation({ mutationFn: async () => startLogin() })
+  const signIn = useMutation({
+    mutationFn: async () => {
+      const account = currentAccount()
+      if (state === 'accountMismatch') await komgaLogout()
+      if (currentAccount() !== account)
+        throw new Error('The app account changed. Reload to continue.')
+      startLogin()
+    },
+  })
   const attempted = useRef(false)
   const { mutate } = signIn
   useEffect(() => {
@@ -44,8 +53,11 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' | 'accountM
         <Notice
           title="Manga account didn’t change"
           text="Sign in with your current manga account, then try again. The previous account’s library hasn’t been opened."
-          onRetry={() => location.assign(finishLogin())}
-        />
+        >
+          <Button onPress={() => mutate()} isPending={signIn.isPending || signIn.isSuccess}>
+            Try again
+          </Button>
+        </Notice>
       ) : (
         <Notice
           title={
@@ -72,12 +84,12 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' | 'accountM
               {failed ? 'Try again' : 'Continue'}
             </Button>
           )}
-          {signIn.error && (
-            <p role="alert" {...stylex.props(styles.error)}>
-              {signIn.error.message}
-            </p>
-          )}
         </Notice>
+      )}
+      {signIn.error && (
+        <p role="alert" {...stylex.props(styles.error)}>
+          {signIn.error.message}
+        </p>
       )}
       <Link to="/watch" {...stylex.props(focus.ring, styles.back)}>
         Back to Watch
