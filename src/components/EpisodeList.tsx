@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { useQuery } from '@tanstack/react-query'
 import { createLink, Link } from '@tanstack/react-router'
 import { Check, Play } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
@@ -18,6 +19,7 @@ import {
 import { landscapeImage } from '@/lib/images'
 import { itemLink, onPage, playLink } from '@/lib/item-link'
 import { fadeUp, springs, stagger, vanish } from '@/lib/motion'
+import { queries } from '@/lib/queries'
 import { episode as ep, STILL_WIDTH } from '@/theme/episode'
 import { focus } from '@/theme/focus'
 import { media, playPill } from '@/theme/media'
@@ -26,19 +28,31 @@ import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 import { Facts } from './Facts'
 import { UserDataToggles } from './UserDataToggles'
+import type { ItemSearch } from '@/routes/_app/watch/$title'
 
 export interface EpisodeListProps {
   episodes: readonly BaseItemDto[]
   userId: string
   /** Number of the episode whose details are open in place. */
   expanded?: number
+  expandedSeason?: number
+  absoluteNumbers?: ReadonlyMap<string, number>
+  search?: Pick<ItemSearch, 'browse' | 'start'>
   /** Root element; needed by `AnimatePresence mode="popLayout"` to take an exiting list out of flow. */
   ref?: Ref<HTMLOListElement>
 }
 
 const MotionLink = createLink(m.a)
 
-export function EpisodeList({ episodes, userId, expanded, ref }: EpisodeListProps) {
+export function EpisodeList({
+  episodes,
+  userId,
+  expanded,
+  expandedSeason,
+  absoluteNumbers,
+  search,
+  ref,
+}: EpisodeListProps) {
   return (
     <m.ol
       ref={ref}
@@ -53,7 +67,13 @@ export function EpisodeList({ episodes, userId, expanded, ref }: EpisodeListProp
           key={e.Id}
           episode={e}
           userId={userId}
-          expanded={expanded !== undefined && e.IndexNumber === expanded}
+          expanded={
+            expanded !== undefined &&
+            e.IndexNumber === expanded &&
+            (expandedSeason === undefined || e.ParentIndexNumber === expandedSeason)
+          }
+          absoluteNumber={absoluteNumbers?.get(e.Id ?? '')}
+          search={search}
         />
       ))}
     </m.ol>
@@ -64,16 +84,23 @@ interface EpisodeRowProps {
   episode: BaseItemDto
   userId: string
   expanded: boolean
+  absoluteNumber?: number
+  search?: Pick<ItemSearch, 'browse' | 'start'>
 }
 
-function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
+function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: EpisodeRowProps) {
+  const details = useQuery({ ...queries.item(userId, episode.Id ?? ''), enabled: expanded })
   const id = episode.Id ?? ''
   const link = itemLink(episode)
   const still = landscapeImage(episode, STILL_WIDTH * 2)
   const progress = episode.UserData?.PlayedPercentage ?? 0
   const played = episode.UserData?.Played ?? false
   const overview = plainText(episode.Overview)
-  const sub = [formatRuntime(episode.RunTimeTicks), formatDate(episode.PremiereDate)]
+  const sub = [
+    absoluteNumber && `S${episode.ParentIndexNumber} E${episode.IndexNumber}`,
+    formatRuntime(episode.RunTimeTicks),
+    formatDate(episode.PremiereDate),
+  ]
     .filter(Boolean)
     .join('  ·  ')
   const rowRef = useRef<HTMLLIElement>(null)
@@ -137,13 +164,13 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
       <div {...stylex.props(ep.body)}>
         <Link
           {...link}
-          search={expanded ? { season: link.search.season } : link.search}
+          search={{ ...search, ...(expanded ? { season: link.search.season } : link.search) }}
           replace
           resetScroll={false}
           aria-expanded={expanded}
           {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
         >
-          <span {...stylex.props(ep.number)}>{episode.IndexNumber ?? '–'}</span>
+          <span {...stylex.props(ep.number)}>{absoluteNumber ?? episode.IndexNumber ?? '–'}</span>
           <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
             {episode.Name}
           </span>
@@ -167,7 +194,7 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
               }}
               {...stylex.props(styles.details)}
             >
-              <EpisodeDetails episode={episode} userId={userId} />
+              <EpisodeDetails episode={details.data ?? episode} userId={userId} />
             </m.div>
           )}
         </AnimatePresence>

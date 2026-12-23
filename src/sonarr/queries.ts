@@ -24,11 +24,16 @@ export const sonarrQueries = {
  * (the proxy only answers signed-in users) or an answer yet.
  */
 export function useHoldup(sonarrId: number | null, seasons: number[]): string | null {
+  const series = useSonarrSeries(sonarrId)
+  return series ? sonarr.holdup(seasons, series) : null
+}
+
+export function useSonarrSeries(sonarrId: number | null): sonarr.Series | undefined {
   const signedIn = useSeerr()?.state === 'signedIn'
   const configured = useQuery({ ...sonarrQueries.configured(), enabled: signedIn })
   const series = useQuery({
     ...sonarrQueries.series(sonarrId ?? 0),
     enabled: configured.data === true && sonarrId !== null,
   })
-  return series.data ? sonarr.holdup(seasons, series.data) : null
+  return signedIn ? series.data : undefined
 }

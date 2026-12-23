@@ -8,6 +8,7 @@ import { newsFor, type SeasonEntry } from '@/lib/seasons'
 import { progress } from '@/seerr/labels'
 import { focus } from '@/theme/focus'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
+import { Select } from './Select'
 
 /** What Seerr is doing about a season: downloading it, or still waiting on it. */
 function Hint({ entry }: { entry: SeasonEntry }) {
@@ -65,6 +66,23 @@ export function SeasonTabs({
   onSelect: (number: number) => void
   children: (entry: SeasonEntry) => ReactNode
 }) {
+  // Dozens of wrapped pills push the episodes off screen, particularly on phones.
+  if (entries.length > 8) {
+    return (
+      <section aria-label="Seasons" {...stylex.props(styles.section)}>
+        <Select
+          aria-label="Season"
+          value={selected.number}
+          options={entries.map((e) => ({
+            key: e.number,
+            label: `${(e.kind === 'library' ? e.item.Name : e.season.name) ?? `Season ${e.number}`}${e.kind === 'missing' ? ' · Not in library' : ''}`,
+          }))}
+          onChange={onSelect}
+        />
+        {children(selected)}
+      </section>
+    )
+  }
   return (
     <Tabs
       selectedKey={selected.number}

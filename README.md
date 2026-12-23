@@ -60,6 +60,19 @@ API key on the way and admits only a handful of GETs, so the key never reaches t
 `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`. The Docker image does the same
 from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
 
+Long shows use a compact season selector, and long episode lists are split into 50-episode ranges
+with a number jump. Continuous anime can also be browsed across seasons by absolute episode number;
+the original season/episode coordinates remain visible, and **Seasons & specials** keeps specials
+and missing-season requests accessible. Jumps only open episodes already in the library.
+
+Absolute numbering needs both Seerr and Sonarr. It is not enabled just because a show is anime:
+the bundled [Anime-Lists](https://github.com/Anime-Lists/anime-lists) snapshot must explicitly mark it
+absolute, or map it to a single regular AniDB run, and Sonarr must have multiple regular seasons
+and unique absolute numbers covering the library. Ambiguous mappings, unavailable integrations,
+or mismatched library metadata keep the usual season view. No media files or server settings change.
+To update the snapshot, change `REVISION` in `dev/update-episode-numbering.py` to the desired upstream
+commit, then run `python3 dev/update-episode-numbering.py` and `npm run fmt`.
+
 ### Throwaway Jellyfin + Seerr + Sonarr
 
 `dev/seed.sh` brings up all three in Docker (needs `docker compose`, `ffmpeg`, `jq`), generates a

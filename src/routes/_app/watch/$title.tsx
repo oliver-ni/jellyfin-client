@@ -6,6 +6,8 @@ import type { BaseItemDto } from '@/api/gen/types.gen'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
 import { EpisodeList } from '@/components/EpisodeList'
+import { EpisodeBrowser } from '@/components/EpisodeBrowser'
+import { Select } from '@/components/Select'
 import { FactSheet } from '@/components/FactSheet'
 import { ItemCard } from '@/components/ItemCard'
 import { ItemHero } from '@/components/ItemHero'
@@ -14,6 +16,7 @@ import { Rail } from '@/components/Rail'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { useSettled } from '@/hooks/useSettled'
 import { plainText } from '@/lib/format'
+import { absoluteNumbers, numberEpisodes } from '@/lib/episode-numbering'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
@@ -24,6 +27,7 @@ import { getSession, useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
 import { SeasonHeader } from '@/seerr/SeasonHeader'
+import { useSonarrSeries } from '@/sonarr/queries'
 import { detail } from '@/theme/detail'
 import { episode as ep } from '@/theme/episode'
 import { sizes, space } from '@/theme/tokens.stylex'
@@ -32,6 +36,8 @@ import { sizes, space } from '@/theme/tokens.stylex'
 export interface ItemSearch {
   season?: number
   episode?: number
+  start?: number
+  browse?: 'seasons'
 }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
@@ -40,6 +46,8 @@ export const Route = createFileRoute('/_app/watch/$title')({
   validateSearch: (raw: Record<string, unknown>): ItemSearch => ({
     season: num(raw.season),
     episode: num(raw.episode),
+    start: num(raw.start) !== undefined && Number(raw.start) > 0 ? num(raw.start) : undefined,
+    browse: raw.browse === 'seasons' ? 'seasons' : undefined,
   }),
   loaderDeps: ({ search }) => search,
   // Resolve the item (and, for a deep-linked episode, its season's rows) before the route
@@ -139,28 +147,46 @@ function ItemDetail({ item, userId }: { item: BaseItemDto; userId: string }) {
 
 /** The library's seasons plus, with Seerr connected, the ones it could still fetch. */
 function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string }) {
-  const { season: selected, episode } = Route.useSearch()
+  const search = Route.useSearch()
+  const { season: selected, episode } = search
   const navigate = useNavigate()
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
+  const sonarr = useSonarrSeries(title?.sonarrId ?? null)
+  const numbers = absoluteNumbers(sonarr)
+  const allEpisodes = useQuery({
+    ...queries.episodes(userId, series.Id ?? ''),
+    enabled: numbers !== null,
+  })
+  const numbered =
+    numbers && allEpisodes.data?.Items ? numberEpisodes(allEpisodes.data.Items, numbers) : null
+  const continuous = !!numbered?.length
+  const byEpisode =
+    continuous &&
+    search.browse !== 'seasons' &&
+    selected !== 0 &&
+    (episode === undefined ||
+      numbered?.some(
+        (e) => e.item.ParentIndexNumber === selected && e.item.IndexNumber === episode,
+      ))
+  const go = (search: ItemSearch) =>
+    void navigate({
+      ...itemLink(series),
+      search,
+      replace: true,
+      resetScroll: false,
+    })
   const entries = seasonEntries(seasons.data?.Items ?? [], title)
   const active = defaultSeason(entries, selected)
 
   if (seasons.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (!active) return null
 
-  return (
+  const seasonal = (
     <SeasonTabs
       entries={entries}
       selected={active}
-      onSelect={(season) =>
-        void navigate({
-          ...itemLink(series),
-          search: { season },
-          replace: true,
-          resetScroll: false,
-        })
-      }
+      onSelect={(season) => go({ season, browse: search.browse })}
     >
       {(entry) => {
         if (entry.kind === 'missing')
@@ -175,11 +201,47 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
                 sonarrId={title?.sonarrId}
               />
             )}
-            <Episodes userId={userId} season={entry.item} expanded={episode} />
+            <Episodes
+              userId={userId}
+              season={entry.item}
+              expanded={episode}
+              search={search}
+              onNavigate={go}
+            />
           </div>
         )
       }}
     </SeasonTabs>
+  )
+
+  return (
+    <div {...stylex.props(styles.season)}>
+      {continuous && (
+        <Select
+          aria-label="Browse episodes by"
+          label="Browse"
+          value={byEpisode ? 'episodes' : 'seasons'}
+          options={[
+            { key: 'episodes', label: 'Episode number' },
+            { key: 'seasons', label: 'Seasons & specials' },
+          ]}
+          onChange={(view) =>
+            go(view === 'seasons' ? { browse: 'seasons', season: active.number } : {})
+          }
+        />
+      )}
+      {byEpisode && numbered ? (
+        <EpisodeBrowser
+          episodes={numbered}
+          userId={userId}
+          absolute
+          search={search}
+          onNavigate={go}
+        />
+      ) : (
+        seasonal
+      )}
+    </div>
   )
 }
 
@@ -187,10 +249,14 @@ function Episodes({
   userId,
   season,
   expanded,
+  search,
+  onNavigate,
 }: {
   userId: string
   season: BaseItemDto
   expanded?: number
+  search: ItemSearch
+  onNavigate: (search: ItemSearch) => void
 }) {
   // Switching seasons keeps the current rows on screen until the new season arrives.
   const episodes = useQuery({
@@ -203,9 +269,28 @@ function Episodes({
   if (episodes.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (episodes.isError) return <Notice title="Couldn’t load episodes" />
   if (list.length === 0) return <Notice title="No episodes" />
+  const numbered = numberEpisodes(list)
+  if (numbered && numbered.length > 50) {
+    return (
+      <EpisodeBrowser
+        key={shown}
+        episodes={numbered}
+        userId={userId}
+        absolute={false}
+        search={{ ...search, season: season.IndexNumber ?? undefined }}
+        onNavigate={onNavigate}
+      />
+    )
+  }
   return (
     <AnimatePresence mode="popLayout">
-      <EpisodeList key={shown} episodes={list} userId={userId} expanded={expanded} />
+      <EpisodeList
+        key={shown}
+        episodes={list}
+        userId={userId}
+        expanded={expanded}
+        search={{ browse: search.browse }}
+      />
     </AnimatePresence>
   )
 }

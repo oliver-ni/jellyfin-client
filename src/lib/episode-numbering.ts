@@ -1,0 +1,51 @@
+import type { BaseItemDto } from '@/api/gen/types.gen'
+import type { Series } from '@/sonarr/api'
+import continuousAnime from './continuous-anime.json'
+
+const candidates = new Set(continuousAnime.tvdbIds)
+export const EPISODE_PAGE_SIZE = 50
+
+export interface NumberedEpisode {
+  item: BaseItemDto
+  number: number
+}
+
+const positive = (n: number | null | undefined): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n > 0
+
+/** No genre/length guesses: a community-mapped run with consistent Sonarr numbers only. */
+export function absoluteNumbers(series: Series | undefined): Map<string, number> | null {
+  if (!series || series.type !== 'anime' || !candidates.has(series.tvdbId)) return null
+  const regular = series.episodes.filter((e) => e.season > 0)
+  if (new Set(regular.map((e) => e.season)).size < 2) return null
+  const numbers = new Map<string, number>()
+  const seen = new Set<number>()
+  for (const e of regular) {
+    // Unaired episodes may not have a number yet. Library coverage is checked separately.
+    if (!positive(e.absolute)) continue
+    if (seen.has(e.absolute)) return null
+    seen.add(e.absolute)
+    numbers.set(`${e.season}:${e.number}`, e.absolute)
+  }
+  return numbers.size ? numbers : null
+}
+
+/** Never silently drop library episodes if either server has incomplete/different metadata. */
+export function numberEpisodes(
+  episodes: readonly BaseItemDto[],
+  absolute?: Map<string, number> | null,
+): NumberedEpisode[] | null {
+  const result: NumberedEpisode[] = []
+  for (const item of episodes) {
+    if (absolute && item.ParentIndexNumber === 0) continue
+    const number = absolute
+      ? absolute.get(`${item.ParentIndexNumber}:${item.IndexNumber}`)
+      : item.IndexNumber
+    if (!positive(number)) return null
+    result.push({ item, number })
+  }
+  return result.sort((a, b) => a.number - b.number)
+}
+
+export const episodeRangeStart = (number: number) =>
+  Math.floor((number - 1) / EPISODE_PAGE_SIZE) * EPISODE_PAGE_SIZE + 1

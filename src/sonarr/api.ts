@@ -15,6 +15,7 @@ export type QueueState = 'downloading' | 'blocked' | 'failed'
 export interface Episode {
   season: number
   number: number
+  absolute: number | null
   hasFile: boolean
   monitored: boolean
   airDate: string | null
@@ -24,12 +25,16 @@ export interface Episode {
 }
 
 export interface Series {
+  tvdbId: number
+  type: string
   monitored: boolean
   seasons: { number: number; monitored: boolean }[]
   episodes: Episode[]
 }
 
 interface RawSeries {
+  tvdbId: number
+  seriesType: string
   monitored: boolean
   seasons: { seasonNumber: number; monitored: boolean }[]
 }
@@ -38,6 +43,7 @@ interface RawEpisode {
   id: number
   seasonNumber: number
   episodeNumber: number
+  absoluteEpisodeNumber?: number | null
   hasFile: boolean
   monitored: boolean
   airDateUtc?: string
@@ -83,11 +89,14 @@ export async function series(id: number): Promise<Series> {
   ])
   const queued = new Map(queue.records.map((q) => [q.episodeId, q.trackedDownloadState]))
   return {
+    tvdbId: raw.tvdbId,
+    type: raw.seriesType,
     monitored: raw.monitored,
     seasons: raw.seasons.map((s) => ({ number: s.seasonNumber, monitored: s.monitored })),
     episodes: episodes.map((e) => ({
       season: e.seasonNumber,
       number: e.episodeNumber,
+      absolute: e.absoluteEpisodeNumber ?? null,
       hasFile: e.hasFile,
       monitored: e.monitored,
       airDate: e.airDateUtc ?? null,
