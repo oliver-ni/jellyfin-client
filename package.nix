@@ -9,6 +9,8 @@
   ssoProvider ? null,
   # Emoji or short glyph for the header mark and favicon; null uses a neutral icon.
   brandMark ? null,
+  # Optional manga library, independently authenticated by Komga.
+  komgaUrl ? null,
 }:
 
 buildNpmPackage {
@@ -35,7 +37,8 @@ buildNpmPackage {
   env =
     lib.optionalAttrs (jellyfinUrl != null) { VITE_JELLYFIN_URL = jellyfinUrl; }
     // lib.optionalAttrs (ssoProvider != null) { VITE_SSO_PROVIDER = ssoProvider; }
-    // lib.optionalAttrs (brandMark != null) { VITE_BRAND_MARK = brandMark; };
+    // lib.optionalAttrs (brandMark != null) { VITE_BRAND_MARK = brandMark; }
+    // lib.optionalAttrs (komgaUrl != null) { VITE_KOMGA_URL = komgaUrl; };
 
   installPhase = ''
     runHook preInstall
