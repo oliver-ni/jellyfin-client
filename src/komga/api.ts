@@ -182,9 +182,9 @@ export const me = () =>
 
 export const logout = () => request<void>('/api/logout', { method: 'POST' }).catch(() => undefined)
 
-export const series = (page: number) =>
+export const series = (page: number, query = '') =>
   request<PageOf<SeriesDto>>(
-    `/api/v1/series?page=${page}&size=${PAGE_SIZE}&sort=metadata.titleSort,asc`,
+    `/api/v1/series?page=${page}&size=${PAGE_SIZE}&sort=metadata.titleSort,asc&search=${encodeURIComponent(query)}`,
   ).then((p) => toPaged(p, page, toSeries))
 
 /** Series most recently added to the library. */
@@ -192,11 +192,6 @@ export const latestSeries = () =>
   request<PageOf<SeriesDto>>('/api/v1/series?sort=createdDate,desc&size=20').then((p) =>
     p.content.map(toSeries),
   )
-
-export const searchSeries = (query: string) =>
-  request<PageOf<SeriesDto>>(
-    `/api/v1/series?search=${encodeURIComponent(query)}&size=${PAGE_SIZE}`,
-  ).then((p) => p.content.map(toSeries))
 
 export const seriesById = (id: string) => request<SeriesDto>(`/api/v1/series/${id}`).then(toSeries)
 

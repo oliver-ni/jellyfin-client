@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { motion as m } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
@@ -27,17 +27,15 @@ function MangaPage() {
     const timer = setTimeout(() => setQuery(input.trim()), 300)
     return () => clearTimeout(timer)
   }, [input])
-  const series = useInfiniteQuery(komgaQueries.series())
-  const search = useQuery({ ...komgaQueries.searchSeries(query), enabled: !!query })
-  const result = query ? search : series
-  const items = query ? (search.data ?? []) : (series.data?.pages.flatMap((p) => p.items) ?? [])
-  const total = query ? search.data?.length : series.data?.pages[0]?.total
+  const result = useInfiniteQuery(komgaQueries.series(query))
+  const items = result.data?.pages.flatMap((p) => p.items) ?? []
+  const total = result.data?.pages[0]?.total
 
-  const { fetchNextPage, hasNextPage, isFetchingNextPage } = series
+  const { fetchNextPage, hasNextPage, isFetchingNextPage } = result
   const sentinel = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = sentinel.current
-    if (!el || !hasNextPage || query) return
+    if (!el || !hasNextPage) return
     const observer = new IntersectionObserver(([entry]) => {
       if (entry?.isIntersecting && !isFetchingNextPage) void fetchNextPage()
     })

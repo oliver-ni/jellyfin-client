@@ -40,10 +40,10 @@ export const komgaQueries = {
       retry: false,
       persister: undefined,
     }),
-  series: () =>
+  series: (query = '') =>
     infiniteQueryOptions({
-      queryKey: ['komga', 'series'],
-      queryFn: ({ pageParam }) => withSession(() => komga.series(pageParam)),
+      queryKey: ['komga', 'series', 'list', query],
+      queryFn: ({ pageParam }) => withSession(() => komga.series(pageParam, query)),
       initialPageParam: 0,
       getNextPageParam: (last) => last.nextPage,
     }),
@@ -51,11 +51,6 @@ export const komgaQueries = {
     queryOptions({
       queryKey: ['komga', 'series', 'latest'],
       queryFn: () => withSession(komga.latestSeries),
-    }),
-  searchSeries: (query: string) =>
-    queryOptions({
-      queryKey: ['komga', 'series', 'search', query],
-      queryFn: () => withSession(() => komga.searchSeries(query)),
     }),
   seriesById: (id: string) =>
     queryOptions({
