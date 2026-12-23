@@ -9,7 +9,7 @@ import {
   SelectValue,
   type Key,
 } from 'react-aria-components'
-import { colors } from '@/theme/tokens.stylex'
+import { colors, space } from '@/theme/tokens.stylex'
 import { focus } from '@/theme/focus'
 import { glass, overlay } from '@/theme/glass'
 import { menu } from '@/theme/menu'
@@ -55,9 +55,9 @@ export function Select<K extends Key>({
         placement="bottom start"
         offset={6}
         maxHeight={360}
-        {...stylex.props(glass.panel, overlay.popover, menu.popover)}
+        {...stylex.props(glass.panel, overlay.popover, menu.popover, styles.popover)}
       >
-        <ListBox items={options} {...stylex.props(menu.list)}>
+        <ListBox items={options} {...stylex.props(menu.list, styles.list)}>
           {(opt) => (
             <ListBoxItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
               {({ isSelected }) => (
@@ -77,6 +77,16 @@ export function Select<K extends Key>({
 }
 
 const styles = stylex.create({
+  popover: {
+    padding: 0,
+    overflowY: 'hidden',
+  },
+  // React Aria scrolls the listbox to its focused option when opening the select.
+  list: {
+    maxHeight: 'inherit',
+    overflowY: 'auto',
+    padding: space.xs,
+  },
   root: {
     display: 'inline-flex',
   },
