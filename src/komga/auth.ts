@@ -10,7 +10,8 @@ const CALLBACK = '/read/auth'
 export function currentAccount(): string | null {
   const session = getSession()
   if (!session || session.accessToken !== getSavedSession()?.accessToken) return null
-  return JSON.stringify([session.serverUrl, session.userId])
+  // Jellyfin's user ID survives signing in through another URL for the same server.
+  return session.userId
 }
 
 export function pendingLogin(): { path: string; account: string } | null {

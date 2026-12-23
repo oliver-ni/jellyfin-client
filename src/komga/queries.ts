@@ -8,14 +8,23 @@ import { clearLogin, currentAccount, pendingLogin } from './auth'
 const ACCOUNT_KEY = 'manga.account'
 class AccountMismatch extends Error {}
 
-function boundAccount(): { account: string; userId: string } | null {
+function boundAccounts(): { account: string; userId: string }[] {
   try {
-    const binding = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? 'null')
-    return typeof binding?.account === 'string' && typeof binding?.userId === 'string'
-      ? binding
-      : null
+    const saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? '[]')
+    // Earlier previews saved only the active binding, with a URL-qualified app account.
+    const bindings = Array.isArray(saved) ? saved : saved ? [saved] : []
+    return bindings
+      .filter(
+        (binding) => typeof binding?.account === 'string' && typeof binding?.userId === 'string',
+      )
+      .map((binding) => {
+        const account = binding.account.startsWith('[')
+          ? JSON.parse(binding.account)[1]
+          : binding.account
+        return { account, userId: binding.userId }
+      })
   } catch {
-    return null
+    return []
   }
 }
 
@@ -28,7 +37,8 @@ async function sessionUser(account: string | null, signal: AbortSignal) {
       throw new Error('The app account changed. Reload to continue.')
   }
   checkAccount()
-  const binding = boundAccount()
+  const bindings = boundAccounts()
+  const binding = bindings.at(-1)
   const pending = pendingLogin()
   if (
     (pending && pending.account !== account) ||
@@ -43,13 +53,20 @@ async function sessionUser(account: string | null, signal: AbortSignal) {
   checkAccount()
   if (user) {
     // The provider may still be signed in as the previous person, even after a fresh redirect.
+    const linked = bindings.find((binding) => binding.account === account)
     if (
-      binding &&
-      ((binding.account === account && binding.userId !== user.id) ||
-        (binding.account !== account && binding.userId === user.id))
+      (linked && linked.userId !== user.id) ||
+      bindings.some((binding) => binding.account !== account && binding.userId === user.id)
     )
       throw new AccountMismatch()
-    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ account, userId: user.id }))
+    // Keep every established identity link; only the last entry denotes the active session.
+    localStorage.setItem(
+      ACCOUNT_KEY,
+      JSON.stringify([
+        ...bindings.filter((binding) => binding.account !== account),
+        { account, userId: user.id },
+      ]),
+    )
   }
   return user
 }
