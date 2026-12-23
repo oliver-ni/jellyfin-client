@@ -120,7 +120,10 @@ client.interceptors.response.use(async (response, request) => {
 /** Also revokes the token on the server, without waiting: signing out has to work offline. */
 export async function logout() {
   const token = getSession()?.accessToken
-  void reportSessionEnded({ headers: { Authorization: authorizationHeader(token) } })
+  void reportSessionEnded({
+    headers: { Authorization: authorizationHeader(token) },
+    keepalive: true,
+  })
   applySession(null)
   await clearPersistedQueries()
 }
