@@ -6,6 +6,8 @@ import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 export interface Fact {
   label: string
   value: React.ReactNode
+  /** Takes a whole row of the grid layout: for lists that can run long. */
+  wide?: boolean
 }
 
 export interface WebLink {
@@ -55,7 +57,7 @@ export function FactSheet({
   return (
     <dl {...stylex.props(styles.sheet, layout === 'grid' && styles.grid)}>
       {rows.map((f) => (
-        <div key={f.label} {...stylex.props(styles.row)}>
+        <div key={f.label} {...stylex.props(styles.row, f.wide && styles.wide)}>
           <dt {...stylex.props(styles.label)}>{f.label}</dt>
           <dd {...stylex.props(styles.value)}>{f.value}</dd>
         </div>
@@ -80,6 +82,9 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: space.xxs,
+  },
+  wide: {
+    gridColumn: '1 / -1',
   },
   label: {
     fontSize: 13,

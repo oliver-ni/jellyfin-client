@@ -22,7 +22,7 @@ export function itemFacts(item: BaseItemDto): Fact[] {
     item.Type === 'Series' && item.Status ? { label: 'Status', value: item.Status } : null,
     video ? { label: 'Video', value: videoStreamLabel(video) } : null,
     list('Audio', audio, true),
-    list('Subtitles', subs),
+    subs.length > 0 ? { label: 'Subtitles', value: subs.join(', '), wide: true } : null,
     links(
       (item.ExternalUrls ?? []).flatMap((u) =>
         u.Url ? [{ label: u.Name ?? u.Url, url: u.Url }] : [],
