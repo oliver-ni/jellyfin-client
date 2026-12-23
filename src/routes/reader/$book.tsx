@@ -445,13 +445,16 @@ function Strip({ book, pages, start, onPage, onLoad, onTap }: StripProps) {
     const el = root.current
     if (!el) return
     el.children[start - 1]?.scrollIntoView()
-    // Track a line inside the viewport, with an explicit bottom check for short final pages.
+    // Ignore the scroll event from our own jump, including jumps clamped near the bottom.
+    let scrollTop = el.scrollTop
     let frame = 0
     const track = () => {
+      if (el.scrollTop === scrollTop) return
+      scrollTop = el.scrollTop
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
         const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
-        const line = el.getBoundingClientRect().top + el.clientHeight * 0.25
+        const line = el.getBoundingClientRect().top + 1
         const current = bottom
           ? el.lastElementChild
           : Array.from(el.children).find((child) => child.getBoundingClientRect().bottom > line)
@@ -460,7 +463,6 @@ function Strip({ book, pages, start, onPage, onLoad, onTap }: StripProps) {
     }
     el.addEventListener('scroll', track, { passive: true })
     window.addEventListener('resize', track)
-    track()
     return () => {
       cancelAnimationFrame(frame)
       el.removeEventListener('scroll', track)
