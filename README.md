@@ -61,7 +61,9 @@ API key on the way and admits only a handful of GETs, so the key never reaches t
 from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
 
 Long shows use a compact season selector, and long episode lists are split into 50-episode ranges
-with a number jump. Continuous anime can also be browsed across seasons by absolute episode number;
+with a number jump. A List/Grid toggle switches to compact numbered tiles, with watched/progress
+indicators and details for the selected episode; the view, range and selection survive reloads.
+Continuous anime can also be browsed across seasons by absolute episode number;
 the original season/episode coordinates remain visible, and **Seasons & specials** keeps specials
 and missing-season requests accessible. Jumps only open episodes already in the library.
 

@@ -38,6 +38,7 @@ export interface ItemSearch {
   episode?: number
   start?: number
   browse?: 'seasons'
+  view?: 'grid'
 }
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) ? v : undefined)
@@ -48,6 +49,7 @@ export const Route = createFileRoute('/_app/watch/$title')({
     episode: num(raw.episode),
     start: num(raw.start) !== undefined && Number(raw.start) > 0 ? num(raw.start) : undefined,
     browse: raw.browse === 'seasons' ? 'seasons' : undefined,
+    view: raw.view === 'grid' ? 'grid' : undefined,
   }),
   loaderDeps: ({ search }) => search,
   // Resolve the item (and, for a deep-linked episode, its season's rows) before the route
@@ -186,7 +188,9 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
     <SeasonTabs
       entries={entries}
       selected={active}
-      onSelect={(season) => go({ season, browse: continuous ? 'seasons' : search.browse })}
+      onSelect={(season) =>
+        go({ season, browse: continuous ? 'seasons' : search.browse, view: search.view })
+      }
     >
       {(entry) => {
         if (entry.kind === 'missing')
@@ -226,7 +230,11 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
             { key: 'seasons', label: 'Seasons & specials' },
           ]}
           onChange={(view) =>
-            go(view === 'seasons' ? { browse: 'seasons', season: active.number } : {})
+            go(
+              view === 'seasons'
+                ? { browse: 'seasons', season: active.number, view: search.view }
+                : { view: search.view },
+            )
           }
         />
       )}
@@ -289,7 +297,7 @@ function Episodes({
         episodes={list}
         userId={userId}
         expanded={expanded}
-        search={{ browse: search.browse }}
+        search={{ browse: search.browse, view: search.view }}
       />
     </AnimatePresence>
   )

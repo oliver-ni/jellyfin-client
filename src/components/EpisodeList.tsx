@@ -37,7 +37,7 @@ export interface EpisodeListProps {
   expanded?: number
   expandedSeason?: number
   absoluteNumbers?: ReadonlyMap<string, number>
-  search?: Pick<ItemSearch, 'browse' | 'start'>
+  search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
   /** Root element; needed by `AnimatePresence mode="popLayout"` to take an exiting list out of flow. */
   ref?: Ref<HTMLOListElement>
 }
@@ -85,7 +85,7 @@ interface EpisodeRowProps {
   userId: string
   expanded: boolean
   absoluteNumber?: number
-  search?: Pick<ItemSearch, 'browse' | 'start'>
+  search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
 }
 
 function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: EpisodeRowProps) {
