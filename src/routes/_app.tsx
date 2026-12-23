@@ -114,6 +114,7 @@ function TopNav({ session }: { session: Session }) {
           <Popover
             placement="bottom end"
             offset={8}
+            maxHeight={360}
             {...stylex.props(glass.panel, overlay.popover, menu.popover)}
           >
             <div {...stylex.props(styles.menuHeader)}>
