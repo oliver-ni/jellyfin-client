@@ -62,6 +62,7 @@ export function Controls({
   const audioTrackId = usePlayerState((s) => s.audioTrackId)
   const subtitleTrackId = usePlayerState((s) => s.subtitleTrackId)
   const prefs = usePlayerPrefs()
+  const subtitleKind = source.subtitleTracks.find((t) => t.id === subtitleTrackId)?.kind
 
   const pipSupported = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document
   const hasHours = duration >= 3600
@@ -146,12 +147,15 @@ export function Controls({
                     selected={subtitleTrackId}
                     onSelect={(id) => onSubtitleChange?.(id === NONE_KEY ? null : id)}
                   />
-                  <OptionSection
-                    title="Size"
-                    options={SUBTITLE_SIZES}
-                    selected={String(prefs.subtitleScale)}
-                    onSelect={(id) => prefs.set({ subtitleScale: Number(id) })}
-                  />
+                  {/* ASS and burned-in tracks carry their own size. */}
+                  {subtitleKind === 'vtt' && (
+                    <OptionSection
+                      title="Size"
+                      options={SUBTITLE_SIZES}
+                      selected={String(prefs.subtitleScale)}
+                      onSelect={(id) => prefs.set({ subtitleScale: Number(id) })}
+                    />
+                  )}
                 </PlayerMenuList>
               }
             >
