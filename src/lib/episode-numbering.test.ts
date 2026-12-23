@@ -143,4 +143,14 @@ describe('continuous anime numbering', () => {
       1, 1, 51, 1151, 1201, 1201,
     ])
   })
+
+  it("preserves virtual episodes returned by the user's seasonal display preference", () => {
+    expect(
+      numberEpisodes(
+        [{ Id: 'missing', LocationType: 'Virtual', ParentIndexNumber: 1, IndexNumber: 9 }],
+        null,
+        1,
+      )?.[0].item.Id,
+    ).toBe('missing')
+  })
 })

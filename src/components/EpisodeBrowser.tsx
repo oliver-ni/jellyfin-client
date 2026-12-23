@@ -86,7 +86,9 @@ export function EpisodeBrowser({
                 const number = Number(jump)
                 const found = episodes.find(
                   (e) =>
-                    e.number === number && (absolute || e.item.ParentIndexNumber === search.season),
+                    e.number === number &&
+                    e.item.LocationType !== 'Virtual' &&
+                    (absolute || e.item.ParentIndexNumber === search.season),
                 )
                 if (!Number.isInteger(number) || number < 1) {
                   setError('Enter a positive episode number.')
