@@ -19,9 +19,14 @@ function readChoices(): Record<string, TrackChoice> {
   return JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, TrackChoice>
 }
 
-export function rememberTracks(seriesId: string, choice: TrackChoice) {
+export function rememberTracks(seriesId: string, { audio, subtitle }: TrackChoice) {
+  // Only the matching fields: a subtitle track's URL carries the access token.
+  const pick = ({ label, language }: Track): Track => ({ label, language })
   const choices = readChoices()
-  choices[seriesId] = { ...choices[seriesId], ...choice }
+  const choice = { ...choices[seriesId] }
+  if (audio) choice.audio = pick(audio)
+  if (subtitle !== undefined) choice.subtitle = subtitle && pick(subtitle)
+  choices[seriesId] = choice
   localStorage.setItem(KEY, JSON.stringify(choices))
 }
 
