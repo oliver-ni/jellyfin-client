@@ -432,16 +432,21 @@ function Strip({ book, pages, start, onPage, onLoad, onTap }: StripProps) {
     const el = root.current
     if (!el) return
     el.children[start - 1]?.scrollIntoView()
-    // Observe a thin line, not page area: a very tall webtoon page may never be 25% visible.
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const current = entries.find((e) => e.isIntersecting)
-        if (current) onPage(Number((current.target as HTMLElement).dataset.page))
-      },
-      { root: el, rootMargin: '-25% 0px -74% 0px', threshold: 0 },
-    )
-    for (const child of el.children) observer.observe(child)
-    return () => observer.disconnect()
+    // Track a line inside the viewport, with an explicit bottom check for short final pages.
+    let frame = 0
+    const track = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
+        const line = el.getBoundingClientRect().top + el.clientHeight * 0.25
+        const current = bottom ? el.lastElementChild : Array.from(el.children).find((child) => child.getBoundingClientRect().bottom > line)
+        if (current) onPage(Number((current as HTMLElement).dataset.page))
+      })
+    }
+    el.addEventListener('scroll', track, { passive: true })
+    window.addEventListener('resize', track)
+    track()
+    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', track); window.removeEventListener('resize', track) }
   }, [start, onPage, pages.length])
 
   return (
