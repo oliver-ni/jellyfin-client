@@ -114,7 +114,7 @@ export function Player({
   useFullscreenState(container, store)
   useSegments(store, segments)
   const { handlers, hidden } = useControlsVisibility(store)
-  const onKeyDown = useKeyboard(engine, store, container, {
+  useKeyboard(engine, store, container, {
     onBack,
     onNext: next ? onNext : undefined,
   })
@@ -131,7 +131,6 @@ export function Player({
         tabIndex={0}
         role="region"
         aria-label="Video player"
-        onKeyDown={onKeyDown}
         {...handlers}
         {...stylex.props(styles.root, hidden && styles.idle, style)}
       >

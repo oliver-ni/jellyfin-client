@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, type RefObject } from 'react'
 import { useStore } from 'zustand'
 import type { PlayerEngine } from './engine'
 import { flash, type PlayerStore } from './store'
@@ -35,7 +35,6 @@ export function useControlsVisibility(store: PlayerStore) {
           window.clearTimeout(timer.current)
           if (!pinned()) store.setState({ controlsVisible: false })
         },
-        onKeyDownCapture: show,
       },
     }
   }, [store])
@@ -56,7 +55,13 @@ export function useControlsVisibility(store: PlayerStore) {
       }),
     [store, api],
   )
-  useEffect(() => () => window.clearTimeout(timer.current), [])
+  useEffect(() => {
+    document.addEventListener('keydown', api.show, true)
+    return () => {
+      document.removeEventListener('keydown', api.show, true)
+      window.clearTimeout(timer.current)
+    }
+  }, [api])
 
   const visible = useStore(store, (s) => s.controlsVisible)
   return { handlers: api.handlers, hidden: !visible }
@@ -108,22 +113,52 @@ interface KeyboardActions {
   onNext?: () => void
 }
 
+/** Keys a focused slider uses itself. */
+const SLIDER_KEYS = /^(Arrow|Page|Home$|End$)/
+
+/**
+ * Player shortcuts. Listens on the document because focus falls back to the body whenever a
+ * focused button (Skip intro, Replay) disappears.
+ */
 export function useKeyboard(
   engine: PlayerEngine,
   store: PlayerStore,
   container: RefObject<HTMLElement | null>,
   actions: KeyboardActions,
 ) {
-  return (e: KeyboardEvent<HTMLElement>) => {
-    const target = e.target as HTMLElement
-    // Let menus, sliders and buttons handle their own keys.
-    if (target !== e.currentTarget && target.closest('[role="menu"], [role="slider"], input')) {
-      return
+  const { onBack, onNext } = actions
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (target !== document.body && !container.current?.contains(target)) return
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
+      if (target.closest('[role="menu"]')) return
+      if (target.closest('[role="slider"], input') && SLIDER_KEYS.test(e.key)) return
+      // Caps Lock changes the letter, not the shortcut.
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key
+      const actions = { onBack, onNext }
+      if (handleKey(key, e.shiftKey, engine, store, container.current, actions)) e.preventDefault()
     }
-    if (e.metaKey || e.ctrlKey || e.altKey) return
-    const handled = handleKey(e.key, e.shiftKey, engine, store, container.current, actions)
-    if (handled) e.preventDefault()
-  }
+    // A clicked button keeps focus, but Space should press it only for someone tabbing around.
+    let tabbing = false
+    const onPointerDown = () => (tabbing = false)
+    const onKeyDownCapture = (e: KeyboardEvent) => {
+      if (e.key === 'Tab') tabbing = true
+      const target = e.target as HTMLElement
+      if (e.key !== ' ' || tabbing || !target.closest('button')) return
+      if (!container.current?.contains(target)) return
+      e.stopPropagation()
+      onKeyDown(e)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDownCapture, true)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDownCapture, true)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [engine, store, container, onBack, onNext])
 }
 
 function handleKey(
@@ -183,7 +218,6 @@ function handleKey(
       engine.setRate(Math.min(3, store.getState().rate + 0.25))
       return true
     case 'n':
-    case 'N':
       if (shift && actions.onNext) {
         actions.onNext()
         return true
