@@ -6,6 +6,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { installFavicon } from './brand'
+import { RouteError } from './components/RouteError'
 import { queryClient } from './lib/query'
 import { routeTree } from './routeTree.gen'
 
@@ -16,6 +17,7 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
   defaultStructuralSharing: true,
+  defaultErrorComponent: RouteError,
 })
 
 declare module '@tanstack/react-router' {
