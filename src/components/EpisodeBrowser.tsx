@@ -55,9 +55,9 @@ export function EpisodeBrowser({
 
   return (
     <div {...stylex.props(styles.root)}>
-      {controls && (
-        <>
-          <div {...stylex.props(styles.toolbar)}>
+      <div {...stylex.props(styles.toolbar)}>
+        {controls && (
+          <>
             <div {...stylex.props(styles.group)}>
               <Select
                 aria-label="Episode range"
@@ -132,36 +132,36 @@ export function EpisodeBrowser({
                 Go
               </Button>
             </form>
-            <div role="group" aria-label="Episode view" {...stylex.props(styles.group)}>
-              <Button
-                size="sm"
-                variant={grid ? 'ghost' : 'secondary'}
-                aria-pressed={!grid}
-                onPress={() => onNavigate({ ...search, view: undefined })}
-              >
-                <ListBullets size={16} /> List
-              </Button>
-              <Button
-                size="sm"
-                variant={grid ? 'secondary' : 'ghost'}
-                aria-pressed={grid}
-                onPress={() => onNavigate({ ...search, view: 'grid' })}
-              >
-                <SquaresFour size={16} /> Grid
-              </Button>
-            </div>
-          </div>
-          {error && (
-            <p id="episode-jump-error" role="alert" {...stylex.props(styles.note)}>
-              {error}
-            </p>
-          )}
-          {absolute && (
-            <p {...stylex.props(styles.note)}>
-              Series-wide numbers · Only episodes in your library are shown.
-            </p>
-          )}
-        </>
+          </>
+        )}
+        <div role="group" aria-label="Episode view" {...stylex.props(styles.group)}>
+          <Button
+            size="sm"
+            variant={grid ? 'ghost' : 'secondary'}
+            aria-pressed={!grid}
+            onPress={() => onNavigate({ ...search, view: undefined })}
+          >
+            <ListBullets size={16} /> List
+          </Button>
+          <Button
+            size="sm"
+            variant={grid ? 'secondary' : 'ghost'}
+            aria-pressed={grid}
+            onPress={() => onNavigate({ ...search, view: 'grid' })}
+          >
+            <SquaresFour size={16} /> Grid
+          </Button>
+        </div>
+      </div>
+      {error && (
+        <p id="episode-jump-error" role="alert" {...stylex.props(styles.note)}>
+          {error}
+        </p>
+      )}
+      {absolute && (
+        <p {...stylex.props(styles.note)}>
+          Series-wide numbers · Only episodes in your library are shown.
+        </p>
       )}
       {grid && (
         <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
