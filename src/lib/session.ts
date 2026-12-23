@@ -8,6 +8,8 @@ const CLIENT_NAME = 'Jellyfin Client'
 const CLIENT_VERSION = __APP_VERSION__
 
 export interface Session {
+  /** Optional for sessions saved before server identity was persisted. */
+  serverId?: string
   serverUrl: string
   serverName: string
   userId: string

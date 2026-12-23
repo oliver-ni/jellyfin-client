@@ -1,28 +1,20 @@
 import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { getPublicSystemInfo } from '@/api/gen/sdk.gen'
 import { queryClient } from '@/lib/query'
-import { useSession } from '@/lib/session'
+import { getSession, useSession } from '@/lib/session'
 import * as komga from './api'
 import { clearLogin, currentAccount, pendingLogin } from './auth'
 
-const ACCOUNT_KEY = 'manga.account'
+const ACCOUNT_KEY = 'manga.accounts'
 class AccountMismatch extends Error {}
 
 function boundAccounts(): { account: string; userId: string }[] {
   try {
     const saved = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? '[]')
-    // Earlier previews saved only the active binding, with a URL-qualified app account.
-    const bindings = Array.isArray(saved) ? saved : saved ? [saved] : []
-    return bindings
-      .filter(
-        (binding) => typeof binding?.account === 'string' && typeof binding?.userId === 'string',
-      )
-      .map((binding) => {
-        const account = binding.account.startsWith('[')
-          ? JSON.parse(binding.account)[1]
-          : binding.account
-        return { account, userId: binding.userId }
-      })
+    return (Array.isArray(saved) ? saved : []).filter(
+      (binding) => typeof binding?.account === 'string' && typeof binding?.userId === 'string',
+    )
   } catch {
     return []
   }
@@ -37,12 +29,25 @@ async function sessionUser(account: string | null, signal: AbortSignal) {
       throw new Error('The app account changed. Reload to continue.')
   }
   checkAccount()
+  const session = getSession()!
+  // Older Watch sessions lack the server ID. Resolve it here, never during Watch sign-in.
+  const serverId =
+    session.serverId ??
+    (
+      await getPublicSystemInfo({
+        baseUrl: session.serverUrl,
+        signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
+      })
+    ).data?.Id
+  checkAccount()
+  if (!serverId) throw new Error('Couldn’t identify the media server.')
+  const owner = JSON.stringify([serverId, session.userId])
   const bindings = boundAccounts()
   const binding = bindings.at(-1)
   const pending = pendingLogin()
   if (
     (pending && pending.account !== account) ||
-    (binding?.account !== account && pending?.account !== account)
+    (binding?.account !== owner && pending?.account !== account)
   ) {
     await komga.logout()
     checkAccount()
@@ -53,18 +58,18 @@ async function sessionUser(account: string | null, signal: AbortSignal) {
   checkAccount()
   if (user) {
     // The provider may still be signed in as the previous person, even after a fresh redirect.
-    const linked = bindings.find((binding) => binding.account === account)
+    const linked = bindings.find((binding) => binding.account === owner)
     if (
       (linked && linked.userId !== user.id) ||
-      bindings.some((binding) => binding.account !== account && binding.userId === user.id)
+      bindings.some((binding) => binding.account !== owner && binding.userId === user.id)
     )
       throw new AccountMismatch()
     // Keep every established identity link; only the last entry denotes the active session.
     localStorage.setItem(
       ACCOUNT_KEY,
       JSON.stringify([
-        ...bindings.filter((binding) => binding.account !== account),
-        { account, userId: user.id },
+        ...bindings.filter((binding) => binding.account !== owner),
+        { account: owner, userId: user.id },
       ]),
     )
   }
