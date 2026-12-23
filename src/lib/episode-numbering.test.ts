@@ -98,6 +98,23 @@ describe('continuous anime numbering', () => {
     expect(numberEpisodes([{ ParentIndexNumber: 1 }])).toBeNull()
   })
 
+  it('keeps inline specials in aired order on their surrounding seasonal page', () => {
+    const numbered = numberEpisodes(
+      [
+        { Id: 'regular50', ParentIndexNumber: 1, IndexNumber: 50 },
+        { Id: 'special', ParentIndexNumber: 0, IndexNumber: 1 },
+        { Id: 'regular51', ParentIndexNumber: 1, IndexNumber: 51 },
+      ],
+      null,
+      1,
+    )
+    expect(numbered?.map((e) => [e.item.Id, episodeRangeStart(e.number)])).toEqual([
+      ['regular50', 1],
+      ['special', 1],
+      ['regular51', 51],
+    ])
+  })
+
   it('never offers missing virtual episodes as jump targets', () => {
     const numbered = numberEpisodes(
       [
