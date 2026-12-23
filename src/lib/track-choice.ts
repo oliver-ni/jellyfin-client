@@ -44,8 +44,8 @@ export function rememberedTracks(item: BaseItemDto) {
     const sameRole = (s: MediaStream) => forced === undefined || Boolean(s.IsForced) === forced
     const match =
       sameLabel.find(sameRole) ??
-      sameLabel[0] ??
-      candidates.find((s) => language && s.Language === language && sameRole(s))
+      candidates.find((s) => language && s.Language === language && sameRole(s)) ??
+      sameLabel[0]
     return match?.Index ?? null
   }
   return {
