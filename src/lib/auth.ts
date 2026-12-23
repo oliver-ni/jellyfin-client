@@ -1,6 +1,11 @@
 import { createClientConfig } from '@/api/client-config'
 import { client } from '@/api/gen/client.gen'
-import { authenticateUserByName, getCurrentUser, getPublicSystemInfo } from '@/api/gen/sdk.gen'
+import {
+  authenticateUserByName,
+  getCurrentUser,
+  getPublicSystemInfo,
+  reportSessionEnded,
+} from '@/api/gen/sdk.gen'
 import { clearPersistedQueries } from './query'
 import {
   authorizationHeader,
@@ -112,7 +117,10 @@ client.interceptors.response.use(async (response, request) => {
   return response
 })
 
+/** Also revokes the token on the server, without waiting: signing out has to work offline. */
 export async function logout() {
+  const token = getSession()?.accessToken
+  void reportSessionEnded({ headers: { Authorization: authorizationHeader(token) } })
   applySession(null)
   await clearPersistedQueries()
 }
