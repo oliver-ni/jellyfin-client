@@ -118,7 +118,9 @@ function NextUp({ next, raised, onNext, onDismiss }: NextUpProps) {
       </div>
       <Button {...stylex.props(styles.action)} onPress={onNext}>
         {autoplay && <span ref={fill} {...stylex.props(styles.countdown)} />}
-        <span {...stylex.props(styles.actionLabel)}>Next episode</span>
+        <span {...stylex.props(styles.actionLabel)}>
+          Next<span {...stylex.props(styles.actionLabelRest)}> episode</span>
+        </span>
         <SkipForward size={14} weight="fill" {...stylex.props(styles.actionLabel)} />
       </Button>
       <Button {...stylex.props(styles.dismiss)} onPress={onDismiss} aria-label="Dismiss">
@@ -138,6 +140,7 @@ const styles = stylex.create({
   action: {
     position: 'relative',
     display: 'inline-flex',
+    flexShrink: 0,
     alignItems: 'center',
     gap: 8,
     height: 36,
@@ -146,6 +149,7 @@ const styles = stylex.create({
     fontSize: 13,
     fontWeight: 600,
     letterSpacing: '0.01em',
+    whiteSpace: 'nowrap',
     color: player.accentText,
     backgroundColor: player.accent,
     borderWidth: 0,
@@ -165,6 +169,10 @@ const styles = stylex.create({
   actionLabel: {
     position: 'relative',
     zIndex: 1,
+  },
+  // A phone has room for the title or the full label, not both.
+  actionLabelRest: {
+    display: { default: 'inline', '@media (max-width: 600px)': 'none' },
   },
   countdown: {
     position: 'absolute',
@@ -213,6 +221,7 @@ const styles = stylex.create({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
     width: 32,
     height: 32,
     color: { default: player.textMuted, '[data-hovered]': player.text },
