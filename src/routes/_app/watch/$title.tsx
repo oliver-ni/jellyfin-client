@@ -186,7 +186,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
     <SeasonTabs
       entries={entries}
       selected={active}
-      onSelect={(season) => go({ season, browse: search.browse })}
+      onSelect={(season) => go({ season, browse: continuous ? 'seasons' : search.browse })}
     >
       {(entry) => {
         if (entry.kind === 'missing')
