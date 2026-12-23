@@ -83,6 +83,8 @@ function LoginPage() {
             signIn.reset()
           }}
         />
+      ) : FIXED_SERVER && probe.error ? (
+        <UnreachableStep busy={probe.isFetching} onRetry={() => void probe.refetch()} />
       ) : withPassword ? (
         <CredentialsStep
           key={serverUrl}
@@ -109,7 +111,6 @@ function LoginPage() {
       ) : (
         <SsoStep
           server={server}
-          error={probeError}
           onContinue={() => server && startSso(server, redirectTo)}
           onUsePassword={() => setWithPassword(true)}
         />
@@ -157,20 +158,39 @@ function ServerStep({ initial, busy, error, onSubmit }: ServerStepProps) {
   )
 }
 
+interface UnreachableStepProps {
+  busy: boolean
+  onRetry: () => void
+}
+
+/** In place of sign-in when the fixed server doesn't answer: there is no address to correct. */
+function UnreachableStep({ busy, onRetry }: UnreachableStepProps) {
+  return (
+    <Step
+      title="Can’t reach the server"
+      subtitle="It may be down, or you may be offline."
+      error={null}
+    >
+      <div {...stylex.props(styles.form)}>
+        <Submit label={busy ? 'Connecting…' : 'Try again'} isDisabled={busy} onPress={onRetry} />
+      </div>
+    </Step>
+  )
+}
+
 interface SsoStepProps {
   /** `null` until the server has answered. */
   server: Server | null
-  error: string | null
   onContinue: () => void
   onUsePassword: () => void
 }
 
 /** One button: the server's SSO provider takes it from here. */
-function SsoStep({ server, error, onContinue, onUsePassword }: SsoStepProps) {
+function SsoStep({ server, onContinue, onUsePassword }: SsoStepProps) {
   return (
     <Step
       title="Sign in"
-      error={error}
+      error={null}
       footer={
         <Button variant="ghost" size="sm" onPress={onUsePassword}>
           Use a password instead
