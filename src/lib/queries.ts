@@ -73,10 +73,16 @@ export const queries = {
       path: { seriesId },
       query: { userId, fields: [...CARD_FIELDS, 'ChildCount'], enableImageTypes: CARD_IMAGES },
     }),
-  episodes: (userId: string, seriesId: string, seasonId: string) =>
+  episodes: (userId: string, seriesId: string, seasonId?: string) =>
     getEpisodesOptions({
       path: { seriesId },
-      query: { userId, seasonId, fields: EPISODE_FIELDS, enableImageTypes: CARD_IMAGES },
+      query: {
+        userId,
+        seasonId,
+        isMissing: seasonId ? undefined : false,
+        fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview', 'ProviderIds'],
+        enableImageTypes: CARD_IMAGES,
+      },
     }),
   search: (userId: string, searchTerm: string) =>
     getItemsOptions({
