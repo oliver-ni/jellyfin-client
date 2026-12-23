@@ -66,18 +66,18 @@ export function Rail({ title, link, children }: RailProps) {
           <button
             type="button"
             aria-label="Scroll left"
-            disabled={!canScroll.left}
+            aria-disabled={!canScroll.left}
             onClick={() => scrollBy(-1)}
-            {...stylex.props(focus.ring, styles.arrow)}
+            {...stylex.props(focus.ring, styles.arrow, !canScroll.left && styles.arrowOff)}
           >
             <CaretLeft size={18} />
           </button>
           <button
             type="button"
             aria-label="Scroll right"
-            disabled={!canScroll.right}
+            aria-disabled={!canScroll.right}
             onClick={() => scrollBy(1)}
-            {...stylex.props(focus.ring, styles.arrow)}
+            {...stylex.props(focus.ring, styles.arrow, !canScroll.right && styles.arrowOff)}
           >
             <CaretRight size={18} />
           </button>
@@ -150,10 +150,14 @@ const styles = stylex.create({
     color: colors.textMuted,
     backgroundColor: {
       default: colors.surface,
-      ':hover:not(:disabled)': colors.surfaceHover,
+      ':hover': colors.surfaceHover,
     },
-    opacity: { default: 1, ':disabled': 0.35 },
-    cursor: { default: 'pointer', ':disabled': 'default' },
+  },
+  // Dimmed rather than `disabled`, which would drop keyboard focus at the end of a row.
+  arrowOff: {
+    opacity: 0.35,
+    cursor: 'default',
+    backgroundColor: colors.surface,
   },
   scroller: {
     display: 'flex',
