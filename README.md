@@ -152,6 +152,12 @@ the proxy must remember **only** client-initiated flows with a short-lived secur
 redirect those returns to the fixed client callback, and leave native Komga sign-in alone. Do not
 accept an arbitrary external return URL. No Komga password or service-account key enters the client.
 
+Watch sign-in/out never waits for Komga. On entering Read (including a direct chapter link),
+Read clears any manga session left by another app account before starting its own sign-in.
+Failed cleanup stays blocked and can be retried; neither cached manga nor a callback for the
+previous account is accepted. If the identity provider still returns the previous manga user
+after an app-account switch, Read asks you to switch accounts instead of opening that library.
+
 Requests use the existing Seerr-authenticated `/suwayomi` proxy. For development,
 `SUWAYOMI_REQUESTS_URL` can point to the narrow manga-requests service; do not point it at the
 unrestricted Suwayomi server.

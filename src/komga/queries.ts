@@ -1,7 +1,58 @@
 import { infiniteQueryOptions, queryOptions, useQuery } from '@tanstack/react-query'
+import { useEffect } from 'react'
 import { queryClient } from '@/lib/query'
+import { useSession } from '@/lib/session'
 import * as komga from './api'
-import { clearLogin } from './auth'
+import { clearLogin, currentAccount, pendingLogin } from './auth'
+
+const ACCOUNT_KEY = 'manga.account'
+class AccountMismatch extends Error {}
+
+function boundAccount(): { account: string; userId: string } | null {
+  try {
+    const binding = JSON.parse(localStorage.getItem(ACCOUNT_KEY) ?? 'null')
+    return typeof binding?.account === 'string' && typeof binding?.userId === 'string'
+      ? binding
+      : null
+  } catch {
+    return null
+  }
+}
+
+/** Read owns cleanup. Never trust a leftover cookie, a failed logout, or another account's callback. */
+async function sessionUser(account: string | null, signal: AbortSignal) {
+  if (!account || !komga.KOMGA_URL) return null
+  const checkAccount = () => {
+    signal.throwIfAborted()
+    if (currentAccount() !== account)
+      throw new Error('The app account changed. Reload to continue.')
+  }
+  checkAccount()
+  const binding = boundAccount()
+  const pending = pendingLogin()
+  if (
+    (pending && pending.account !== account) ||
+    (binding?.account !== account && pending?.account !== account)
+  ) {
+    await komga.logout()
+    checkAccount()
+    clearLogin()
+    return null
+  }
+  const user = await komga.me()
+  checkAccount()
+  if (user) {
+    // The provider may still be signed in as the previous person, even after a fresh redirect.
+    if (
+      binding &&
+      ((binding.account === account && binding.userId !== user.id) ||
+        (binding.account !== account && binding.userId === user.id))
+    )
+      throw new AccountMismatch()
+    localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ account, userId: user.id }))
+  }
+  return user
+}
 
 // Reading state belongs to the current Komga session, not the watch client's disk cache.
 queryClient.setQueryDefaults(['komga'], { persister: undefined })
@@ -10,13 +61,24 @@ queryClient.setQueryDefaults(['komga'], { persister: undefined })
  * Everything Komga serves behind its session goes through here: a rejected session flips `me`
  * to `null`, so every screen falls back to the gate from that one query.
  */
-const withSession = <T>(call: () => Promise<T>) =>
-  call().catch((err: unknown) => {
-    if (err instanceof komga.KomgaError && err.status === 401) {
+const withSession = async <T>(call: () => Promise<T>) => {
+  const session = komgaQueries.me()
+  const user = await queryClient.ensureQueryData(session)
+  if (!user || currentAccount() !== session.queryKey[2])
+    throw new komga.KomgaError(401, 'Sign in to manga')
+  try {
+    return await call()
+  } catch (err) {
+    if (
+      err instanceof komga.KomgaError &&
+      err.status === 401 &&
+      currentAccount() === session.queryKey[2]
+    ) {
       setUser(null)
     }
     throw err
-  })
+  }
+}
 
 /** Session changes drop everything fetched under the previous one. */
 function setUser(user: komga.User | null) {
@@ -29,17 +91,19 @@ function setUser(user: komga.User | null) {
 
 export const komgaQueries = {
   /**
-   * Asked once per page load and never persisted: sign-in and sign-out set it directly, which the
-   * persister doesn't see, so a stored answer would outlive the session it described.
+   * Scoped to the app account and never persisted. No manga request may bypass this check,
+   * including route loaders that run before the visible gate mounts.
    */
-  me: () =>
-    queryOptions({
-      queryKey: ['komga', 'me'],
-      queryFn: komga.me,
+  me: () => {
+    const account = currentAccount()
+    return queryOptions({
+      queryKey: ['komga', 'me', account] as const,
+      queryFn: ({ signal }) => sessionUser(account, signal),
       staleTime: Infinity,
       retry: false,
       persister: undefined,
-    }),
+    })
+  },
   series: (query = '') =>
     infiniteQueryOptions({
       queryKey: ['komga', 'series', 'list', query],
@@ -92,21 +156,27 @@ export const komgaQueries = {
 }
 
 export type KomgaSession =
-  | { state: 'unavailable' | 'signedOut' }
+  | { state: 'unavailable' | 'signedOut' | 'accountMismatch' }
   | { state: 'signedIn'; user: komga.User }
 
 /** Whether Komga is set up and this browser holds a session for it; `undefined` while probing. */
 export function useKomga(): KomgaSession | undefined {
+  useSession()
+  useEffect(() => {
+    const changed = (event: StorageEvent) => {
+      if (event.key === null || event.key === 'jf.session' || event.key === ACCOUNT_KEY) {
+        queryClient.clear()
+        location.reload()
+      }
+    }
+    window.addEventListener('storage', changed)
+    return () => window.removeEventListener('storage', changed)
+  }, [])
   const me = useQuery({ ...komgaQueries.me(), enabled: komga.KOMGA_URL !== null })
+  if (me.error instanceof AccountMismatch) return { state: 'accountMismatch' }
   if (!komga.KOMGA_URL || me.isError) return { state: 'unavailable' }
   if (me.isPending) return undefined
   return me.data ? { state: 'signedIn', user: me.data } : { state: 'signedOut' }
-}
-
-export async function signOut() {
-  clearLogin()
-  await komga.logout()
-  setUser(null)
 }
 
 /** Reading moves bookmarks, so the lists built from them are stale once the reader closes. */

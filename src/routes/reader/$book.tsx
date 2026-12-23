@@ -38,13 +38,14 @@ function ReaderPage() {
   const book = useQuery({ ...komgaQueries.book(id), enabled: session?.state === 'signedIn' })
   const series = useQuery({
     ...komgaQueries.seriesById(book.data?.seriesId ?? ''),
-    enabled: !!book.data,
+    enabled: session?.state === 'signedIn' && !!book.data,
   })
   const pages = useQuery({ ...komgaQueries.pages(id), enabled: session?.state === 'signedIn' })
 
   useEffect(() => () => void invalidateProgress(), [id])
 
-  if (session && session.state !== 'signedIn') return <Gate state={session.state} />
+  if (!session) return null
+  if (session.state !== 'signedIn') return <Gate state={session.state} />
   if (book.isError || pages.isError || series.isError) {
     return (
       <div {...stylex.props(styles.root, styles.state)}>

@@ -6,7 +6,6 @@ import {
   getPublicSystemInfo,
   reportSessionEnded,
 } from '@/api/gen/sdk.gen'
-import { signOut as komgaSignOut } from '@/komga/queries'
 import { clearPersistedQueries } from './query'
 import {
   authorizationHeader,
@@ -58,8 +57,6 @@ export async function probeServer(input: string): Promise<Server> {
 }
 
 async function startSession(server: Server, user: Omit<Session, 'serverUrl' | 'serverName'>) {
-  // Drop the previous manga session as part of a new app sign-in, too.
-  await komgaSignOut()
   await clearPersistedQueries()
   applySession({ serverUrl: server.serverUrl, serverName: server.serverName, ...user })
 }

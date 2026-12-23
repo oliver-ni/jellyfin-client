@@ -181,9 +181,7 @@ export const me = () =>
   })
 
 export const logout = () =>
-  request<void>('/api/logout', { method: 'POST', signal: AbortSignal.timeout(5000) }).catch(
-    () => undefined,
-  )
+  request<void>('/api/logout', { method: 'POST', signal: AbortSignal.timeout(5000) })
 
 export const series = (page: number, query = '') =>
   request<PageOf<SeriesDto>>(

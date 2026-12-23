@@ -7,12 +7,12 @@ import { Notice } from '@/components/Notice'
 import { detail } from '@/theme/detail'
 import { focus } from '@/theme/focus'
 import { colors } from '@/theme/tokens.stylex'
-import { hasPendingLogin, LOGIN_URL, startLogin } from './auth'
+import { finishLogin, hasPendingLogin, LOGIN_URL, startLogin } from './auth'
 
 /**
  * Reuse the identity-provider login in this tab. A failed return stops here, never in a loop.
  */
-export function Gate({ state }: { state: 'unavailable' | 'signedOut' }) {
+export function Gate({ state }: { state: 'unavailable' | 'signedOut' | 'accountMismatch' }) {
   const signIn = useMutation({ mutationFn: async () => startLogin() })
   const attempted = useRef(false)
   const { mutate } = signIn
@@ -35,7 +35,17 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' }) {
   return (
     <div {...stylex.props(detail.state)}>
       {state === 'unavailable' ? (
-        <Notice title="Manga isn’t available" text="The manga server can’t be reached right now." />
+        <Notice
+          title="Manga isn’t available"
+          text="The manga server can’t be reached right now."
+          onRetry={() => location.reload()}
+        />
+      ) : state === 'accountMismatch' ? (
+        <Notice
+          title="Manga account didn’t change"
+          text="Sign in with your current manga account, then try again. The previous account’s library hasn’t been opened."
+          onRetry={() => location.assign(finishLogin())}
+        />
       ) : (
         <Notice
           title={
@@ -62,9 +72,6 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' }) {
               {failed ? 'Try again' : 'Continue'}
             </Button>
           )}
-          <Link to="/watch" {...stylex.props(focus.ring, styles.back)}>
-            Back to Watch
-          </Link>
           {signIn.error && (
             <p role="alert" {...stylex.props(styles.error)}>
               {signIn.error.message}
@@ -72,6 +79,9 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' }) {
           )}
         </Notice>
       )}
+      <Link to="/watch" {...stylex.props(focus.ring, styles.back)}>
+        Back to Watch
+      </Link>
     </div>
   )
 }
