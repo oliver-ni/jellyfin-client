@@ -34,7 +34,7 @@ const releaseBackdrop = { opacity: 0, transition: { duration: 0.1, delay: BACKDR
  */
 export function Hero({ item, eyebrow, children }: HeroProps) {
   const backdrop = backdropImage(item, 1920)
-  const logo = logoImage(item, 800)
+  const logo = logoImage(item)
   const isEpisode = item.Type === 'Episode'
   const title = isEpisode ? (item.SeriesName ?? item.Name) : item.Name
   const remaining = remainingMinutes(item)
