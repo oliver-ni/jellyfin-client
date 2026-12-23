@@ -269,7 +269,7 @@ function Episodes({
   if (episodes.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (episodes.isError) return <Notice title="Couldn’t load episodes" />
   if (list.length === 0) return <Notice title="No episodes" />
-  const numbered = numberEpisodes(list)
+  const numbered = numberEpisodes(list.filter((e) => e.ParentIndexNumber === season.IndexNumber))
   if (numbered && numbered.length > 50) {
     return (
       <EpisodeBrowser
