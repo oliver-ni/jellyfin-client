@@ -118,7 +118,11 @@ async function negotiatePlayback(
   if (error || !data) throw new Error('Could not get playback info from the server.')
   const session = toPlaybackSession(itemId, data, selection)
   if (allowDirect && session.playMethod !== 'Transcode' && !playsChosenAudio(session)) {
-    return negotiatePlayback(itemId, mediaSourceId, userId, selection, signal, false)
+    const pinned = { ...selection, audioIndex: Number(session.source.audioTrackId) }
+    // An account that may only play files directly still gets the file.
+    return negotiatePlayback(itemId, mediaSourceId, userId, pinned, signal, false).catch(
+      () => session,
+    )
   }
   return session
 }
@@ -129,7 +133,7 @@ async function negotiatePlayback(
  */
 function playsChosenAudio({ mediaSource, source }: PlaybackSession): boolean {
   const flagged = mediaSource.MediaStreams?.find((s) => s.Type === 'Audio' && s.IsDefault)
-  return !flagged || String(flagged.Index) === source.audioTrackId
+  return !flagged || !source.audioTrackId || String(flagged.Index) === source.audioTrackId
 }
 
 const PLAYBACK_ERRORS: Record<NonNullable<PlaybackInfoResponse['ErrorCode']>, string> = {
