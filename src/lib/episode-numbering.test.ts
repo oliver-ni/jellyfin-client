@@ -184,6 +184,22 @@ describe('continuous anime numbering', () => {
     ).toBeNull()
   })
 
+  it.each(['special', 'unnumbered'])(
+    'keeps identity checks for a file shared with a %s',
+    (kind) => {
+      const s = series()
+      const other = kind === 'special' ? s.episodes[3] : s.episodes[1]
+      s.episodes[0].path = other.path = '/media/combined.mkv'
+      other.absolute = null
+      expect(
+        numberEpisodes(
+          [{ ParentIndexNumber: 1, Path: '/media/combined.mkv', ProviderIds: { Tvdb: '1222' } }],
+          absoluteNumbers(s),
+        ),
+      ).toBeNull()
+    },
+  )
+
   it('keeps ordinary seasonal numbering and specials intact', () => {
     expect(numberEpisodes([{ ParentIndexNumber: 0, IndexNumber: 3 }])?.[0].number).toBe(3)
     expect(numberEpisodes([{ ParentIndexNumber: 1 }])).toBeNull()

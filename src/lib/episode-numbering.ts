@@ -13,7 +13,7 @@ export interface NumberedEpisode {
 interface AbsoluteNumbers {
   byTvdb: Map<string, number>
   // A multi-episode file cannot identify one episode on its own.
-  byPath: Map<string, number | null>
+  byPath: Map<string, { number: number | null; tvdbIds: Set<string> }>
 }
 
 const positive = (n: number | null | undefined): n is number =>
@@ -25,12 +25,21 @@ export function absoluteNumbers(series: Series | undefined): AbsoluteNumbers | n
   const regular = series.episodes.filter((e) => e.season > 0)
   if (new Set(regular.map((e) => e.season)).size < 2) return null
   const numbers = new Map<string, number>()
-  const paths = new Map<string, number | null>()
+  const paths: AbsoluteNumbers['byPath'] = new Map()
   // Count every file member, including specials and episodes without usable numbering.
   for (const e of series.episodes) {
     if (!e.hasFile || !e.path) continue
     const number = e.season > 0 && positive(e.absolute) && positive(e.tvdbId) ? e.absolute : null
-    paths.set(e.path, paths.has(e.path) ? null : number)
+    const file = paths.get(e.path)
+    if (file) {
+      file.number = null
+      if (positive(e.tvdbId)) file.tvdbIds.add(String(e.tvdbId))
+    } else {
+      paths.set(e.path, {
+        number,
+        tvdbIds: new Set(positive(e.tvdbId) ? [String(e.tvdbId)] : []),
+      })
+    }
   }
   const seen = new Set<number>()
   for (const e of regular) {
@@ -54,16 +63,16 @@ export function numberEpisodes(
     if (absolute && item.LocationType === 'Virtual') continue
     if (absolute && item.ParentIndexNumber === 0) continue
     // Match identity, never season coordinates or a filename parsed out of its full path.
-    const tvdb = absolute?.byTvdb.get(item.ProviderIds?.Tvdb ?? '')
-    const path = absolute?.byPath.get(item.Path ?? '')
-    if (absolute && item.ProviderIds?.Tvdb && tvdb === undefined) return null
-    if (tvdb != null && path != null && tvdb !== path) return null
+    const id = item.ProviderIds?.Tvdb
+    const tvdb = absolute?.byTvdb.get(id ?? '')
+    const file = absolute?.byPath.get(item.Path ?? '')
+    if (absolute && id && (tvdb === undefined || (file && !file.tvdbIds.has(id)))) return null
     const inlineSpecial =
       !absolute && season !== undefined && season !== 0 && item.ParentIndexNumber === 0
     const number = inlineSpecial
       ? (result.at(-1)?.number ?? 1)
       : absolute
-        ? (tvdb ?? path)
+        ? (tvdb ?? file?.number)
         : item.IndexNumber
     if (!positive(number)) return null
     result.push({ item, number })
