@@ -127,7 +127,7 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
                 autoFocus
                 // One Escape closes the palette; the field alone would only clear itself first.
                 onKeyDownCapture={(e) => {
-                  if (e.key !== 'Escape') return
+                  if (e.key !== 'Escape' || e.nativeEvent.isComposing) return
                   e.stopPropagation()
                   open(false)
                 }}
