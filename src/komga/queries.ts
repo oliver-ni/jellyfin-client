@@ -12,7 +12,7 @@ queryClient.setQueryDefaults(['komga'], { persister: undefined })
  */
 const withSession = <T>(call: () => Promise<T>) =>
   call().catch((err: unknown) => {
-    if (err instanceof komga.KomgaError && (err.status === 401 || err.status === 403)) {
+    if (err instanceof komga.KomgaError && err.status === 401) {
       setUser(null)
     }
     throw err
