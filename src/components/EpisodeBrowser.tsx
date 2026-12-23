@@ -26,7 +26,9 @@ export function EpisodeBrowser({
   const [jump, setJump] = useState('')
   const [error, setError] = useState('')
   const [initial] = useState(
-    episodes.find((e) => !e.item.UserData?.Played)?.number ?? episodes[0]?.number ?? 1,
+    episodes.find((e) => e.item.LocationType !== 'Virtual' && !e.item.UserData?.Played)?.number ??
+      episodes[0]?.number ??
+      1,
   )
   const target = episodes.find(
     (e) => e.item.IndexNumber === search.episode && e.item.ParentIndexNumber === search.season,
