@@ -137,7 +137,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
   const [loaded, setLoaded] = useState<Set<number>>(() => new Set())
   const [failed, setFailed] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(0)
-  const [jump, setJump] = useState(page)
+  const [jump, setJump] = useState({ page })
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const lastSwipe = useRef(0)
   const stage = useRef<HTMLDivElement>(null)
@@ -363,7 +363,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
               aria-label="Reading mode"
               value={mode}
               onChange={(next) => {
-                setJump(page)
+                setJump({ page })
                 setMode(next)
               }}
               options={[
@@ -398,7 +398,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
               onChange={(e) => {
                 const n = Number(e.target.value)
                 setPage(n)
-                setJump(n)
+                setJump({ page: n })
               }}
               {...stylex.props(styles.range)}
             />
@@ -431,7 +431,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
 interface StripProps {
   book: komga.Book
   pages: komga.Page[]
-  start: number
+  start: { page: number }
   onPage: (page: number) => void
   onLoad: (page: number) => void
   onTap: () => void
@@ -444,7 +444,7 @@ function Strip({ book, pages, start, onPage, onLoad, onTap }: StripProps) {
   useEffect(() => {
     const el = root.current
     if (!el) return
-    el.children[start - 1]?.scrollIntoView()
+    el.children[start.page - 1]?.scrollIntoView()
     // Ignore the scroll event from our own jump, including jumps clamped near the bottom.
     let scrollTop = el.scrollTop
     let frame = 0
