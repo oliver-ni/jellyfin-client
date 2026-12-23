@@ -363,7 +363,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
               aria-label="Reading mode"
               value={mode}
               onChange={(next) => {
-                setJump({ page })
+                if (!strip) setJump({ page })
                 setMode(next)
               }}
               options={[
