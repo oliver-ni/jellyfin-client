@@ -116,23 +116,26 @@ describe('continuous anime numbering', () => {
     ).toBeNull()
   })
 
-  it.each(['101', 'unknown'])('falls back when TVDB id %s conflicts with the file match', (tvdb) => {
-    const s = series()
-    s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
-    expect(
-      numberEpisodes(
-        [
-          {
-            ParentIndexNumber: 34,
-            IndexNumber: 29,
-            ProviderIds: { Tvdb: tvdb },
-            Path: s.episodes[1].path,
-          },
-        ],
-        absoluteNumbers(s),
-      ),
-    ).toBeNull()
-  })
+  it.each(['101', 'unknown'])(
+    'falls back when TVDB id %s conflicts with the file match',
+    (tvdb) => {
+      const s = series()
+      s.episodes[1].path = '/media/Conan/S34/episode29.mkv'
+      expect(
+        numberEpisodes(
+          [
+            {
+              ParentIndexNumber: 34,
+              IndexNumber: 29,
+              ProviderIds: { Tvdb: tvdb },
+              Path: s.episodes[1].path,
+            },
+          ],
+          absoluteNumbers(s),
+        ),
+      ).toBeNull()
+    },
+  )
 
   it('never uses an ambiguous multi-episode file without a matching TVDB id', () => {
     const s = series()
@@ -158,6 +161,26 @@ describe('continuous anime numbering', () => {
         [{ ParentIndexNumber: 34, IndexNumber: 29, Path: s.episodes[1].path }],
         absoluteNumbers(s),
       ),
+    ).toBeNull()
+  })
+
+  it.each(['absolute', 'tvdbId'] as const)(
+    'counts shared-file members with missing %s',
+    (field) => {
+      const s = series()
+      s.episodes[0].path = s.episodes[1].path = '/media/combined.mkv'
+      s.episodes[1][field] = null
+      expect(
+        numberEpisodes([{ ParentIndexNumber: 1, Path: '/media/combined.mkv' }], absoluteNumbers(s)),
+      ).toBeNull()
+    },
+  )
+
+  it('counts a special sharing a regular episode file as ambiguous', () => {
+    const s = series()
+    s.episodes[0].path = s.episodes[3].path = '/media/combined.mkv'
+    expect(
+      numberEpisodes([{ ParentIndexNumber: 1, Path: '/media/combined.mkv' }], absoluteNumbers(s)),
     ).toBeNull()
   })
 

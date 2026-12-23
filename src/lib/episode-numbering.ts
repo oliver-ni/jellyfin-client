@@ -26,6 +26,12 @@ export function absoluteNumbers(series: Series | undefined): AbsoluteNumbers | n
   if (new Set(regular.map((e) => e.season)).size < 2) return null
   const numbers = new Map<string, number>()
   const paths = new Map<string, number | null>()
+  // Count every file member, including specials and episodes without usable numbering.
+  for (const e of series.episodes) {
+    if (!e.hasFile || !e.path) continue
+    const number = e.season > 0 && positive(e.absolute) && positive(e.tvdbId) ? e.absolute : null
+    paths.set(e.path, paths.has(e.path) ? null : number)
+  }
   const seen = new Set<number>()
   for (const e of regular) {
     // Unaired episodes may not have a number yet. Library coverage is checked separately.
@@ -33,7 +39,6 @@ export function absoluteNumbers(series: Series | undefined): AbsoluteNumbers | n
     if (seen.has(e.absolute) || numbers.has(String(e.tvdbId))) return null
     seen.add(e.absolute)
     numbers.set(String(e.tvdbId), e.absolute)
-    if (e.hasFile && e.path) paths.set(e.path, paths.has(e.path) ? null : e.absolute)
   }
   return numbers.size ? { byTvdb: numbers, byPath: paths } : null
 }
