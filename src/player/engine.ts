@@ -52,6 +52,8 @@ export class PlayerEngine {
     const { volume, muted, rate } = this.store.getState()
     video.volume = volume
     video.muted = muted
+    // Loading a stream resets playbackRate to the default rate.
+    video.defaultPlaybackRate = rate
     video.playbackRate = rate
 
     const on = <K extends keyof HTMLVideoElementEventMap>(
@@ -129,6 +131,8 @@ export class PlayerEngine {
     const video = this.video
     if (!video) return
     const id = ++this.loadId
+    const { status, paused } = this.store.getState()
+    const autoplay = !(status === 'ready' && paused)
     this.source = source
     this.pendingSeek = source.startTime && source.startTime > 0 ? source.startTime : null
     this.lastReport = performance.now()
@@ -176,7 +180,7 @@ export class PlayerEngine {
         }
       })
       hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        void video.play().catch(() => undefined)
+        if (autoplay) void video.play().catch(() => undefined)
       })
       hls.on(Hls.Events.MEDIA_ENDED, () => this.end())
       hls.loadSource(source.url)
@@ -186,7 +190,7 @@ export class PlayerEngine {
 
     video.src = source.url
     video.load()
-    void video.play().catch(() => undefined)
+    if (autoplay) void video.play().catch(() => undefined)
   }
 
   /** Adopt track selections and metadata from a source whose media URL hasn't changed. */
@@ -271,7 +275,9 @@ export class PlayerEngine {
   }
 
   setRate(rate: number) {
-    if (this.video) this.video.playbackRate = rate
+    if (!this.video) return
+    this.video.defaultPlaybackRate = rate
+    this.video.playbackRate = rate
   }
 
   snapshot(): PlaybackSnapshot {
