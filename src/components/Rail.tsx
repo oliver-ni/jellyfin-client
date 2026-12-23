@@ -16,7 +16,6 @@ export interface RailProps {
 
 export function Rail({ title, link, children }: RailProps) {
   const scroller = useRef<HTMLDivElement>(null)
-
   const [canScroll, setCanScroll] = useState({ left: false, right: false })
 
   function measure() {
@@ -58,28 +57,31 @@ export function Rail({ title, link, children }: RailProps) {
         ) : (
           <h2 {...stylex.props(styles.title)}>{title}</h2>
         )}
-        {(canScroll.left || canScroll.right) && (
-          <div {...stylex.props(styles.arrows)}>
-            <button
-              type="button"
-              aria-label="Scroll left"
-              disabled={!canScroll.left}
-              onClick={() => scrollBy(-1)}
-              {...stylex.props(focus.ring, styles.arrow)}
-            >
-              <CaretLeft size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label="Scroll right"
-              disabled={!canScroll.right}
-              onClick={() => scrollBy(1)}
-              {...stylex.props(focus.ring, styles.arrow)}
-            >
-              <CaretRight size={18} />
-            </button>
-          </div>
-        )}
+        <div
+          {...stylex.props(
+            styles.arrows,
+            !canScroll.left && !canScroll.right && styles.arrowsHidden,
+          )}
+        >
+          <button
+            type="button"
+            aria-label="Scroll left"
+            disabled={!canScroll.left}
+            onClick={() => scrollBy(-1)}
+            {...stylex.props(focus.ring, styles.arrow)}
+          >
+            <CaretLeft size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="Scroll right"
+            disabled={!canScroll.right}
+            onClick={() => scrollBy(1)}
+            {...stylex.props(focus.ring, styles.arrow)}
+          >
+            <CaretRight size={18} />
+          </button>
+        </div>
       </m.header>
       <div ref={scroller} onScroll={measure} {...stylex.props(styles.scroller)}>
         {children}
@@ -138,6 +140,7 @@ const styles = stylex.create({
     transitionProperty: 'opacity',
     transitionDuration: motion.fast,
   },
+  arrowsHidden: { visibility: 'hidden' },
   arrow: {
     display: 'grid',
     placeItems: 'center',
