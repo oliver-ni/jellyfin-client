@@ -39,12 +39,13 @@ export function rememberedTracks(item: BaseItemDto) {
   const find = (type: MediaStream['Type'], track: Track | null | undefined) => {
     if (!track) return null
     const { label, language, forced } = track
-    const candidates = streams.filter(
-      (s) => s.Type === type && (forced === undefined || Boolean(s.IsForced) === forced),
-    )
+    const candidates = streams.filter((s) => s.Type === type)
+    const sameLabel = candidates.filter((s) => trackLabel(s) === label)
+    const sameRole = (s: MediaStream) => forced === undefined || Boolean(s.IsForced) === forced
     const match =
-      candidates.find((s) => trackLabel(s) === label) ??
-      candidates.find((s) => language && s.Language === language)
+      sameLabel.find(sameRole) ??
+      sameLabel[0] ??
+      candidates.find((s) => language && s.Language === language && sameRole(s))
     return match?.Index ?? null
   }
   return {
