@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { Link, type LinkProps } from '@tanstack/react-router'
 import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fadeUp, stagger } from '@/lib/motion'
 import { railMarker } from '@/theme/markers.stylex'
 import { focus } from '@/theme/focus'
@@ -16,6 +16,25 @@ export interface RailProps {
 
 export function Rail({ title, link, children }: RailProps) {
   const scroller = useRef<HTMLDivElement>(null)
+
+  const [canScroll, setCanScroll] = useState({ left: false, right: false })
+
+  function measure() {
+    const el = scroller.current
+    if (!el) return
+    const left = el.scrollLeft > 1
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+    setCanScroll((prev) => (prev.left === left && prev.right === right ? prev : { left, right }))
+  }
+
+  useEffect(measure, [children])
+  useEffect(() => {
+    const el = scroller.current
+    if (!el) return
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
 
   function scrollBy(dir: -1 | 1) {
     const el = scroller.current
@@ -39,26 +58,30 @@ export function Rail({ title, link, children }: RailProps) {
         ) : (
           <h2 {...stylex.props(styles.title)}>{title}</h2>
         )}
-        <div {...stylex.props(styles.arrows)}>
-          <button
-            type="button"
-            aria-label="Scroll left"
-            onClick={() => scrollBy(-1)}
-            {...stylex.props(focus.ring, styles.arrow)}
-          >
-            <CaretLeft size={18} />
-          </button>
-          <button
-            type="button"
-            aria-label="Scroll right"
-            onClick={() => scrollBy(1)}
-            {...stylex.props(focus.ring, styles.arrow)}
-          >
-            <CaretRight size={18} />
-          </button>
-        </div>
+        {(canScroll.left || canScroll.right) && (
+          <div {...stylex.props(styles.arrows)}>
+            <button
+              type="button"
+              aria-label="Scroll left"
+              disabled={!canScroll.left}
+              onClick={() => scrollBy(-1)}
+              {...stylex.props(focus.ring, styles.arrow)}
+            >
+              <CaretLeft size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label="Scroll right"
+              disabled={!canScroll.right}
+              onClick={() => scrollBy(1)}
+              {...stylex.props(focus.ring, styles.arrow)}
+            >
+              <CaretRight size={18} />
+            </button>
+          </div>
+        )}
       </m.header>
-      <div ref={scroller} {...stylex.props(styles.scroller)}>
+      <div ref={scroller} onScroll={measure} {...stylex.props(styles.scroller)}>
         {children}
       </div>
     </m.section>
@@ -124,8 +147,10 @@ const styles = stylex.create({
     color: colors.textMuted,
     backgroundColor: {
       default: colors.surface,
-      ':hover': colors.surfaceHover,
+      ':hover:not(:disabled)': colors.surfaceHover,
     },
+    opacity: { default: 1, ':disabled': 0.35 },
+    cursor: { default: 'pointer', ':disabled': 'default' },
   },
   scroller: {
     display: 'flex',
