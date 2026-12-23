@@ -55,7 +55,9 @@ export function list(
 /** Gives a fact that can run long a whole row of the grid layout. */
 const wide = (fact: Fact | null): Fact | null => fact && { ...fact, wide: true }
 
+/** One link per site: Jellyfin lists a film's TMDB collection as a second "TheMovieDb". */
 export function links(items: readonly WebLink[]): Fact | null {
   if (!items.length) return null
-  return { label: 'Links', value: <FactLinks items={items} /> }
+  const sites = items.filter((l, i) => items.findIndex((o) => o.label === l.label) === i)
+  return { label: 'Links', value: <FactLinks items={sites} /> }
 }
