@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { CaretLeft, CaretRight, Check, ListBullets, SquaresFour } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Check } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { EPISODE_PAGE_SIZE, episodeRangeStart, type NumberedEpisode } from '@/lib/episode-numbering'
@@ -9,6 +9,7 @@ import { focus } from '@/theme/focus'
 import { colors, radii, space } from '@/theme/tokens.stylex'
 import { Button } from './Button'
 import { EpisodeList } from './EpisodeList'
+import { Segmented } from './Segmented'
 import { Select } from './Select'
 
 /** Bounded lists even for thousand-episode shows; navigation lives in the URL. */
@@ -57,37 +58,39 @@ export function EpisodeBrowser({
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.toolbar)}>
         {controls && (
-          <>
-            <div {...stylex.props(styles.group)}>
-              <Select
-                aria-label="Episode range"
-                label="Episodes"
-                value={start}
-                options={starts.map((n) => ({
-                  key: n,
-                  label: `${n}–${Math.min(n + EPISODE_PAGE_SIZE - 1, last)}`,
-                }))}
-                onChange={changeRange}
-              />
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Previous episode range"
-                isDisabled={index <= 0}
-                onPress={() => changeRange(starts[index - 1])}
-              >
-                <CaretLeft size={16} />
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="Next episode range"
-                isDisabled={index >= starts.length - 1}
-                onPress={() => changeRange(starts[index + 1])}
-              >
-                <CaretRight size={16} />
-              </Button>
-            </div>
+          <div {...stylex.props(styles.group)}>
+            <Select
+              aria-label="Episode range"
+              label="Episodes"
+              value={start}
+              options={starts.map((n) => ({
+                key: n,
+                label: `${n}–${Math.min(n + EPISODE_PAGE_SIZE - 1, last)}`,
+              }))}
+              onChange={changeRange}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Previous episode range"
+              isDisabled={index <= 0}
+              onPress={() => changeRange(starts[index - 1])}
+            >
+              <CaretLeft size={16} />
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              aria-label="Next episode range"
+              isDisabled={index >= starts.length - 1}
+              onPress={() => changeRange(starts[index + 1])}
+            >
+              <CaretRight size={16} />
+            </Button>
+          </div>
+        )}
+        <div {...stylex.props(styles.actions)}>
+          {controls && (
             <form
               {...stylex.props(styles.group)}
               onSubmit={(event) => {
@@ -119,7 +122,7 @@ export function EpisodeBrowser({
                 aria-invalid={!!error}
                 aria-describedby={error ? 'episode-jump-error' : undefined}
                 type="text"
-                inputMode="numeric"
+                enterKeyHint="go"
                 placeholder="Episode #"
                 value={jump}
                 onChange={(e) => {
@@ -128,29 +131,20 @@ export function EpisodeBrowser({
                 }}
                 {...stylex.props(focus.ring, styles.input)}
               />
-              <Button type="submit" size="sm">
-                Go
-              </Button>
             </form>
-          </>
-        )}
-        <div role="group" aria-label="Episode view" {...stylex.props(styles.group)}>
-          <Button
-            size="sm"
-            variant={grid ? 'ghost' : 'secondary'}
-            aria-pressed={!grid}
-            onPress={() => onNavigate({ ...search, view: undefined })}
-          >
-            <ListBullets size={16} /> List
-          </Button>
-          <Button
-            size="sm"
-            variant={grid ? 'secondary' : 'ghost'}
-            aria-pressed={grid}
-            onPress={() => onNavigate({ ...search, view: 'grid' })}
-          >
-            <SquaresFour size={16} /> Grid
-          </Button>
+          )}
+          <Segmented
+            label="Episode view"
+            options={[
+              { key: 'list', label: 'List' },
+              { key: 'grid', label: 'Grid' },
+            ]}
+            selected={grid ? 'grid' : 'list'}
+            onChange={(view) =>
+              onNavigate({ ...search, view: view === 'grid' ? 'grid' : undefined })
+            }
+            style={styles.view}
+          />
         </div>
       </div>
       {error && (
@@ -231,6 +225,14 @@ const styles = stylex.create({
     gap: space.md,
   },
   group: { display: 'flex', alignItems: 'center', gap: space.xs },
+  actions: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.md,
+    width: { default: 'auto', '@media (max-width: 600px)': '100%' },
+  },
+  view: { height: 32 },
   grid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
