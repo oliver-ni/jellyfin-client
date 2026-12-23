@@ -63,9 +63,7 @@ function MangaPage() {
         <Notice
           title={query ? 'No matching manga' : 'Nothing here yet'}
           text={
-            query
-              ? 'Try a different title.'
-              : 'Find a title in Requests to add it to your library.'
+            query ? 'Try a different title.' : 'Find a title in Requests to add it to your library.'
           }
         />
       ) : (

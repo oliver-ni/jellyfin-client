@@ -197,7 +197,7 @@ function Reader({ book, direction, pages }: ReaderProps) {
         e.altKey ||
         (e.target instanceof HTMLElement &&
           e.target.closest(
-            'input, select, textarea, button, [role="listbox"], [role="option"], [contenteditable="true"]',
+            'input, select, textarea, button:not([data-reader-zone]), [role="listbox"], [role="option"], [contenteditable="true"]',
           ))
       )
         return
@@ -280,18 +280,21 @@ function Reader({ book, direction, pages }: ReaderProps) {
             {...stylex.props(styles.pageImage, fit === 'width' && styles.widthImage)}
           />
           <button
+            data-reader-zone
             type="button"
             aria-label={rtl ? 'Next page' : 'Previous page'}
             onClick={() => step(rtl ? 1 : -1)}
             {...stylex.props(focus.ring, styles.zone, styles.zoneLeft)}
           />
           <button
+            data-reader-zone
             type="button"
             aria-label={chrome ? 'Hide controls' : 'Show controls'}
             onClick={() => setChrome((c) => !c)}
             {...stylex.props(focus.ring, styles.zone, styles.zoneCentre)}
           />
           <button
+            data-reader-zone
             type="button"
             aria-label={rtl ? 'Previous page' : 'Next page'}
             onClick={() => step(rtl ? -1 : 1)}
@@ -357,7 +360,10 @@ function Reader({ book, direction, pages }: ReaderProps) {
             <Select
               aria-label="Reading mode"
               value={mode}
-              onChange={(next) => { setJump(page); setMode(next) }}
+              onChange={(next) => {
+                setJump(page)
+                setMode(next)
+              }}
               options={[
                 { key: 'auto', label: 'From series' },
                 { key: 'rtl', label: 'Right to left' },
@@ -398,7 +404,12 @@ function Reader({ book, direction, pages }: ReaderProps) {
           {progress.isError && (
             <p role="alert">
               Bookmark couldn’t sync.{' '}
-              <button type="button" onClick={() => save({ page, completed: !!book.progress?.completed || page === count })}>
+              <button
+                type="button"
+                onClick={() =>
+                  save({ page, completed: !!book.progress?.completed || page === count })
+                }
+              >
                 Retry
               </button>
             </p>
@@ -439,14 +450,20 @@ function Strip({ book, pages, start, onPage, onLoad, onTap }: StripProps) {
       frame = requestAnimationFrame(() => {
         const bottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 2
         const line = el.getBoundingClientRect().top + el.clientHeight * 0.25
-        const current = bottom ? el.lastElementChild : Array.from(el.children).find((child) => child.getBoundingClientRect().bottom > line)
+        const current = bottom
+          ? el.lastElementChild
+          : Array.from(el.children).find((child) => child.getBoundingClientRect().bottom > line)
         if (current) onPage(Number((current as HTMLElement).dataset.page))
       })
     }
     el.addEventListener('scroll', track, { passive: true })
     window.addEventListener('resize', track)
     track()
-    return () => { cancelAnimationFrame(frame); el.removeEventListener('scroll', track); window.removeEventListener('resize', track) }
+    return () => {
+      cancelAnimationFrame(frame)
+      el.removeEventListener('scroll', track)
+      window.removeEventListener('resize', track)
+    }
   }, [start, onPage, pages.length])
 
   return (
