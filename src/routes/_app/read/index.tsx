@@ -39,12 +39,7 @@ function ReadHome() {
           }}
         />
       )}
-      {latest.data?.length === 0 && (
-        <Notice
-          title="A fresh page"
-          text="Find a manga in Requests. Its chapters will appear here as they download."
-        />
-      )}
+      {latest.data?.length === 0 && <Notice title="No manga yet" />}
       {inProgress.data && inProgress.data.length > 0 && (
         <Rail title="Continue reading">
           {inProgress.data.map((book) => (

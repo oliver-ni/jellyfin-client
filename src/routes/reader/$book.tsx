@@ -385,7 +385,6 @@ function Reader({ book, direction, pages }: ReaderProps) {
                 ]}
               />
             )}
-            <span {...stylex.props(styles.hint)}>Tap the middle to hide · H for controls</span>
           </div>
           <label {...stylex.props(styles.scrubber)}>
             Page {page} of {count}
@@ -560,11 +559,6 @@ const styles = stylex.create({
     gap: space.sm,
   },
   settings: { display: 'flex', gap: space.md, alignItems: 'center', flexWrap: 'wrap' },
-  hint: {
-    color: colors.textMuted,
-    fontSize: 12,
-    display: { default: 'inline', '@media (max-width: 720px)': 'none' },
-  },
   scrubber: {
     display: 'flex',
     gap: space.md,

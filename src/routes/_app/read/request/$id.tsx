@@ -50,11 +50,7 @@ function MangaRequestPage() {
   if (manga.isError) {
     return (
       <div {...stylex.props(detail.state)}>
-        <Notice
-          title="Couldn’t load this title"
-          text="Its source may be offline."
-          onRetry={() => void manga.refetch()}
-        />
+        <Notice title="Couldn’t load this title" onRetry={() => void manga.refetch()} />
       </div>
     )
   }

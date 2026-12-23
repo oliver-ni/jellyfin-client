@@ -44,16 +44,9 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' | 'accountM
   return (
     <div {...stylex.props(detail.state)}>
       {state === 'unavailable' ? (
-        <Notice
-          title="Manga isn’t available"
-          text="The manga server can’t be reached right now."
-          onRetry={() => location.reload()}
-        />
+        <Notice title="Manga isn’t available" onRetry={() => location.reload()} />
       ) : state === 'accountMismatch' ? (
-        <Notice
-          title="Manga account didn’t change"
-          text="Sign in with your current manga account, then try again. The previous account’s library hasn’t been opened."
-        >
+        <Notice title="Manga account didn’t change" text="Switch to your account before retrying.">
           <Button onPress={() => mutate()} isPending={signIn.isPending || signIn.isSuccess}>
             Try again
           </Button>
@@ -66,13 +59,6 @@ export function Gate({ state }: { state: 'unavailable' | 'signedOut' | 'accountM
               : failed
                 ? 'Sign-in didn’t finish'
                 : 'Opening manga…'
-          }
-          text={
-            !LOGIN_URL
-              ? 'The manga login needs a return route to this site.'
-              : failed
-                ? 'Your manga session wasn’t established. Try again, or go back to Watch.'
-                : 'Continuing with your account in this tab.'
           }
         >
           {LOGIN_URL && (

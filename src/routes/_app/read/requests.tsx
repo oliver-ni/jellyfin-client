@@ -77,15 +77,11 @@ function RequestList() {
       {query.length >= 2 && (
         <section aria-label="Search results" aria-live="polite">
           {search.isError ? (
-            <Notice
-              title="Couldn’t search manga"
-              text="The source may be offline. Try again in a moment."
-              onRetry={() => void search.refetch()}
-            />
+            <Notice title="Couldn’t search manga" onRetry={() => void search.refetch()} />
           ) : search.isPending ? (
             <Notice title="Searching manga…" />
           ) : search.data?.length === 0 ? (
-            <Notice title="No titles found" text="Try another title or spelling." />
+            <Notice title="No titles found" />
           ) : (
             <div {...stylex.props(styles.results)}>
               {search.data?.map((m) => (
@@ -103,16 +99,9 @@ function RequestList() {
       )}
       <h2>Requested manga</h2>
       {requests.isError ? (
-        <Notice
-          title="Couldn’t load the requests"
-          text="The request service may be offline."
-          onRetry={() => void requests.refetch()}
-        />
+        <Notice title="Couldn’t load the requests" onRetry={() => void requests.refetch()} />
       ) : requests.data?.length === 0 ? (
-        <Notice
-          title="Nothing requested yet"
-          text="Search above for a manga the library is missing."
-        />
+        <Notice title="Nothing requested yet" />
       ) : (
         <RequestGroups entries={entries} />
       )}

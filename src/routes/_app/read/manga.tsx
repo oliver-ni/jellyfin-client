@@ -60,12 +60,7 @@ function MangaPage() {
       ) : result.isPending ? (
         <Notice title="Loading your library…" />
       ) : items.length === 0 ? (
-        <Notice
-          title={query ? 'No matching manga' : 'Nothing here yet'}
-          text={
-            query ? 'Try a different title.' : 'Find a title in Requests to add it to your library.'
-          }
-        />
+        <Notice title={query ? 'No matching manga' : 'Nothing here yet'} />
       ) : (
         <m.div
           initial="hidden"
