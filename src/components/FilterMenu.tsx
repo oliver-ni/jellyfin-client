@@ -49,6 +49,7 @@ export function FilterMenu<K extends Key>({
       <Popover
         placement="bottom start"
         offset={6}
+        maxHeight={360}
         {...stylex.props(glass.panel, overlay.popover, menu.popover)}
       >
         {options.length === 0 ? (

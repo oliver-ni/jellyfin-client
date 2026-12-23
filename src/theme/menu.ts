@@ -1,11 +1,10 @@
 import * as stylex from '@stylexjs/stylex'
 import { colors, radii, space } from './tokens.stylex'
 
-/** Shared styles for React Aria menus, listboxes and their popovers. Compose `popover` over `glass.panel`. */
+/** Compose `popover` over `glass.panel`; pass maxHeight to Popover, which sets it inline. */
 export const menu = stylex.create({
   popover: {
     minWidth: 180,
-    maxHeight: 360,
     overflowY: 'auto',
     borderRadius: radii.lg,
     padding: space.xs,

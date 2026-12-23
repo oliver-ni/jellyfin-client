@@ -54,6 +54,7 @@ export function Select<K extends Key>({
       <Popover
         placement="bottom start"
         offset={6}
+        maxHeight={360}
         {...stylex.props(glass.panel, overlay.popover, menu.popover)}
       >
         <ListBox items={options} {...stylex.props(menu.list)}>
