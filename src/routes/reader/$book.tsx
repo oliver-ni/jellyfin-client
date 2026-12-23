@@ -201,6 +201,8 @@ function Reader({ book, direction, pages }: ReaderProps) {
           ))
       )
         return
+      // Space activates a focused page zone; arrows still work after a pointer tap.
+      if (e.key === ' ' && e.target instanceof HTMLElement && e.target.closest('button')) return
       if (e.key === 'Escape')
         void navigate({ to: '/read/manga/$series', params: { series: book.seriesId } })
       if (e.key.toLowerCase() === 'h') setChrome((c) => !c)
