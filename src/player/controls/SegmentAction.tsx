@@ -138,6 +138,7 @@ const styles = stylex.create({
   action: {
     position: 'relative',
     display: 'inline-flex',
+    flexShrink: 0,
     alignItems: 'center',
     gap: 8,
     height: 36,
@@ -146,6 +147,7 @@ const styles = stylex.create({
     fontSize: 13,
     fontWeight: 600,
     letterSpacing: '0.01em',
+    whiteSpace: 'nowrap',
     color: player.accentText,
     backgroundColor: player.accent,
     borderWidth: 0,
@@ -175,8 +177,12 @@ const styles = stylex.create({
   },
   nextRow: {
     display: 'flex',
+    // On a phone the title takes its own line above the buttons.
+    flexWrap: { default: 'nowrap', '@media (max-width: 600px)': 'wrap' },
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    gap: 14,
+    columnGap: 14,
+    rowGap: 8,
     maxWidth: 'calc(100vw - 48px)',
     paddingBlock: 8,
     paddingInlineStart: 16,
@@ -191,6 +197,7 @@ const styles = stylex.create({
     alignItems: 'flex-end',
     gap: 1,
     minWidth: 0,
+    flexBasis: { default: 'auto', '@media (max-width: 600px)': '100%' },
     textAlign: 'right',
   },
   nextKicker: {
@@ -213,6 +220,7 @@ const styles = stylex.create({
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
     width: 32,
     height: 32,
     color: { default: player.textMuted, '[data-hovered]': player.text },
