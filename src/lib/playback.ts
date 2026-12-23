@@ -28,7 +28,7 @@ import type {
   Thumbnail,
 } from '@/player'
 import { buildDeviceProfile } from './device-profile'
-import { audioStreamLabel, codecLabel, episodeCode, languageName, resolutionLabel } from './format'
+import { codecLabel, episodeCode, resolutionLabel, trackLabel } from './format'
 import { CARD_FIELDS } from './queries'
 import { landscapeImage } from './images'
 import { getDeviceId, getSession } from './session'
@@ -204,22 +204,6 @@ function deliveryLabel(method: PlayMethod, ms: MediaSourceInfo): string {
     ms.Container?.toUpperCase(),
   ]
   return parts.filter((p): p is string => Boolean(p)).join(' · ')
-}
-
-/** "Language · codec · channels", led by the stream title only when it says something more. */
-function trackLabel(s: MediaStream): string {
-  const tech =
-    s.Type === 'Audio'
-      ? audioStreamLabel(s)
-      : [languageName(s.Language), codecLabel(s.Codec)].filter(Boolean).join(' · ')
-  const title = s.Title?.trim()
-  if (!title) return tech || 'Unknown'
-  const known = tech.toLowerCase()
-  const novel = title
-    .toLowerCase()
-    .split(/[^a-z0-9.]+/)
-    .some((w) => w && !known.includes(w))
-  return novel && tech ? `${title} · ${tech}` : novel ? title : tech
 }
 
 function toAudioTrack(s: MediaStream): AudioTrack {

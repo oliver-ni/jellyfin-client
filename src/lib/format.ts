@@ -174,3 +174,19 @@ export function plainText(html: string | null | undefined): string | null {
     .trim()
   return text || null
 }
+
+/** "Language · codec · channels", led by the stream title only when it says something more. */
+export function trackLabel(s: MediaStream): string {
+  const tech =
+    s.Type === 'Audio'
+      ? audioStreamLabel(s)
+      : [languageName(s.Language), codecLabel(s.Codec)].filter(Boolean).join(' · ')
+  const title = s.Title?.trim()
+  if (!title) return tech || 'Unknown'
+  const known = tech.toLowerCase()
+  const novel = title
+    .toLowerCase()
+    .split(/[^a-z0-9.]+/)
+    .some((w) => w && !known.includes(w))
+  return novel && tech ? `${title} · ${tech}` : novel ? title : tech
+}

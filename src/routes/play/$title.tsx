@@ -23,6 +23,7 @@ import {
   type PlaybackSession,
 } from '@/lib/playback'
 import { getSession, requireSession, useRequiredSession } from '@/lib/session'
+import { rememberedTracks, rememberTracks } from '@/lib/track-choice'
 import { Player, type PlaybackSnapshot, type PlayerSource, type ProgressReason } from '@/player'
 import { fonts } from '@/theme/tokens.stylex'
 
@@ -88,8 +89,7 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
 
   // Server-side selection: changing any of these opens a new play session.
   const [selection, setSelection] = useState<PlaybackSelection>(() => ({
-    audioIndex: null,
-    subtitleIndex: null,
+    ...rememberedTracks(item),
     qualityId: AUTO_QUALITY,
     startTime: ticksToSeconds(item.UserData?.PlaybackPositionTicks),
   }))
@@ -122,8 +122,12 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   }, [])
 
   const onAudioChange = useCallback(
-    (id: string, snap: PlaybackSnapshot) => renegotiate({ audioIndex: Number(id) }, snap),
-    [renegotiate],
+    (id: string, snap: PlaybackSnapshot) => {
+      const track = source?.audioTracks.find((t) => t.id === id)
+      if (item.SeriesId && track) rememberTracks(item.SeriesId, { audio: track })
+      renegotiate({ audioIndex: Number(id) }, snap)
+    },
+    [renegotiate, source, item.SeriesId],
   )
   const onQualityChange = useCallback(
     (id: string, snap: PlaybackSnapshot) => renegotiate({ qualityId: id }, snap),
@@ -132,6 +136,9 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   const onSubtitleChange = useCallback(
     (id: string | null, snap: PlaybackSnapshot) => {
       const tracks = source?.subtitleTracks ?? []
+      if (item.SeriesId) {
+        rememberTracks(item.SeriesId, { subtitle: tracks.find((t) => t.id === id) ?? null })
+      }
       const kindOf = (trackId: string | null) => tracks.find((t) => t.id === trackId)?.kind
       // Burned-in tracks (and leaving one) need the server to start a new stream.
       if (kindOf(id) === 'source' || kindOf(snap.subtitleTrackId) === 'source') {
@@ -140,7 +147,7 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
         setSubtitleId(id)
       }
     },
-    [renegotiate, source],
+    [renegotiate, source, item.SeriesId],
   )
 
   const next = useMemo(() => toNextItem(nextEpisode.data), [nextEpisode.data])
