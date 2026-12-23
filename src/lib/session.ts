@@ -15,8 +15,13 @@ export interface Session {
   accessToken: string
 }
 
-const stored = localStorage.getItem(SESSION_KEY)
-const store = createStore<Session | null>(() => (stored ? (JSON.parse(stored) as Session) : null))
+/** The saved session, which another tab may have replaced since this one loaded. */
+export function getSavedSession(): Session | null {
+  const saved = localStorage.getItem(SESSION_KEY)
+  return saved ? (JSON.parse(saved) as Session) : null
+}
+
+const store = createStore<Session | null>(getSavedSession)
 
 export const getSession = store.getState
 export const useSession = () => useStore(store)

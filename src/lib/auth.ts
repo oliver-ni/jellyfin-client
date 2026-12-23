@@ -4,6 +4,7 @@ import { authenticateUserByName, getCurrentUser, getPublicSystemInfo } from '@/a
 import { clearPersistedQueries } from './query'
 import {
   authorizationHeader,
+  getSavedSession,
   getSession,
   normalizeServerUrl,
   setSession,
@@ -101,8 +102,11 @@ client.interceptors.response.use(async (response, request) => {
     request.headers.get('Authorization') === authorizationHeader(session.accessToken) &&
     !new URL(request.url).pathname.includes('/QuickConnect/')
   ) {
-    applySession(null)
-    await clearPersistedQueries()
+    // Another tab may have signed in again already; the reload then picks that session up.
+    if (getSavedSession()?.accessToken === session.accessToken) {
+      applySession(null)
+      await clearPersistedQueries()
+    }
     window.location.reload()
   }
   return response
