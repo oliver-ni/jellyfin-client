@@ -125,6 +125,12 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
                     : 'Search films, series and episodes'
                 }
                 autoFocus
+                // One Escape closes the palette; the field alone would only clear itself first.
+                onKeyDownCapture={(e) => {
+                  if (e.key !== 'Escape') return
+                  e.stopPropagation()
+                  open(false)
+                }}
                 {...stylex.props(styles.input)}
               />
             </SearchField>
