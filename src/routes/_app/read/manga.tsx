@@ -53,7 +53,7 @@ function MangaPage() {
       </header>
       <TextField
         label="Search your library"
-        placeholder="Title, author…"
+        placeholder="Search titles…"
         value={input}
         onChange={setInput}
       />
@@ -66,7 +66,7 @@ function MangaPage() {
           title={query ? 'No matching manga' : 'Nothing here yet'}
           text={
             query
-              ? 'Try a different title or author.'
+              ? 'Try a different title.'
               : 'Find a title in Requests to add it to your library.'
           }
         />
