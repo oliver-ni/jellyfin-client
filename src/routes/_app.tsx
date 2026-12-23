@@ -9,6 +9,7 @@ import { BrandMark } from '@/components/BrandMark'
 import { QuickConnectDialog } from '@/components/QuickConnectDialog'
 import { SearchPalette } from '@/components/SearchPalette'
 import { useRouteGhost } from '@/hooks/useRouteGhost'
+import { signOut as komgaSignOut } from '@/komga/queries'
 import { logout } from '@/lib/auth'
 import { libraryLink } from '@/lib/item-link'
 import { springs } from '@/lib/motion'
@@ -141,7 +142,7 @@ function TopNav({ session }: { session: Session }) {
               onAction={async (key) => {
                 if (key === 'quick-connect') setQuickConnectOpen(true)
                 if (key === 'logout') {
-                  await Promise.all([logout(), seerrSignOut()])
+                  await Promise.all([logout(), seerrSignOut(), komgaSignOut()])
                   await navigate({ to: '/login', replace: true })
                 }
               }}
