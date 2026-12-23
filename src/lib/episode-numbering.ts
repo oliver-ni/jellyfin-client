@@ -22,10 +22,10 @@ export function absoluteNumbers(series: Series | undefined): Map<string, number>
   const seen = new Set<number>()
   for (const e of regular) {
     // Unaired episodes may not have a number yet. Library coverage is checked separately.
-    if (!positive(e.absolute)) continue
-    if (seen.has(e.absolute)) return null
+    if (!positive(e.absolute) || !positive(e.tvdbId)) continue
+    if (seen.has(e.absolute) || numbers.has(String(e.tvdbId))) return null
     seen.add(e.absolute)
-    numbers.set(`${e.season}:${e.number}`, e.absolute)
+    numbers.set(String(e.tvdbId), e.absolute)
   }
   return numbers.size ? numbers : null
 }
@@ -38,9 +38,8 @@ export function numberEpisodes(
   const result: NumberedEpisode[] = []
   for (const item of episodes) {
     if (absolute && item.ParentIndexNumber === 0) continue
-    const number = absolute
-      ? absolute.get(`${item.ParentIndexNumber}:${item.IndexNumber}`)
-      : item.IndexNumber
+    // TMDB/DVD and TVDB can give different episodes the same season/episode coordinates.
+    const number = absolute ? absolute.get(item.ProviderIds?.Tvdb ?? '') : item.IndexNumber
     if (!positive(number)) return null
     result.push({ item, number })
   }

@@ -79,7 +79,7 @@ export const queries = {
       query: {
         userId,
         seasonId,
-        fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview'],
+        fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview', 'ProviderIds'],
         enableImageTypes: CARD_IMAGES,
       },
     }),

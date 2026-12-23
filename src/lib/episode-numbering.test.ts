@@ -9,10 +9,10 @@ function series(tvdbId = 72454): Series {
     monitored: true,
     seasons: [],
     episodes: [
-      { season: 1, number: 1, absolute: 1 },
-      { season: 34, number: 29, absolute: 1215 },
-      { season: 35, number: 1, absolute: 1222 },
-      { season: 0, number: 1, absolute: null },
+      { tvdbId: 101, season: 1, number: 1, absolute: 1 },
+      { tvdbId: 1215, season: 34, number: 29, absolute: 1215 },
+      { tvdbId: 1222, season: 35, number: 1, absolute: 1222 },
+      { tvdbId: 999, season: 0, number: 1, absolute: null },
     ].map((e) => ({
       ...e,
       hasFile: true,
@@ -25,14 +25,14 @@ function series(tvdbId = 72454): Series {
 }
 
 describe('continuous anime numbering', () => {
-  it('joins Conan by season/episode, never by library position or filename', () => {
+  it('joins Conan by TVDB episode id, never by library position or filename', () => {
     const numbers = absoluteNumbers(series())
-    expect(numbers?.get('34:29')).toBe(1215)
+    expect(numbers?.get('1215')).toBe(1215)
     const numbered = numberEpisodes(
       [
-        { Id: 'late', ParentIndexNumber: 35, IndexNumber: 1 },
+        { Id: 'late', ParentIndexNumber: 35, IndexNumber: 1, ProviderIds: { Tvdb: '1222' } },
         { Id: 'special', ParentIndexNumber: 0, IndexNumber: 1 },
-        { Id: 'earlier', ParentIndexNumber: 34, IndexNumber: 29 },
+        { Id: 'earlier', ParentIndexNumber: 34, IndexNumber: 29, ProviderIds: { Tvdb: '1215' } },
       ],
       numbers,
     )
@@ -63,7 +63,7 @@ describe('continuous anime numbering', () => {
   it('does not let an unnumbered future episode hide known library episodes', () => {
     const s = series()
     s.episodes[2].absolute = null
-    expect(absoluteNumbers(s)?.get('34:29')).toBe(1215)
+    expect(absoluteNumbers(s)?.get('1215')).toBe(1215)
     expect(
       numberEpisodes([{ ParentIndexNumber: 35, IndexNumber: 1 }], absoluteNumbers(s)),
     ).toBeNull()
@@ -72,6 +72,24 @@ describe('continuous anime numbering', () => {
   it('falls back rather than dropping an unmatched library episode', () => {
     expect(
       numberEpisodes([{ ParentIndexNumber: 2, IndexNumber: 99 }], absoluteNumbers(series())),
+    ).toBeNull()
+  })
+
+  it('does not confuse matching coordinates from different metadata orders', () => {
+    const numbers = absoluteNumbers(series())
+    // In Jellyfin's alternate order S1E1 is a later TVDB episode, not Sonarr's S1E1.
+    expect(
+      numberEpisodes(
+        [{ ParentIndexNumber: 1, IndexNumber: 1, ProviderIds: { Tvdb: '1215' } }],
+        numbers,
+      )?.[0].number,
+    ).toBe(1215)
+    expect(numberEpisodes([{ ParentIndexNumber: 1, IndexNumber: 1 }], numbers)).toBeNull()
+    expect(
+      numberEpisodes(
+        [{ ParentIndexNumber: 1, IndexNumber: 1, ProviderIds: { Tvdb: 'unknown' } }],
+        numbers,
+      ),
     ).toBeNull()
   })
 

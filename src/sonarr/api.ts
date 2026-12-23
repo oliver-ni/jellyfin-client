@@ -13,6 +13,7 @@ const BASE = '/sonarr/api/v3'
 export type QueueState = 'downloading' | 'blocked' | 'failed'
 
 export interface Episode {
+  tvdbId: number | null
   season: number
   number: number
   absolute: number | null
@@ -41,6 +42,7 @@ interface RawSeries {
 
 interface RawEpisode {
   id: number
+  tvdbId?: number
   seasonNumber: number
   episodeNumber: number
   absoluteEpisodeNumber?: number | null
@@ -94,6 +96,7 @@ export async function series(id: number): Promise<Series> {
     monitored: raw.monitored,
     seasons: raw.seasons.map((s) => ({ number: s.seasonNumber, monitored: s.monitored })),
     episodes: episodes.map((e) => ({
+      tvdbId: e.tvdbId ?? null,
       season: e.seasonNumber,
       number: e.episodeNumber,
       absolute: e.absoluteEpisodeNumber ?? null,

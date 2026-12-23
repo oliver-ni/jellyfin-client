@@ -68,7 +68,8 @@ and missing-season requests accessible. Jumps only open episodes already in the 
 Absolute numbering needs both Seerr and Sonarr. It is not enabled just because a show is anime:
 the bundled [Anime-Lists](https://github.com/Anime-Lists/anime-lists) snapshot must explicitly mark it
 absolute, or map it to a single regular AniDB run, and Sonarr must have multiple regular seasons
-and unique absolute numbers covering the library. Ambiguous mappings, unavailable integrations,
+and unique absolute numbers covering the library, joined by TVDB **episode ids** rather than
+potentially different season orders. Episodes without matching provider ids, ambiguous mappings, unavailable integrations,
 or mismatched library metadata keep the usual season view. No media files or server settings change.
 To update the snapshot, change `REVISION` in `dev/update-episode-numbering.py` to the desired upstream
 commit, then run `python3 dev/update-episode-numbering.py` and `npm run fmt`.
