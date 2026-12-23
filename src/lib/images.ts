@@ -62,8 +62,15 @@ export function backdropImage(item: BaseItemDto, width: number): ResolvedImage |
   return itemImage(item, 'Backdrop', width) ?? itemImage(item, 'Thumb', width)
 }
 
+/**
+ * Twice what a 2x screen needs for the widest logo: Jellyfin's resize leaves jagged edges when it shrinks a
+ * large logo to display size in one step, so the browser does the last halving.
+ */
+const LOGO_WIDTH = 1600
+
 /** Title-treatment logo (Logo image), own or inherited from the series. */
-export function logoImage(item: BaseItemDto, width: number): string | null {
+export function logoImage(item: BaseItemDto): string | null {
+  const width = LOGO_WIDTH
   return (
     itemImage(item, 'Logo', width)?.url ??
     (item.ParentLogoItemId && item.ParentLogoImageTag
