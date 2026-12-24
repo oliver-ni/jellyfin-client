@@ -9,15 +9,9 @@ import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 
 export interface SegmentedProps<K extends Key> {
   label: string
-  options: readonly {
-    key: K
-    label: string
-    /** Shown as a dot of this color. */ swatch?: string
-  }[]
+  options: readonly { key: K; label: string }[]
   selected: K
   onChange: (key: K) => void
-  /** `sm` is for dense panels; its options share any extra width. */
-  size?: 'md' | 'sm'
   /** Overrides for the capsule, e.g. a height to match the controls beside it. */
   style?: stylex.StyleXStyles
 }
@@ -28,7 +22,6 @@ export function Segmented<K extends Key>({
   options,
   selected,
   onChange,
-  size = 'md',
   style,
 }: SegmentedProps<K>) {
   const pill = useId()
@@ -42,19 +35,13 @@ export function Segmented<K extends Key>({
         const next = options.find((o) => keys.has(o.key))
         if (next) onChange(next.key)
       }}
-      {...stylex.props(glass.surface, styles.group, size === 'sm' && styles.groupSm, style)}
+      {...stylex.props(glass.surface, styles.group, style)}
     >
       {options.map((o) => (
         <ToggleButton
           key={o.key}
           id={o.key}
-          aria-label={o.label}
-          {...stylex.props(
-            focus.ring,
-            styles.option,
-            size === 'sm' && styles.optionSm,
-            o.key === selected && styles.selected,
-          )}
+          {...stylex.props(focus.ring, styles.option, o.key === selected && styles.selected)}
         >
           {o.key === selected && (
             <m.span
@@ -64,11 +51,7 @@ export function Segmented<K extends Key>({
               {...stylex.props(styles.pill)}
             />
           )}
-          {o.swatch ? (
-            <span {...stylex.props(styles.swatch)} style={{ backgroundColor: o.swatch }} />
-          ) : (
-            <span {...stylex.props(styles.label)}>{o.label}</span>
-          )}
+          <span {...stylex.props(styles.label)}>{o.label}</span>
         </ToggleButton>
       ))}
     </ToggleButtonGroup>
@@ -81,9 +64,6 @@ const styles = stylex.create({
     height: 36,
     padding: 3,
     borderRadius: radii.full,
-  },
-  groupSm: {
-    height: 30,
   },
   option: {
     position: 'relative',
@@ -105,12 +85,6 @@ const styles = stylex.create({
     transitionProperty: 'color',
     transitionDuration: motion.fast,
   },
-  optionSm: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    paddingInline: space.sm,
-    fontSize: 12,
-  },
   selected: {
     color: {
       default: colors.accentText,
@@ -125,12 +99,5 @@ const styles = stylex.create({
   },
   label: {
     position: 'relative',
-  },
-  swatch: {
-    position: 'relative',
-    width: 12,
-    height: 12,
-    borderRadius: radii.full,
-    boxShadow: 'inset 0 0 0 1px rgba(0, 0, 0, 0.35)',
   },
 })
