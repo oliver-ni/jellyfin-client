@@ -89,6 +89,8 @@ export function SubtitleMenu({ onChange }: { onChange?: (id: string | null) => v
                 onSelectionChange={(keys) => {
                   if (keys === 'all') return
                   const id = String(keys.values().next().value)
+                  // The delay corrects one track's timing.
+                  if (id !== trackId) store.setState({ subtitleDelay: 0 })
                   onChange?.(id === OFF ? null : id)
                 }}
                 {...stylex.props(styles.tracks)}
