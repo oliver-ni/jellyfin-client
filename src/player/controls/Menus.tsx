@@ -107,11 +107,11 @@ export function ToggleSection({ label, checked, onChange }: ToggleSectionProps) 
   return (
     <MenuSection
       selectionMode="multiple"
-      selectedKeys={checked ? ['on'] : []}
-      onSelectionChange={(keys) => onChange(keys === 'all' || keys.has('on'))}
+      selectedKeys={checked ? [label] : []}
+      onSelectionChange={(keys) => onChange(keys === 'all' || keys.has(label))}
       {...stylex.props(optionStyles.section)}
     >
-      <MenuItem id="on" textValue={label} {...stylex.props(optionStyles.item)}>
+      <MenuItem id={label} textValue={label} {...stylex.props(optionStyles.item)}>
         {({ isSelected }) => (
           <>
             <span {...stylex.props(optionStyles.check, isSelected && optionStyles.checkOn)}>

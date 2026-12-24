@@ -4,6 +4,7 @@ import { animate, AnimatePresence, motion as m, type AnimationPlaybackControls }
 import { useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { usePlayerContext, usePlayerState } from '../context'
+import { skipSegment } from '../hooks'
 import { spring } from '../motion'
 import { usePlayerPrefs } from '../store'
 import { player } from '../tokens.stylex'
@@ -44,10 +45,7 @@ export function SegmentAction({ segments, next, onNext }: SegmentActionProps) {
         >
           <Button
             {...stylex.props(styles.action)}
-            onPress={() => {
-              engine.seek(segment.end)
-              store.setState({ activeSegmentId: null })
-            }}
+            onPress={() => skipSegment(engine, store, segment)}
           >
             {segment.label}
             <SkipForward size={14} weight="fill" />

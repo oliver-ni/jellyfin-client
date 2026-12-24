@@ -353,7 +353,7 @@ export function toSegments(
     const range = { id: s.Id, start, end }
     switch (s.Type) {
       case 'Intro':
-        out.push({ ...range, name: 'Intro', label: 'Skip intro', action: 'skip' })
+        out.push({ ...range, name: 'Intro', label: 'Skip intro', action: 'skip', intro: true })
         break
       case 'Recap':
         out.push({ ...range, name: 'Recap', label: 'Skip recap', action: 'skip' })

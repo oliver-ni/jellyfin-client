@@ -115,7 +115,7 @@ export function Player({
   const revealing = useRef(false)
 
   useFullscreenState(container, store)
-  useSegments(store, segments)
+  useSegments(engine, store, segments)
   const { handlers, hidden } = useControlsVisibility(store)
   useKeyboard(engine, store, container, {
     onBack,
