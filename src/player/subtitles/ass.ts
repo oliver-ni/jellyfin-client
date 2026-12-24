@@ -15,7 +15,7 @@ export interface AssAdjustments {
 /** Overrides that tie a line to the picture (translated signs, karaoke, drawings). */
 const PLACED_RE = /\\(?:pos|move|org|i?clip)\s*\(|\\p\s*[1-9]|\\[kK][fot]?\s*\d/
 /** Styles named for something other than dialogue, whose lines aren't always placed. */
-const SIGN_STYLE_RE = /sign|title|song|karaoke|lyric/i
+const SIGN_STYLE_RE = /sign|(?<!sub)title|song|karaoke|lyric/i
 const INLINE_ALIGN_RE = /\\an?\s*(\d+)/
 const INLINE_SIZE_RE = /\\(fs|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
 const INLINE_RESET_RE = /\\r([^\\}]+)/g
@@ -43,13 +43,15 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     ...(edge === 'outline' && {
       borderstyle: '1',
       outlinecolour: '&H00000000',
+      backcolour: '&H00000000',
       outline: multiply(height * 0.005, scale),
       shadow: '0',
     }),
-    // Border style 3 fills a box with the outline colour, padded by the outline's width.
+    // SSA scripts take the outline colour from BackColour. Border style 3 fills a box with the outline colour, padded by the outline's width.
     ...(edge === 'box' && {
       borderstyle: '3',
       outlinecolour: '&H40000000',
+      backcolour: '&H40000000',
       outline: multiply(height * 0.008, scale),
       shadow: '0',
     }),

@@ -90,6 +90,18 @@ describe('adjustAss', () => {
     expect(adjusted(line('Case 1', 'sign_title'), 1.5, 0.1)).toBe(line('Case 1', 'sign_title'))
   })
 
+  it('does not take a style named Subtitles for a title', () => {
+    const script = '[V4+ Styles]\nFormat: Name, Fontsize\nStyle: Subtitles,20'
+    expect(adjustAss(script, { ...AUTHORED, scale: 2 })).toContain('Style: Subtitles (adjusted),40')
+  })
+
+  it('sets the edge color SSA scripts read', () => {
+    const script = '[V4 Styles]\nFormat: Name, BackColour\nStyle: Default,255'
+    expect(adjustAss(script, { ...AUTHORED, edge: 'outline' })).toContain(
+      'Style: Default (adjusted),&H00000000',
+    )
+  })
+
   it('replaces the font, color and edge', () => {
     const look = { font: 'Noto Serif', color: '#ffe14d', edge: 'outline' as const }
     const styled = adjustAss(
