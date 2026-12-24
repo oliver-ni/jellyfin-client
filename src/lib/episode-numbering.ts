@@ -39,6 +39,7 @@ export function numberEpisodes(
   season?: number,
 ): NumberedEpisode[] | null {
   const result: NumberedEpisode[] = []
+  const coordinates = new Set<string>()
   for (const item of episodes) {
     if (absolute && item.LocationType === 'Virtual') continue
     if (absolute && item.ParentIndexNumber === 0) continue
@@ -51,6 +52,10 @@ export function numberEpisodes(
         ? absolute.get(item.ProviderIds?.Tvdb ?? '')
         : item.IndexNumber
     if (!positive(number)) return null
+    // URL selection is S/E-based, so two versions at the same coordinates are ambiguous.
+    const coordinate = `${item.ParentIndexNumber}:${item.IndexNumber}`
+    if (coordinates.has(coordinate)) return null
+    coordinates.add(coordinate)
     result.push({ item, number })
   }
   return result.sort((a, b) => a.number - b.number)
