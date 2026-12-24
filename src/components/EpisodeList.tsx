@@ -203,7 +203,15 @@ function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: Episo
   )
 }
 
-function EpisodeDetails({ episode, userId }: { episode: BaseItemDto; userId: string }) {
+export function EpisodeDetails({
+  episode,
+  userId,
+  showActions = true,
+}: {
+  episode: BaseItemDto
+  userId: string
+  showActions?: boolean
+}) {
   const remaining = remainingMinutes(episode)
   const streams = episode.MediaStreams ?? []
   const video = streams.find((s) => s.Type === 'Video')
@@ -214,13 +222,15 @@ function EpisodeDetails({ episode, userId }: { episode: BaseItemDto; userId: str
 
   return (
     <div {...stylex.props(styles.detailsInner)}>
-      <div {...stylex.props(styles.actions)}>
-        <Link {...playLink(episode)} {...stylex.props(focus.ring, playPill.base, playPill.small)}>
-          <Play size={16} weight="fill" />
-          {remaining ? `Resume · ${remaining} min left` : 'Play'}
-        </Link>
-        <UserDataToggles userId={userId} item={episode} size={16} />
-      </div>
+      {showActions && (
+        <div {...stylex.props(styles.actions)}>
+          <Link {...playLink(episode)} {...stylex.props(focus.ring, playPill.base, playPill.small)}>
+            <Play size={16} weight="fill" />
+            {remaining ? `Resume · ${remaining} min left` : 'Play'}
+          </Link>
+          <UserDataToggles userId={userId} item={episode} size={16} />
+        </div>
+      )}
       <div {...stylex.props(styles.facts)}>
         <Facts items={[video && videoStreamLabel(video), audio.join(', ')]} />
         {subs.length > 0 && <p>Subtitles: {subs.join(', ')}</p>}

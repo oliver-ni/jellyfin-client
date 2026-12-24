@@ -1,18 +1,17 @@
 import * as stylex from '@stylexjs/stylex'
-import { CaretLeft, CaretRight, Check } from '@phosphor-icons/react'
-import { Link } from '@tanstack/react-router'
+import { CaretLeft, CaretRight } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { EPISODE_PAGE_SIZE, episodeRangeStart, type NumberedEpisode } from '@/lib/episode-numbering'
-import { itemLink } from '@/lib/item-link'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
 import { focus } from '@/theme/focus'
 import { colors, radii, space } from '@/theme/tokens.stylex'
 import { Button } from './Button'
 import { EpisodeList } from './EpisodeList'
+import { EpisodeGrid } from './EpisodeGrid'
 import { Segmented } from './Segmented'
 import { Select } from './Select'
 
-/** Bounded lists even for thousand-episode shows; navigation lives in the URL. */
+/** Full grids and bounded lists; navigation lives in the URL. */
 export function EpisodeBrowser({
   episodes,
   userId,
@@ -57,7 +56,7 @@ export function EpisodeBrowser({
   return (
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.toolbar)}>
-        {controls && (
+        {controls && !grid && (
           <div {...stylex.props(styles.group)}>
             <Select
               aria-label="Episode range"
@@ -122,6 +121,7 @@ export function EpisodeBrowser({
                 aria-invalid={!!error}
                 aria-describedby={error ? 'episode-jump-error' : undefined}
                 type="text"
+                inputMode="numeric"
                 enterKeyHint="go"
                 placeholder="Episode #"
                 value={jump}
@@ -152,56 +152,27 @@ export function EpisodeBrowser({
           {error}
         </p>
       )}
-      {grid && (
-        <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
-          {shown.map(({ item, number }) => {
-            const selected = item.Id === target?.item.Id
-            const link = itemLink(item)
-            const played = item.UserData?.Played
-            const progress = item.UserData?.PlayedPercentage ?? 0
-            const special = item.ParentIndexNumber === 0
-            const missing = item.LocationType === 'Virtual'
-            const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''}${absolute ? '' : ` · S${item.ParentIndexNumber} E${item.IndexNumber}`}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
-            return (
-              <li key={item.Id}>
-                <Link
-                  {...link}
-                  search={{
-                    ...pageSearch,
-                    ...(selected ? { season: link.search.season } : link.search),
-                  }}
-                  replace
-                  resetScroll={false}
-                  aria-label={label}
-                  aria-expanded={selected}
-                  title={label}
-                  {...stylex.props(
-                    focus.ring,
-                    styles.tile,
-                    played && styles.watched,
-                    missing && styles.missing,
-                    selected && styles.selected,
-                  )}
-                >
-                  {special ? `SP${item.IndexNumber}` : number}
-                  {played && <Check size={10} aria-hidden {...stylex.props(styles.check)} />}
-                  {!played && progress > 0 && (
-                    <span
-                      aria-hidden
-                      {...stylex.props(styles.progress)}
-                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                    />
-                  )}
-                </Link>
-              </li>
-            )
-          })}
-        </ol>
-      )}
-      {(!grid || target) && (
+      {grid ? (
+        <EpisodeGrid
+          episodes={episodes}
+          userId={userId}
+          target={target}
+          onSelect={({ item, number }) =>
+            onNavigate({
+              ...pageSearch,
+              start: episodeRangeStart(number),
+              season: item.ParentIndexNumber ?? undefined,
+              episode: item.IndexNumber ?? undefined,
+            })
+          }
+          onClose={() =>
+            onNavigate({ ...pageSearch, season: absolute ? undefined : search.season })
+          }
+        />
+      ) : (
         <EpisodeList
           key={`${start}:${search.view ?? 'list'}`}
-          episodes={(grid && target ? [target] : shown).map((e) => e.item)}
+          episodes={shown.map((e) => e.item)}
           userId={userId}
           expanded={search.episode}
           expandedSeason={search.season}
@@ -227,48 +198,13 @@ const styles = stylex.create({
   group: { display: 'flex', alignItems: 'center', gap: space.xs },
   actions: {
     display: 'flex',
+    marginInlineStart: 'auto',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.md,
     width: { default: 'auto', '@media (max-width: 600px)': '100%' },
   },
   view: { height: 32 },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
-    gap: space.xs,
-    listStyle: 'none',
-    margin: 0,
-    padding: 0,
-  },
-  tile: {
-    position: 'relative',
-    display: 'grid',
-    placeItems: 'center',
-    minHeight: 44,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderColor: colors.border,
-    borderRadius: radii.sm,
-    backgroundColor: { default: colors.bgElevated, ':hover': colors.surfaceHover },
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: 600,
-    fontVariantNumeric: 'tabular-nums',
-    textDecoration: 'none',
-  },
-  watched: { color: colors.textMuted },
-  missing: { borderStyle: 'dashed', color: colors.textMuted },
-  selected: { borderColor: colors.focusRing, backgroundColor: colors.surfaceHover },
-  check: { position: 'absolute', top: 3, right: 3 },
-  progress: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    height: 3,
-    backgroundColor: colors.progress,
-  },
   input: {
     width: 108,
     height: 32,

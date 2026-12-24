@@ -278,7 +278,8 @@ function Episodes({
   if (episodes.isError) return <Notice title="Couldn’t load episodes" />
   if (list.length === 0) return <Notice title="No episodes" />
   const numbered = numberEpisodes(list, null, season.IndexNumber ?? undefined)
-  if (numbered && numbered.length > 50) {
+  // Keep the chosen view when navigating to a short season or an inline special.
+  if (numbered) {
     return (
       <EpisodeBrowser
         key={shown}
@@ -297,6 +298,7 @@ function Episodes({
         episodes={list}
         userId={userId}
         expanded={expanded}
+        expandedSeason={search.season}
         search={{ browse: search.browse, view: search.view }}
       />
     </AnimatePresence>

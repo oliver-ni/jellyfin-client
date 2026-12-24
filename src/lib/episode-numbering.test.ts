@@ -98,6 +98,38 @@ describe('continuous anime numbering', () => {
     expect(numberEpisodes([{ ParentIndexNumber: 1 }])).toBeNull()
   })
 
+  it('falls back for duplicate season/episode coordinates instead of opening the wrong version', () => {
+    expect(
+      numberEpisodes(
+        [
+          { Id: 'first-version', ParentIndexNumber: 1, IndexNumber: 1 },
+          { Id: 'second-version', ParentIndexNumber: 1, IndexNumber: 1 },
+        ],
+        null,
+        1,
+      ),
+    ).toBeNull()
+  })
+
+  it('allows an inline special and a regular episode to share an index', () => {
+    expect(
+      numberEpisodes(
+        [
+          { Id: 'regular', ParentIndexNumber: 1, IndexNumber: 1 },
+          { Id: 'special', ParentIndexNumber: 0, IndexNumber: 1 },
+        ],
+        null,
+        1,
+      )?.map((e) => e.item.Id),
+    ).toEqual(['regular', 'special'])
+  })
+
+  it('keeps episodes without season coordinates in the ordinary list fallback', () => {
+    const unnumbered = { Id: 'no-season', IndexNumber: 1, ProviderIds: { Tvdb: '101' } }
+    expect(numberEpisodes([unnumbered], null, 1)).toBeNull()
+    expect(numberEpisodes([unnumbered], absoluteNumbers(series()))).toBeNull()
+  })
+
   it('keeps inline specials in aired order on their surrounding seasonal page', () => {
     const numbered = numberEpisodes(
       [
