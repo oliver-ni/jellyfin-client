@@ -134,7 +134,7 @@ export function useKeyboard(
       const target = e.target as HTMLElement
       if (target !== document.body && !container.current?.contains(target)) return
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return
-      if (target.closest('[role="menu"]')) return
+      if (target.closest('[role="menu"], [role="listbox"], input:not([type="range"])')) return
       if (target.closest('[role="slider"], input') && SLIDER_KEYS.test(e.key)) return
       // Caps Lock changes the letter, not the shortcut.
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key

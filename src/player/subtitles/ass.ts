@@ -1,0 +1,151 @@
+import type { SubtitleEdge } from '../store'
+
+export interface AssAdjustments {
+  /** Multiplies the size of dialogue; 1 leaves it as authored. */
+  scale: number
+  /** Moves bottom-aligned dialogue up, as a fraction of the picture's height. */
+  lift: number
+  /** Font family; null, here and below, leaves the script's own. */
+  font: string | null
+  /** `#rrggbb` */
+  color: string | null
+  edge: SubtitleEdge | null
+}
+
+/** Overrides that tie a line to the picture (translated signs, karaoke, drawings). */
+const PLACED_RE = /\\(?:pos|move|org|i?clip)\s*\(|\\p\s*[1-9]|\\[kK][fot]?\s*\d/
+/** Styles named for something other than dialogue, whose lines aren't always placed. */
+const SIGN_STYLE_RE = /sign|title|song|karaoke|lyric/i
+const INLINE_ALIGN_RE = /\\an?\s*(\d+)/
+const INLINE_SIZE_RE = /\\(fs|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
+const INLINE_RESET_RE = /\\r([^\\}]+)/g
+const INLINE_FONT_RE = /\\fn[^\\}]*/g
+const INLINE_COLOR_RE = /\\1?c(?:&[^\\})]*)?(?=[\\})])/g
+const INLINE_EDGE_RE = /\\(?:[xy]?bord|[xy]?shad|[34]c|[34]a)[^\\})]*/g
+const SCALED_FIELDS = ['fontsize', 'spacing', 'outline', 'shadow']
+/** libass's script height when the file doesn't give one. */
+const DEFAULT_HEIGHT = 288
+const SUFFIX = ' (adjusted)'
+
+/**
+ * Resizes and raises the dialogue of an ASS/SSA script. Dialogue moves to adjusted copies of its
+ * styles, so placed lines sharing a style keep the look they were authored with.
+ */
+export function adjustAss(script: string, adjustments: AssAdjustments): string {
+  const { scale, lift, font, color, edge } = adjustments
+  if (scale === 1 && lift === 0 && !font && !color && !edge) return script
+
+  const height = Number(/^PlayResY:\s*(\d+)/im.exec(script)?.[1]) || DEFAULT_HEIGHT
+  const raise = Math.round(height * lift)
+  const replaced: Record<string, string> = {
+    ...(font && { fontname: font }),
+    ...(color && { primarycolour: assColor(color) }),
+    ...(edge === 'outline' && {
+      borderstyle: '1',
+      outlinecolour: '&H00000000',
+      outline: multiply(height * 0.005, scale),
+      shadow: '0',
+    }),
+    // Border style 3 fills a box with the outline colour, padded by the outline's width.
+    ...(edge === 'box' && {
+      borderstyle: '3',
+      outlinecolour: '&H40000000',
+      outline: multiply(height * 0.008, scale),
+      shadow: '0',
+    }),
+  }
+  const styles = new Map<string, { bottom: boolean; margin: number }>()
+  let section = ''
+  let format: string[] = []
+
+  const adjustStyle = (line: string) => {
+    const fields = splitFields(line, format.length)
+    const name = fields[format.indexOf('name')]?.trim().replace(/^\*+/, '')
+    if (!name || SIGN_STYLE_RE.test(name)) return line
+    // 1–3 is the bottom row in both the ASS and the older SSA numbering.
+    const alignment = Number(fields[format.indexOf('alignment')] ?? 2)
+    const bottom = alignment >= 1 && alignment <= 3
+    styles.set(name, { bottom, margin: Number(fields[format.indexOf('marginv')] ?? 0) })
+    const copy = fields.map((value, i) => {
+      if (format[i] === 'name') return name + SUFFIX
+      if (format[i] in replaced) return replaced[format[i]]
+      if (SCALED_FIELDS.includes(format[i])) return multiply(value, scale)
+      if (format[i] === 'marginv' && bottom) return String(Number(value) + raise)
+      return value
+    })
+    return `${line}\nStyle: ${copy.join(',')}`
+  }
+
+  const adjustDialogue = (line: string) => {
+    const fields = splitFields(line, format.length)
+    const textAt = format.indexOf('text')
+    const styleAt = format.indexOf('style')
+    const marginAt = format.indexOf('marginv')
+    const text = fields[textAt]
+    if (text === undefined || styleAt === -1 || PLACED_RE.test(text)) return line
+    const authored = fields[styleAt].trim().replace(/^\*+/, '')
+    if (SIGN_STYLE_RE.test(authored)) return line
+    const name = styles.has(authored) ? authored : 'Default'
+    const style = styles.get(name)
+    if (!style) return line
+
+    fields[styleAt] = name + SUFFIX
+    const align = Number(INLINE_ALIGN_RE.exec(text)?.[1] ?? (style.bottom ? 2 : 8))
+    const margin = Number(fields[marginAt])
+    if (align <= 3) {
+      // The line's own margin replaces its style's, so it is raised as well.
+      if (margin > 0 || !style.bottom) fields[marginAt] = String((margin || style.margin) + raise)
+    } else if (style.bottom && margin === 0) {
+      // Moved off the bottom by an override: keep it clear of the style's raised margin.
+      fields[marginAt] = String(style.margin || 1)
+    }
+    fields[textAt] = text.replace(/\{[^}]*\}/g, (block) => {
+      let tags = block
+      if (font) tags = tags.replace(INLINE_FONT_RE, '')
+      if (color) tags = tags.replace(INLINE_COLOR_RE, '')
+      if (edge) tags = tags.replace(INLINE_EDGE_RE, '')
+      return tags
+        .replace(INLINE_SIZE_RE, (_, tag, value) => `\\${tag}${multiply(value, scale)}`)
+        .replace(INLINE_RESET_RE, (tag, to) => (styles.has(to.trim()) ? tag + SUFFIX : tag))
+    })
+    return `Dialogue: ${fields.join(',')}`
+  }
+
+  return script
+    .split(/\r\n?|\n/)
+    .map((line) => {
+      const header = /^\s*\[(.+)\]\s*$/.exec(line)
+      if (header) {
+        section = header[1].toLowerCase()
+        format = []
+      } else if (/^Format:/i.test(line)) {
+        format = splitFields(line).map((f) => f.trim().toLowerCase())
+      } else if (/^Style:/i.test(line) && section.includes('styles')) {
+        return adjustStyle(line)
+      } else if (/^Dialogue:/i.test(line) && section === 'events') {
+        return adjustDialogue(line)
+      }
+      return line
+    })
+    .join('\n')
+}
+
+/** The comma-separated values after `Key:`; the last of `count` keeps any commas of its own. */
+function splitFields(line: string, count = Infinity): string[] {
+  const parts = line
+    .slice(line.indexOf(':') + 1)
+    .trimStart()
+    .split(',')
+  if (parts.length <= count) return parts
+  return [...parts.slice(0, count - 1), parts.slice(count - 1).join(',')]
+}
+
+/** `#rrggbb` as ASS's `&HAABBGGRR`. */
+function assColor(hex: string): string {
+  const [, r, g, b] = /^#(..)(..)(..)$/.exec(hex) ?? []
+  return `&H00${b}${g}${r}`.toUpperCase()
+}
+
+function multiply(value: string | number, by: number): string {
+  return String(Math.round(Number(value) * by * 100) / 100)
+}

@@ -4,6 +4,7 @@ import { createFileRoute, notFound, redirect, useNavigate, useRouter } from '@ta
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { titleHead } from '@/brand'
+import { Segmented } from '@/components/Segmented'
 import { episodeCode } from '@/lib/format'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink, playLink } from '@/lib/item-link'
@@ -180,6 +181,7 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
     <div {...stylex.props(styles.page)}>
       <Player
         source={source}
+        Segmented={Segmented}
         title={title}
         subtitle={subtitle}
         segments={playerSegments}

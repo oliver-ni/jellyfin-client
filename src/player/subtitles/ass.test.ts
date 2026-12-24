@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest'
+import { adjustAss } from './ass'
+
+const AUTHORED = { scale: 1, lift: 0, font: null, color: null, edge: null }
+
+const script = (...events: string[]) =>
+  [
+    '[Script Info]',
+    'PlayResY: 1000',
+    '',
+    '[V4+ Styles]',
+    'Format: Name, Fontname, Fontsize, Outline, Shadow, Alignment, MarginL, MarginR, MarginV',
+    'Style: Default,Arial,50,2,1,2,10,10,40',
+    'Style: Top,Arial,40,2,1,8,10,10,40',
+    '',
+    '[Events]',
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    ...events,
+  ].join('\n')
+
+const line = (text: string, style = 'Default', marginV = 0) =>
+  `Dialogue: 0,0:00:01.00,0:00:02.00,${style},,0,0,${marginV},,${text}`
+
+const adjusted = (event: string, scale: number, lift: number, look = {}) =>
+  adjustAss(script(event), { ...AUTHORED, scale, lift, ...look })
+    .split('\n')
+    .at(-1)
+
+describe('adjustAss', () => {
+  it('returns the script untouched at the defaults', () => {
+    const input = script(line('Hello')).replaceAll('\n', '\r\n')
+    expect(adjustAss(input, AUTHORED)).toBe(input)
+  })
+
+  it('adds adjusted copies and keeps the authored styles', () => {
+    const out = adjustAss(script(), { ...AUTHORED, scale: 1.5, lift: 0.1 })
+    expect(out).toContain('Style: Default,Arial,50,2,1,2,10,10,40\n')
+    expect(out).toContain('Style: Default (adjusted),Arial,75,3,1.5,2,10,10,140')
+    expect(out).toContain('Style: Top (adjusted),Arial,60,3,1.5,8,10,10,40')
+  })
+
+  it('moves dialogue to the copy, commas included', () => {
+    expect(adjusted(line('Well, hello, you'), 1.5, 0)).toBe(
+      line('Well, hello, you', 'Default (adjusted)'),
+    )
+  })
+
+  it.each([
+    '{\\pos(10,20)}Sign',
+    '{\\move(1,2,3,4)}Sign',
+    '{\\p1}m 0 0',
+    '{\\clip(0,0,9,9)}Sign',
+    '{\\kf20}La',
+  ])('leaves placed line %s alone', (text) =>
+    expect(adjusted(line(text), 1.5, 0.1)).toBe(line(text)),
+  )
+
+  it('scales inline sizes and not percentages', () => {
+    expect(adjusted(line('{\\fs40\\fscx90\\bord2}Hi \\fs40'), 1.5, 0)).toBe(
+      line('{\\fs60\\fscx90\\bord3}Hi \\fs40', 'Default (adjusted)'),
+    )
+  })
+
+  it('resets to the adjusted copy of a named style', () => {
+    expect(adjusted(line('{\\rTop}Hi{\\r}'), 1.5, 0)).toBe(
+      line('{\\rTop (adjusted)}Hi{\\r}', 'Default (adjusted)'),
+    )
+  })
+
+  it("raises a line's own margin", () => {
+    expect(adjusted(line('Hi', 'Default', 70), 1, 0.1)).toBe(line('Hi', 'Default (adjusted)', 170))
+  })
+
+  it('keeps top lines in place', () => {
+    expect(adjusted(line('{\\an8}Hi'), 1, 0.1)).toBe(line('{\\an8}Hi', 'Default (adjusted)', 40))
+    expect(adjusted(line('Hi', 'Top'), 1, 0.1)).toBe(line('Hi', 'Top (adjusted)'))
+  })
+
+  it('raises a top style moved to the bottom', () => {
+    expect(adjusted(line('{\\an2}Hi', 'Top'), 1, 0.1)).toBe(
+      line('{\\an2}Hi', 'Top (adjusted)', 140),
+    )
+  })
+
+  it('treats an unknown style as Default', () => {
+    expect(adjusted(line('Hi', 'Missing'), 1.5, 0)).toBe(line('Hi', 'Default (adjusted)'))
+  })
+
+  it('leaves sign styles alone', () => {
+    expect(adjusted(line('Case 1', 'sign_title'), 1.5, 0.1)).toBe(line('Case 1', 'sign_title'))
+  })
+
+  it('replaces the font, color and edge', () => {
+    const look = { font: 'Noto Serif', color: '#ffe14d', edge: 'outline' as const }
+    const styled = adjustAss(
+      '[V4+ Styles]\nFormat: Name, Fontname, PrimaryColour, BorderStyle, Outline, Shadow\nStyle: Default,Arial,&H0,3,9,9',
+      { ...AUTHORED, ...look },
+    )
+    expect(styled).toContain('Style: Default (adjusted),Noto Serif,&H004DE1FF,1,1.44,0')
+    const text = '{\\fnArial\\c&H0000FF&\\3c&HFF&\\bord4\\i1}Hi{\\c}'
+    expect(adjusted(line(text), 1, 0, look)).toBe(line('{\\i1}Hi{}', 'Default (adjusted)'))
+  })
+})

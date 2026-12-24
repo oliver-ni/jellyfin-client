@@ -39,5 +39,5 @@ export const player = stylex.defineVars({
 
   subtitleText: '#ffffff',
   subtitleShadow: '0 0 6px rgba(0,0,0,0.9), 0 1px 2px rgba(0,0,0,0.9)',
-  subtitleBg: 'transparent',
+  subtitleBg: 'rgba(0,0,0,0.75)',
 })
