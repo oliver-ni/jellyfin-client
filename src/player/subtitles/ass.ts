@@ -17,7 +17,8 @@ const PLACED_RE = /\\(?:pos|move|org|i?clip)\s*\(|\\p\s*[1-9]|\\[kK][fot]?\s*\d/
 /** Styles named for something other than dialogue, whose lines aren't always placed. */
 const SIGN_STYLE_RE = /sign|(?<!sub)title|song|karaoke|lyric/i
 const INLINE_ALIGN_RE = /\\an?\s*(\d+)/
-const INLINE_SIZE_RE = /\\(fs|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
+/** A signed `\fs` is relative to the size before it, so it scales by itself. */
+const INLINE_SIZE_RE = /\\(fs(?!-)|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
 const INLINE_RESET_RE = /\\r([^\\}]+)/g
 const INLINE_FONT_RE = /\\fn[^\\}]*/g
 const INLINE_COLOR_RE = /\\1?c(?:&[^\\})]*)?(?=[\\})])/g
