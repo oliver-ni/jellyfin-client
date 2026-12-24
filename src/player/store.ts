@@ -83,6 +83,7 @@ export interface PlayerPrefs {
   muted: boolean
   rate: number
   autoplayNext: boolean
+  skipIntro: boolean
   subtitleScale: number
   /** How far subtitles sit above their usual place, as a fraction of the height. */
   subtitleLift: number
@@ -109,6 +110,7 @@ export const usePlayerPrefs = create<PlayerPrefs>()(
       muted: false,
       rate: 1,
       autoplayNext: true,
+      skipIntro: false,
       ...SUBTITLE_DEFAULTS,
       set: (patch) => set(patch),
     }),

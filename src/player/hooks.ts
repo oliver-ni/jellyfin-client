@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type PointerEvent, type RefObject } from 'react'
 import { useStore } from 'zustand'
 import type { PlayerEngine } from './engine'
-import { flash, type PlayerStore } from './store'
+import { flash, usePlayerPrefs, type PlayerStore } from './store'
 import type { Segment } from './types'
 
 const IDLE_MS = 2800
@@ -91,8 +91,29 @@ export function useFullscreenState(container: RefObject<HTMLElement | null>, sto
   }, [container, store])
 }
 
-/** Tracks which segment (skip intro, next episode) the playhead is inside. */
-export function useSegments(store: PlayerStore, segments: Segment[] | undefined) {
+export function skipSegment(engine: PlayerEngine, store: PlayerStore, segment: Segment) {
+  engine.seek(segment.end)
+  // The coarse playhead can still round down to inside the segment.
+  store.setState({ activeSegmentId: null })
+}
+
+/**
+ * Tracks which segment (skip intro, next episode) the playhead is inside, and skips the intro for
+ * viewers who always want that.
+ */
+export function useSegments(
+  engine: PlayerEngine,
+  store: PlayerStore,
+  segments: Segment[] | undefined,
+) {
+  const skipIntro = usePlayerPrefs((p) => p.skipIntro)
+  // Each intro is skipped once, so going back to one plays it.
+  const skipped = useRef(new Set<string>())
+  useEffect(() => {
+    const ids = skipped.current
+    return () => ids.clear()
+  }, [engine])
+
   useEffect(() => {
     if (!segments?.length) {
       store.setState({ activeSegmentId: null })
@@ -100,6 +121,11 @@ export function useSegments(store: PlayerStore, segments: Segment[] | undefined)
     }
     const update = (t: number) => {
       const hit = segments.find((seg) => t >= seg.start && t < seg.end)
+      if (hit?.intro && skipIntro && !skipped.current.has(hit.id)) {
+        skipped.current.add(hit.id)
+        skipSegment(engine, store, hit)
+        return
+      }
       const id = hit?.id ?? null
       if (id !== store.getState().activeSegmentId) store.setState({ activeSegmentId: id })
     }
@@ -107,7 +133,7 @@ export function useSegments(store: PlayerStore, segments: Segment[] | undefined)
     return store.subscribe((s, prev) => {
       if (s.currentTime !== prev.currentTime) update(s.currentTime)
     })
-  }, [store, segments])
+  }, [engine, store, segments, skipIntro])
 }
 
 interface KeyboardActions {

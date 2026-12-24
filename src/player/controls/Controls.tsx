@@ -150,6 +150,11 @@ export function Controls({
                     onSelect={(id) => onQualityChange?.(id)}
                   />
                 )}
+                <ToggleSection
+                  label="Always skip intro"
+                  checked={prefs.skipIntro}
+                  onChange={(skipIntro) => prefs.set({ skipIntro })}
+                />
                 {next && (
                   <ToggleSection
                     label="Autoplay next episode"

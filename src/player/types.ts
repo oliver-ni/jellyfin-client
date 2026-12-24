@@ -40,6 +40,8 @@ export interface Segment {
   label: string
   /** `skip` jumps to `end`; `next` offers the next item (with autoplay countdown). */
   action: 'skip' | 'next'
+  /** Skipped without asking when the viewer has "Always skip intro" on. */
+  intro?: boolean
 }
 
 export interface NextItem {
