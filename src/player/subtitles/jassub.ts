@@ -40,6 +40,15 @@ export function setAssDelay(renderer: JASSUB, seconds: number) {
   return renderer.resize(true)
 }
 
+/**
+ * Loads the chosen family and the fallback for what it lacks. The renderer fetches fonts on first
+ * use without redrawing afterwards, so a paused picture needs them beforehand.
+ */
+export async function loadAssFonts(renderer: JASSUB, family: string | null) {
+  await renderer.renderer._findAvailableFont('liberation sans')
+  if (family) await renderer.renderer._findAvailableFont(family.toLowerCase())
+}
+
 /** Draws at the current time; the renderer otherwise waits for the video's next frame. */
 export function drawPausedFrame(renderer: JASSUB, video: HTMLVideoElement) {
   const { currentTime, videoWidth, videoHeight } = video

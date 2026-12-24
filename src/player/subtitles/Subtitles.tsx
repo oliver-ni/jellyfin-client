@@ -8,7 +8,7 @@ import { type PlayerPrefs, usePlayerPrefs } from '../store'
 import { player } from '../tokens.stylex'
 import { adjustAss, type AssAdjustments } from './ass'
 import { ASS_FONTS, CSS_FONTS } from './fonts'
-import { createAssRenderer, drawPausedFrame, setAssDelay } from './jassub'
+import { createAssRenderer, drawPausedFrame, loadAssFonts, setAssDelay } from './jassub'
 import { cuesAt, parseVtt, type Cue } from './vtt'
 
 /** Renders the selected subtitle track: VTT as styled text, ASS/SSA through libass. */
@@ -133,8 +133,6 @@ function AssSubtitles({ url, fonts }: { url: string; fonts?: string[] }) {
       .then(async (r) => {
         if (disposed) return void r.destroy()
         await r.ready
-        if (disposed) return
-        if (video.paused) await drawPausedFrame(r, video)
         if (!disposed) setRenderer(r)
       })
       .catch(() => undefined)
@@ -149,16 +147,22 @@ function AssSubtitles({ url, fonts }: { url: string; fonts?: string[] }) {
   }, [engine, script, fontKey])
 
   useEffect(() => {
-    if (!renderer || script === null) return
+    const video = engine.video
+    if (!renderer || !video || script === null) return
+    let stale = false
+    const apply = async () => {
+      await loadAssFonts(renderer, adjustments.font)
+      if (stale) return
+      await renderer.renderer.setTrack(adjustAss(script, adjustments))
+      await (video.paused ? drawPausedFrame(renderer, video) : renderer.resize(true))
+    }
     // Re-reading a long script takes a moment; wait for the slider to settle.
-    const timer = window.setTimeout(() => {
-      void renderer.renderer
-        .setTrack(adjustAss(script, adjustments))
-        .then(() => renderer.resize(true))
-        .catch(() => undefined)
-    }, 60)
-    return () => window.clearTimeout(timer)
-  }, [renderer, script, adjustments])
+    const timer = window.setTimeout(() => void apply().catch(() => undefined), 60)
+    return () => {
+      stale = true
+      window.clearTimeout(timer)
+    }
+  }, [engine, renderer, script, adjustments])
 
   useEffect(() => {
     if (renderer) void setAssDelay(renderer, delay).catch(() => undefined)
