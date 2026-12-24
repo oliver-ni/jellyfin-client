@@ -298,6 +298,7 @@ function Episodes({
         episodes={list}
         userId={userId}
         expanded={expanded}
+        expandedSeason={season.IndexNumber ?? undefined}
         search={{ browse: search.browse, view: search.view }}
       />
     </AnimatePresence>
