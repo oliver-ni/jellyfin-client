@@ -60,8 +60,6 @@ export function EpisodeGrid({
                   ref={selected ? selectedRef : undefined}
                   onPress={() => onSelect(episode)}
                   aria-label={label}
-                  aria-haspopup="dialog"
-                  aria-expanded={selected}
                   {...stylex.props(
                     focus.ring,
                     styles.tile,
@@ -80,10 +78,13 @@ export function EpisodeGrid({
                     />
                   )}
                 </AriaButton>
-                <Popover placement="bottom start" maxHeight={560} {...stylex.props(styles.preview)}>
-                  <Dialog {...stylex.props(styles.dialog)}>
-                    <EpisodePreview episode={episode} userId={userId} />
-                  </Dialog>
+                <Popover
+                  aria-label={label}
+                  placement="bottom start"
+                  maxHeight={560}
+                  {...stylex.props(styles.preview)}
+                >
+                  <EpisodePreview episode={episode} userId={userId} />
                 </Popover>
               </PreviewTrigger>
             </li>
