@@ -26,10 +26,6 @@ export function episodeCode(item: BaseItemDto): string | null {
   return s != null && e != null ? `S${s} E${e}` : null
 }
 
-export function episodeLabel(item: BaseItemDto): string {
-  return [episodeCode(item)?.replace(' ', ':'), item.Name].filter(Boolean).join(' · ')
-}
-
 export function itemKindLabel(item: BaseItemDto): string | null {
   switch (item.Type) {
     case 'Movie':

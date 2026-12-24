@@ -28,7 +28,7 @@ import type {
   Thumbnail,
 } from '@/player'
 import { buildDeviceProfile } from './device-profile'
-import { codecLabel, episodeCode, resolutionLabel, trackLabel } from './format'
+import { codecLabel, resolutionLabel, trackLabel } from './format'
 import { CARD_FIELDS } from './queries'
 import { landscapeImage } from './images'
 import { getDeviceId, getSession } from './session'
@@ -387,9 +387,11 @@ export function toSegments(
   return out.sort((a, b) => a.start - b.start)
 }
 
-export function toNextItem(item: BaseItemDto | null | undefined): NextItem | null {
+export function toNextItem(
+  item: BaseItemDto | null | undefined,
+  code: string | null,
+): NextItem | null {
   if (!item?.Id) return null
-  const code = episodeCode(item)
   return {
     title: item.Name ?? 'Next episode',
     subtitle: [item.SeriesName, code].filter(Boolean).join(' · ') || undefined,

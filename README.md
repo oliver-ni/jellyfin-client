@@ -63,9 +63,10 @@ from the same variables (see `docker/proxies.sh`); behind another server, copy i
 Long shows use a compact season selector, and long episode lists are split into 50-episode ranges
 with a number jump. A List/Grid toggle switches to compact numbered tiles, with watched/progress
 indicators and details for the selected episode; the view, range and selection survive reloads.
-Continuous anime can also be browsed across seasons by absolute episode number;
-the original season/episode coordinates remain visible, and **Seasons & specials** keeps specials
-and missing-season requests accessible. Jumps only open episodes already in the library.
+Continuous anime can also be browsed across seasons by absolute episode number, which home, search
+and the player show too; the episode list keeps the original season/episode coordinates, and
+**Seasons & specials** keeps specials and missing-season requests accessible. Jumps only open
+episodes already in the library.
 
 Absolute numbering needs both Seerr and Sonarr. It is not enabled just because a show is anime:
 the bundled [Anime-Lists](https://github.com/Anime-Lists/anime-lists) snapshot must explicitly mark it

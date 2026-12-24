@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { titleHead } from '@/brand'
 import { Segmented } from '@/components/Segmented'
-import { episodeCode } from '@/lib/format'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink, playLink } from '@/lib/item-link'
 import { invalidateUserData, queries } from '@/lib/queries'
@@ -151,7 +151,9 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
     [renegotiate, source, item.SeriesId],
   )
 
-  const next = useMemo(() => toNextItem(nextEpisode.data), [nextEpisode.data])
+  const code = useEpisodeCode(item)
+  const nextCode = useEpisodeCode(nextEpisode.data)
+  const next = useMemo(() => toNextItem(nextEpisode.data, nextCode), [nextEpisode.data, nextCode])
   const onNext = useCallback(() => {
     const episode = nextEpisode.data
     if (episode) void navigate({ ...playLink(episode), replace: true })
@@ -172,7 +174,7 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   const isEpisode = item.Type === 'Episode'
   const title = isEpisode ? item.SeriesName : item.Name
   const subtitle = isEpisode
-    ? [episodeCode(item), item.Name].filter(Boolean).join(' · ')
+    ? [code, item.Name].filter(Boolean).join(' · ')
     : item.ProductionYear
       ? String(item.ProductionYear)
       : undefined

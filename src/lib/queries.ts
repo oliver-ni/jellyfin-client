@@ -12,7 +12,11 @@ import {
 } from '@/api/gen/@tanstack/react-query.gen'
 import type { ImageType, ItemFields } from '@/api/gen/types.gen'
 
-export const CARD_FIELDS: ItemFields[] = ['PrimaryImageAspectRatio', 'MediaSourceCount']
+export const CARD_FIELDS: ItemFields[] = [
+  'PrimaryImageAspectRatio',
+  'MediaSourceCount',
+  'ProviderIds',
+]
 const HERO_FIELDS: ItemFields[] = [...CARD_FIELDS, 'Overview', 'Genres']
 const EPISODE_FIELDS: ItemFields[] = [...CARD_FIELDS, 'Overview', 'MediaStreams']
 const HERO_IMAGES: ImageType[] = ['Primary', 'Backdrop', 'Thumb', 'Logo']
@@ -80,10 +84,25 @@ export const queries = {
         userId,
         seasonId,
         isMissing: seasonId ? undefined : false,
-        fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview', 'ProviderIds'],
+        fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview'],
         enableImageTypes: CARD_IMAGES,
       },
     }),
+  /** Every show's external ids and nothing else. */
+  seriesIds: (userId: string) => ({
+    ...getItemsOptions({
+      query: {
+        userId,
+        recursive: true,
+        includeItemTypes: ['Series'],
+        fields: ['ProviderIds'],
+        enableImages: false,
+        enableUserData: false,
+        enableTotalRecordCount: false,
+      },
+    }),
+    staleTime: 5 * 60_000,
+  }),
   search: (userId: string, searchTerm: string) =>
     getItemsOptions({
       query: {

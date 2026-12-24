@@ -4,7 +4,8 @@ import { Info, Play } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { ReactNode } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { episodeCode, formatRuntime, itemKindLabel, remainingMinutes } from '@/lib/format'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
+import { formatRuntime, itemKindLabel, remainingMinutes } from '@/lib/format'
 import { backdropImage, logoImage } from '@/lib/images'
 import { itemLink, playLink } from '@/lib/item-link'
 import { fadeUp, stagger, vanish } from '@/lib/motion'
@@ -35,6 +36,7 @@ const releaseBackdrop = { opacity: 0, transition: { duration: 0.1, delay: BACKDR
 export function Hero({ item, eyebrow, children }: HeroProps) {
   const backdrop = backdropImage(item, 1920)
   const logo = logoImage(item)
+  const code = useEpisodeCode(item)
   const isEpisode = item.Type === 'Episode'
   const title = isEpisode ? (item.SeriesName ?? item.Name) : item.Name
   const remaining = remainingMinutes(item)
@@ -96,11 +98,7 @@ export function Hero({ item, eyebrow, children }: HeroProps) {
             )}
           </m.h1>
           {isEpisode && (
-            <Facts
-              items={[episodeCode(item), item.Name]}
-              variants={fadeUp}
-              style={styles.episode}
-            />
+            <Facts items={[code, item.Name]} variants={fadeUp} style={styles.episode} />
           )}
           <Facts items={meta} variants={fadeUp} style={styles.meta} />
           {item.Overview && (

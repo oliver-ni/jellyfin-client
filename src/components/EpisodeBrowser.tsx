@@ -161,7 +161,7 @@ export function EpisodeBrowser({
             const progress = item.UserData?.PlayedPercentage ?? 0
             const special = item.ParentIndexNumber === 0
             const missing = item.LocationType === 'Virtual'
-            const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · S${item.ParentIndexNumber} E${item.IndexNumber}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
+            const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''}${absolute ? '' : ` · S${item.ParentIndexNumber} E${item.IndexNumber}`}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
             return (
               <li key={item.Id}>
                 <Link

@@ -17,7 +17,8 @@ import {
   Text,
 } from 'react-aria-components'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { episodeCode, itemKindLabel } from '@/lib/format'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
+import { itemKindLabel } from '@/lib/format'
 import { itemImage } from '@/lib/images'
 import { itemLink } from '@/lib/item-link'
 import { queries } from '@/lib/queries'
@@ -57,9 +58,9 @@ function rank(items: readonly BaseItemDto[], query: string): BaseItemDto[] {
   return [...items].sort((a, b) => score(a) - score(b))
 }
 
-function subtitle(item: BaseItemDto): string {
+function subtitle(item: BaseItemDto, code: string | null): string {
   if (item.Type === 'Episode') {
-    return [item.SeriesName, episodeCode(item)].filter(Boolean).join(' · ')
+    return [item.SeriesName, code].filter(Boolean).join(' · ')
   }
   return [itemKindLabel(item), item.ProductionYear].filter(Boolean).join(' · ')
 }
@@ -185,6 +186,7 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
 
 function ItemResult({ item }: { item: BaseItemDto }) {
   const image = itemImage(item, 'Primary', THUMB_W * 2)
+  const code = useEpisodeCode(item)
   const landscape = item.Type === 'Episode'
   return (
     <ListBoxItem id={item.Id ?? ''} textValue={item.Name ?? ''} {...stylex.props(styles.item)}>
@@ -200,7 +202,7 @@ function ItemResult({ item }: { item: BaseItemDto }) {
           {item.Name}
         </Text>
         <Text slot="description" {...stylex.props(text.ellipsis, styles.meta)}>
-          {subtitle(item)}
+          {subtitle(item, code)}
         </Text>
       </span>
     </ListBoxItem>
