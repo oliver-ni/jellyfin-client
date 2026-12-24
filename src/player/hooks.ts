@@ -107,7 +107,7 @@ export function useSegments(
   segments: Segment[] | undefined,
 ) {
   const skipIntro = usePlayerPrefs((p) => p.skipIntro)
-  // Each intro is skipped once, so going back to one plays it.
+  // Each intro is skipped once per playthrough, so going back to one plays it.
   const skipped = useRef(new Set<string>())
   useEffect(() => {
     const ids = skipped.current
@@ -132,6 +132,7 @@ export function useSegments(
     }
     update(store.getState().currentTime)
     return store.subscribe((s, prev) => {
+      if (s.status === 'ended' && prev.status !== 'ended') skipped.current.clear()
       if (s.currentTime !== prev.currentTime || s.scrubbing !== prev.scrubbing)
         update(s.currentTime)
     })
