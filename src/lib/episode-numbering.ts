@@ -3,6 +3,8 @@ import type { Series } from '@/sonarr/api'
 import continuousAnime from './continuous-anime.json'
 
 const candidates = new Set(continuousAnime.tvdbIds)
+export const isContinuousAnime = (tvdbId: number) => candidates.has(tvdbId)
+
 export const EPISODE_PAGE_SIZE = 50
 
 export interface NumberedEpisode {
@@ -15,7 +17,7 @@ const positive = (n: number | null | undefined): n is number =>
 
 /** No genre/length guesses: a community-mapped run with consistent Sonarr numbers only. */
 export function absoluteNumbers(series: Series | undefined): Map<string, number> | null {
-  if (!series || series.type !== 'anime' || !candidates.has(series.tvdbId)) return null
+  if (!series || series.type !== 'anime' || !isContinuousAnime(series.tvdbId)) return null
   const regular = series.episodes.filter((e) => e.season > 0)
   if (new Set(regular.map((e) => e.season)).size < 2) return null
   const numbers = new Map<string, number>()
