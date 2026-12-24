@@ -124,6 +124,12 @@ describe('continuous anime numbering', () => {
     ).toEqual(['regular', 'special'])
   })
 
+  it('keeps episodes without season coordinates in the ordinary list fallback', () => {
+    const unnumbered = { Id: 'no-season', IndexNumber: 1, ProviderIds: { Tvdb: '101' } }
+    expect(numberEpisodes([unnumbered], null, 1)).toBeNull()
+    expect(numberEpisodes([unnumbered], absoluteNumbers(series()))).toBeNull()
+  })
+
   it('keeps inline specials in aired order on their surrounding seasonal page', () => {
     const numbered = numberEpisodes(
       [

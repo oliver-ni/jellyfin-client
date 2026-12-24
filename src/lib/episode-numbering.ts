@@ -43,6 +43,8 @@ export function numberEpisodes(
   for (const item of episodes) {
     if (absolute && item.LocationType === 'Virtual') continue
     if (absolute && item.ParentIndexNumber === 0) continue
+    // Tile selection is URL-backed and cannot identify an episode without its season.
+    if (item.ParentIndexNumber == null) return null
     // TMDB/DVD and TVDB can give different episodes the same season/episode coordinates.
     const inlineSpecial =
       !absolute && season !== undefined && season !== 0 && item.ParentIndexNumber === 0
