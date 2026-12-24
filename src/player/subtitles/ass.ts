@@ -27,6 +27,8 @@ const SCALED_FIELDS = ['fontsize', 'spacing', 'outline', 'shadow']
 /** libass's script height when the file doesn't give one. */
 const DEFAULT_HEIGHT = 288
 const SUFFIX = ' (adjusted)'
+/** Signs often have a style each, so one with less than this share of the lines may be a sign's. */
+const DIALOGUE_SHARE = 0.05
 
 /**
  * Resizes and raises the dialogue of an ASS/SSA script. Dialogue moves to adjusted copies of its
@@ -58,13 +60,13 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     }),
   }
   const styles = new Map<string, { bottom: boolean; margin: number }>()
-  let section = ''
-  let format: string[] = []
+  const lines = parseLines(script)
+  const signs = signStyles(lines)
 
-  const adjustStyle = (line: string) => {
+  const adjustStyle = ({ line, format }: ScriptLine) => {
     const fields = splitFields(line, format.length)
-    const name = fields[format.indexOf('name')]?.trim().replace(/^\*+/, '')
-    if (!name || SIGN_STYLE_RE.test(name)) return line
+    const name = styleName(fields[format.indexOf('name')])
+    if (!name || signs.has(name)) return line
     // 1–3 is the bottom row in both the ASS and the older SSA numbering.
     const alignment = Number(fields[format.indexOf('alignment')] ?? 2)
     const bottom = alignment >= 1 && alignment <= 3
@@ -79,15 +81,15 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     return `${line}\nStyle: ${copy.join(',')}`
   }
 
-  const adjustDialogue = (line: string) => {
+  const adjustDialogue = ({ line, format }: ScriptLine) => {
     const fields = splitFields(line, format.length)
     const textAt = format.indexOf('text')
     const styleAt = format.indexOf('style')
     const marginAt = format.indexOf('marginv')
     const text = fields[textAt]
     if (text === undefined || styleAt === -1 || PLACED_RE.test(text)) return line
-    const authored = fields[styleAt].trim().replace(/^\*+/, '')
-    if (SIGN_STYLE_RE.test(authored)) return line
+    const authored = styleName(fields[styleAt])
+    if (signs.has(authored) || SIGN_STYLE_RE.test(authored)) return line
     const name = styles.has(authored) ? authored : 'Default'
     const style = styles.get(name)
     if (!style) return line
@@ -114,23 +116,80 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     return `Dialogue: ${fields.join(',')}`
   }
 
-  return script
-    .split(/\r\n?|\n/)
-    .map((line) => {
-      const header = /^\s*\[(.+)\]\s*$/.exec(line)
-      if (header) {
-        section = header[1].toLowerCase()
-        format = []
-      } else if (/^Format:/i.test(line)) {
-        format = splitFields(line).map((f) => f.trim().toLowerCase())
-      } else if (/^Style:/i.test(line) && section.includes('styles')) {
-        return adjustStyle(line)
-      } else if (/^Dialogue:/i.test(line) && section === 'events') {
-        return adjustDialogue(line)
-      }
-      return line
+  return lines
+    .map((l) => {
+      if (l.kind === 'style') return adjustStyle(l)
+      if (l.kind === 'dialogue') return adjustDialogue(l)
+      return l.line
     })
     .join('\n')
+}
+
+interface ScriptLine {
+  line: string
+  kind: 'style' | 'dialogue' | null
+  /** Lowercase field names, in order. */
+  format: string[]
+}
+
+function parseLines(script: string): ScriptLine[] {
+  let section = ''
+  let format: string[] = []
+  return script.split(/\r\n?|\n/).map((line) => {
+    let kind: ScriptLine['kind'] = null
+    const header = /^\s*\[(.+)\]\s*$/.exec(line)
+    if (header) {
+      section = header[1].toLowerCase()
+      format = []
+    } else if (/^Format:/i.test(line)) {
+      format = splitFields(line).map((f) => f.trim().toLowerCase())
+    } else if (/^Style:/i.test(line) && section.includes('styles')) {
+      kind = 'style'
+    } else if (/^Dialogue:/i.test(line) && section === 'events') {
+      kind = 'dialogue'
+    }
+    return { line, kind, format }
+  })
+}
+
+/** Styles that aren't dialogue's: named as such, or rarely used and unlike the most used one. */
+function signStyles(lines: ScriptLine[]): Set<string> {
+  const looks = new Map<string, string>()
+  const signs = new Set<string>()
+  for (const { line, kind, format } of lines) {
+    if (kind !== 'style') continue
+    const fields = splitFields(line, format.length)
+    const name = styleName(fields[format.indexOf('name')])
+    if (SIGN_STYLE_RE.test(name)) signs.add(name)
+    looks.set(
+      name,
+      ['fontname', 'fontsize', 'bold'].map((f) => fields[format.indexOf(f)]?.trim()).join(),
+    )
+  }
+
+  const uses = new Map<string, number>()
+  let total = 0
+  for (const { line, kind, format } of lines) {
+    if (kind !== 'dialogue') continue
+    const fields = splitFields(line, format.length)
+    const authored = styleName(fields[format.indexOf('style')])
+    if (signs.has(authored) || PLACED_RE.test(fields[format.indexOf('text')] ?? '')) continue
+    const name = looks.has(authored) ? authored : 'Default'
+    uses.set(name, (uses.get(name) ?? 0) + 1)
+    total += 1
+  }
+
+  const [main] = [...uses].sort((a, b) => b[1] - a[1])[0] ?? []
+  for (const [name, look] of looks) {
+    const count = uses.get(name)
+    const rare = count !== undefined && count < total * DIALOGUE_SHARE
+    if (main && rare && look !== looks.get(main)) signs.add(name)
+  }
+  return signs
+}
+
+function styleName(field: string | undefined): string {
+  return field?.trim().replace(/^\*+/, '') ?? ''
 }
 
 /** The comma-separated values after `Key:`; the last of `count` keeps any commas of its own. */

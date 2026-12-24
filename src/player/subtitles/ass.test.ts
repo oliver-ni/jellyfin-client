@@ -55,6 +55,22 @@ describe('adjustAss', () => {
     expect(adjusted(line(text), 1.5, 0.1)).toBe(line(text)),
   )
 
+  it('leaves a rarely used style alone unless it looks like the main one', () => {
+    const styles = [
+      'Style: Hospital,Arial,30,2,0,8,10,10,40',
+      'Style: Whisper,Arial,50,2,1,2,10,10,40',
+    ].join('\n')
+    const input = script(
+      ...Array.from({ length: 98 }, () => line('Hello')),
+      line('Toto General Hospital', 'Hospital'),
+      line('Psst', 'Whisper'),
+    ).replace('\n\n[Events]', `\n${styles}\n\n[Events]`)
+    const out = adjustAss(input, { ...AUTHORED, scale: 1.5 }).split('\n')
+    expect(out.at(-3)).toBe(line('Hello', 'Default (adjusted)'))
+    expect(out.at(-2)).toBe(line('Toto General Hospital', 'Hospital'))
+    expect(out.at(-1)).toBe(line('Psst', 'Whisper (adjusted)'))
+  })
+
   it('scales inline sizes and not percentages', () => {
     expect(adjusted(line('{\\fs40\\fscx90\\bord2}Hi \\fs40'), 1.5, 0)).toBe(
       line('{\\fs60\\fscx90\\bord3}Hi \\fs40', 'Default (adjusted)'),
