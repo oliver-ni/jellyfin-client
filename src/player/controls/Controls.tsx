@@ -9,7 +9,6 @@ import {
   Play,
   SkipForward,
   SlidersHorizontal,
-  Subtitles,
   Waveform,
 } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
@@ -21,8 +20,9 @@ import { usePlayerPrefs } from '../store'
 import { player } from '../tokens.stylex'
 import type { NextItem, Segment, Thumbnail } from '../types'
 import { ControlButton } from './ControlButton'
-import { NONE_KEY, OptionSection, PlayerMenuList, PlayerMenuTrigger, ToggleSection } from './Menus'
+import { OptionSection, PlayerMenuList, PlayerMenuTrigger, ToggleSection } from './Menus'
 import { Scrubber } from './Scrubber'
+import { SubtitleMenu } from './SubtitleMenu'
 import { VolumeControl } from './VolumeControl'
 
 export interface ControlsProps {
@@ -36,11 +36,6 @@ export interface ControlsProps {
 }
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
-const SUBTITLE_SIZES = [
-  { id: '0.85', label: 'Small' },
-  { id: '1', label: 'Default' },
-  { id: '1.25', label: 'Large' },
-]
 
 export function Controls({
   segments,
@@ -60,9 +55,7 @@ export function Controls({
   const pip = usePlayerState((s) => s.pip)
   const rate = usePlayerState((s) => s.rate)
   const audioTrackId = usePlayerState((s) => s.audioTrackId)
-  const subtitleTrackId = usePlayerState((s) => s.subtitleTrackId)
   const prefs = usePlayerPrefs()
-  const subtitleKind = source.subtitleTracks.find((t) => t.id === subtitleTrackId)?.kind
 
   const pipSupported = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document
   const hasHours = duration >= 3600
@@ -135,35 +128,7 @@ export function Controls({
               </ControlButton>
             </PlayerMenuTrigger>
           )}
-          {source.subtitleTracks.length > 0 && (
-            <PlayerMenuTrigger
-              id="subtitles"
-              menu={
-                <PlayerMenuList label="Subtitles">
-                  <OptionSection
-                    title="Subtitles"
-                    none="Off"
-                    options={source.subtitleTracks.map((t) => ({ id: t.id, label: t.label }))}
-                    selected={subtitleTrackId}
-                    onSelect={(id) => onSubtitleChange?.(id === NONE_KEY ? null : id)}
-                  />
-                  {/* ASS and burned-in tracks carry their own size. */}
-                  {subtitleKind === 'vtt' && (
-                    <OptionSection
-                      title="Size"
-                      options={SUBTITLE_SIZES}
-                      selected={String(prefs.subtitleScale)}
-                      onSelect={(id) => prefs.set({ subtitleScale: Number(id) })}
-                    />
-                  )}
-                </PlayerMenuList>
-              }
-            >
-              <ControlButton label="Subtitles" shortcut="C" active={subtitleTrackId !== null}>
-                <Subtitles size={22} />
-              </ControlButton>
-            </PlayerMenuTrigger>
-          )}
+          {source.subtitleTracks.length > 0 && <SubtitleMenu onChange={onSubtitleChange} />}
           <PlayerMenuTrigger
             id="settings"
             menu={

@@ -8,7 +8,7 @@ export interface ControlButtonProps extends Omit<ButtonProps, 'className' | 'sty
   /** Keyboard shortcut shown in the tooltip. */
   shortcut?: string
   children: React.ReactNode
-  size?: 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg'
   active?: boolean
 }
 
@@ -27,7 +27,12 @@ export function ControlButton({
       <Button
         aria-label={label}
         {...props}
-        {...stylex.props(styles.button, size === 'lg' && styles.lg, active && styles.active)}
+        {...stylex.props(
+          styles.button,
+          size === 'sm' && styles.sm,
+          size === 'lg' && styles.lg,
+          active && styles.active,
+        )}
       >
         <span {...stylex.props(styles.icon)}>{children}</span>
       </Button>
@@ -103,6 +108,10 @@ const styles = stylex.create({
       default: 'scale(1)',
       '[data-pressed]': 'scale(0.92)',
     },
+  },
+  sm: {
+    width: 28,
+    height: 28,
   },
   lg: {
     width: 48,
