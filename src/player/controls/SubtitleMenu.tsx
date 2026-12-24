@@ -25,22 +25,22 @@ import { PlayerSliderTrack } from './PlayerSliderTrack'
 const OFF = 'off'
 const DEFAULT = 'default'
 const FONTS: Choice<SubtitleFont>[] = [
-  { key: DEFAULT, label: 'Default' },
-  { key: 'sans', label: 'Sans' },
-  { key: 'serif', label: 'Serif' },
-  { key: 'mono', label: 'Mono' },
+  { id: DEFAULT, label: 'Default' },
+  { id: 'sans', label: 'Sans' },
+  { id: 'serif', label: 'Serif' },
+  { id: 'mono', label: 'Mono' },
 ]
 const COLORS: Choice<string>[] = [
-  { key: DEFAULT, label: 'Default' },
-  { key: '#ffffff', label: 'White', swatch: '#ffffff' },
-  { key: '#ffe14d', label: 'Yellow', swatch: '#ffe14d' },
-  { key: '#7fe0ff', label: 'Cyan', swatch: '#7fe0ff' },
-  { key: '#8df08d', label: 'Green', swatch: '#8df08d' },
+  { id: DEFAULT, label: 'Default' },
+  { id: '#ffffff', label: 'White', swatch: '#ffffff' },
+  { id: '#ffe14d', label: 'Yellow', swatch: '#ffe14d' },
+  { id: '#7fe0ff', label: 'Cyan', swatch: '#7fe0ff' },
+  { id: '#8df08d', label: 'Green', swatch: '#8df08d' },
 ]
 const EDGES: Choice<SubtitleEdge>[] = [
-  { key: DEFAULT, label: 'Default' },
-  { key: 'outline', label: 'Outline' },
-  { key: 'box', label: 'Box' },
+  { id: DEFAULT, label: 'Default' },
+  { id: 'outline', label: 'Outline' },
+  { id: 'box', label: 'Box' },
 ]
 
 /** Subtitle track list, with a second page for the selected track's look and timing. */
@@ -80,41 +80,16 @@ export function SubtitleMenu({ onChange }: { onChange?: (id: string | null) => v
             <Options onBack={() => setAdjusting(false)} />
           ) : (
             <>
-              <ListBox
-                aria-label="Subtitle track"
-                autoFocus
-                selectionMode="single"
-                disallowEmptySelection
-                selectedKeys={[trackId ?? OFF]}
-                onSelectionChange={(keys) => {
-                  if (keys === 'all') return
-                  const id = String(keys.values().next().value)
+              <OptionList
+                label="Subtitle track"
+                options={tracks}
+                selected={trackId ?? OFF}
+                onSelect={(id) => {
                   // The delay corrects one track's timing.
                   if (id !== trackId) store.setState({ subtitleDelay: 0 })
                   onChange?.(id === OFF ? null : id)
                 }}
-                {...stylex.props(styles.tracks)}
-              >
-                {tracks.map((t) => (
-                  <ListBoxItem
-                    key={t.id}
-                    id={t.id}
-                    textValue={t.label}
-                    {...stylex.props(optionStyles.item)}
-                  >
-                    {({ isSelected }) => (
-                      <>
-                        <span
-                          {...stylex.props(optionStyles.check, isSelected && optionStyles.checkOn)}
-                        >
-                          <Check size={14} weight="bold" />
-                        </span>
-                        <span {...stylex.props(optionStyles.itemLabel)}>{t.label}</span>
-                      </>
-                    )}
-                  </ListBoxItem>
-                ))}
-              </ListBox>
+              />
               {adjustable && (
                 <Button onPress={() => setAdjusting(true)} {...stylex.props(styles.more)}>
                   Options
@@ -129,19 +104,87 @@ export function SubtitleMenu({ onChange }: { onChange?: (id: string | null) => v
   )
 }
 
+interface Option {
+  id: string
+  label: string
+  /** Shown as a dot of this color. */
+  swatch?: string
+}
+
+interface OptionListProps {
+  label: string
+  options: readonly Option[]
+  selected: string
+  onSelect: (id: string) => void
+}
+
+function OptionList({ label, options, selected, onSelect }: OptionListProps) {
+  return (
+    <ListBox
+      aria-label={label}
+      autoFocus
+      selectionMode="single"
+      disallowEmptySelection
+      selectedKeys={[selected]}
+      onSelectionChange={(keys) => {
+        if (keys !== 'all') onSelect(String(keys.values().next().value))
+      }}
+      {...stylex.props(styles.list)}
+    >
+      {options.map((o) => (
+        <ListBoxItem key={o.id} id={o.id} textValue={o.label} {...stylex.props(optionStyles.item)}>
+          {({ isSelected }) => (
+            <>
+              <span {...stylex.props(optionStyles.check, isSelected && optionStyles.checkOn)}>
+                <Check size={14} weight="bold" />
+              </span>
+              <span {...stylex.props(optionStyles.itemLabel)}>{o.label}</span>
+              {o.swatch && <Swatch color={o.swatch} />}
+            </>
+          )}
+        </ListBoxItem>
+      ))}
+    </ListBox>
+  )
+}
+
+function Swatch({ color }: { color: string }) {
+  return <span {...stylex.props(styles.swatch)} style={{ backgroundColor: color }} />
+}
+
 /** Look and timing of the selected track. */
 function Options({ onBack }: { onBack: () => void }) {
   const { store } = usePlayerContext()
   const prefs = usePlayerPrefs()
   const delay = usePlayerState((s) => s.subtitleDelay)
+  const [listed, setListed] = useState<string | null>(null)
+  // Coming back from a list returns focus to the row that opened it.
+  const [lastListed, setLastListed] = useState<string | null>(null)
+
+  const choices = [
+    choice('Font', FONTS, prefs.subtitleFont, (subtitleFont) => prefs.set({ subtitleFont })),
+    choice('Color', COLORS, prefs.subtitleColor, (subtitleColor) => prefs.set({ subtitleColor })),
+    choice('Style', EDGES, prefs.subtitleEdge, (subtitleEdge) => prefs.set({ subtitleEdge })),
+  ]
+  const list = choices.find((c) => c.label === listed)
+
+  if (list) {
+    return (
+      <>
+        <div {...stylex.props(styles.header, styles.listHeader)}>
+          <BackButton onPress={() => setListed(null)}>{list.label}</BackButton>
+        </div>
+        <OptionList {...list} />
+      </>
+    )
+  }
 
   return (
     <div {...stylex.props(styles.options)}>
       <div {...stylex.props(styles.header)}>
-        <Button autoFocus aria-label="Back" onPress={onBack} {...stylex.props(styles.back)}>
-          <CaretLeft size={14} weight="bold" />
+        <BackButton autoFocus={!lastListed} onPress={onBack}>
           Options
-        </Button>
+        </BackButton>
         <Button
           onPress={() => {
             prefs.set(SUBTITLE_DEFAULTS)
@@ -166,24 +209,27 @@ function Options({ onBack }: { onBack: () => void }) {
         value={prefs.subtitleLift}
         onChange={(subtitleLift) => prefs.set({ subtitleLift })}
       />
-      <ChoiceRow
-        label="Font"
-        choices={FONTS}
-        value={prefs.subtitleFont}
-        onChange={(subtitleFont) => prefs.set({ subtitleFont })}
-      />
-      <ChoiceRow
-        label="Color"
-        choices={COLORS}
-        value={prefs.subtitleColor}
-        onChange={(subtitleColor) => prefs.set({ subtitleColor })}
-      />
-      <ChoiceRow
-        label="Style"
-        choices={EDGES}
-        value={prefs.subtitleEdge}
-        onChange={(subtitleEdge) => prefs.set({ subtitleEdge })}
-      />
+      {choices.map(({ label, options, selected }) => {
+        const current = options.find((o) => o.id === selected)
+        return (
+          <Button
+            key={label}
+            autoFocus={label === lastListed}
+            onPress={() => {
+              setListed(label)
+              setLastListed(label)
+            }}
+            {...stylex.props(styles.row, styles.choice)}
+          >
+            <span {...stylex.props(styles.label)}>{label}</span>
+            <span {...stylex.props(styles.current)}>
+              {current?.swatch && <Swatch color={current.swatch} />}
+              {current?.label}
+            </span>
+            <CaretRight size={14} weight="bold" />
+          </Button>
+        )
+      })}
       <NumberField
         value={delay}
         onChange={(v) => store.setState({ subtitleDelay: Number.isNaN(v) ? 0 : v })}
@@ -217,35 +263,43 @@ const DELAY_FORMAT: Intl.NumberFormatOptions = {
   signDisplay: 'exceptZero',
 }
 
-interface Choice<T extends string> {
-  key: T | typeof DEFAULT
-  label: string
-  swatch?: string
+interface Choice<T extends string> extends Option {
+  id: T | typeof DEFAULT
 }
 
-interface ChoiceRowProps<T extends string> {
-  label: string
-  choices: Choice<T>[]
-  /** Null selects the default. */
-  value: T | null
-  onChange: (value: T | null) => void
+/** List of values for a preference that is null at its default. */
+function choice<T extends string>(
+  label: string,
+  options: Choice<T>[],
+  value: T | null,
+  onChange: (value: T | null) => void,
+): OptionListProps {
+  return {
+    label,
+    options,
+    selected: value ?? DEFAULT,
+    onSelect: (id) => onChange(id === DEFAULT ? null : (id as T)),
+  }
 }
 
-function ChoiceRow<T extends string>(props: ChoiceRowProps<T>) {
-  const { label, choices, value, onChange } = props
-  const { Segmented } = usePlayerContext()
+interface BackButtonProps {
+  autoFocus?: boolean
+  onPress: () => void
+  /** Title of the page it leaves. */
+  children: string
+}
+
+function BackButton({ autoFocus, onPress, children }: BackButtonProps) {
   return (
-    <div {...stylex.props(styles.row)}>
-      <span {...stylex.props(styles.label)}>{label}</span>
-      <Segmented
-        label={label}
-        size="sm"
-        options={choices}
-        selected={value ?? DEFAULT}
-        onChange={(key) => onChange(key === DEFAULT ? null : (key as T))}
-        style={styles.segments}
-      />
-    </div>
+    <Button
+      autoFocus={autoFocus}
+      aria-label="Back"
+      onPress={onPress}
+      {...stylex.props(styles.back)}
+    >
+      <CaretLeft size={14} weight="bold" />
+      {children}
+    </Button>
   )
 }
 
@@ -290,7 +344,7 @@ const styles = stylex.create({
     overflowY: 'auto',
     outline: 'none',
   },
-  tracks: {
+  list: {
     flexShrink: 1,
     minHeight: 84,
     overflowY: 'auto',
@@ -331,6 +385,10 @@ const styles = stylex.create({
     flexShrink: 0,
     height: 36,
   },
+  listHeader: {
+    marginTop: 8,
+    paddingInline: 14,
+  },
   back: {
     display: 'flex',
     alignItems: 'center',
@@ -361,22 +419,52 @@ const styles = stylex.create({
   label: {
     width: 56,
     flexShrink: 0,
-    color: player.textMuted,
   },
   value: {
     width: 42,
     flexShrink: 0,
     textAlign: 'right',
     fontSize: 13,
+    color: player.textMuted,
     fontVariantNumeric: 'tabular-nums',
   },
   slider: {
     flex: 1,
     touchAction: 'none',
   },
-  segments: {
+  choice: {
+    textAlign: 'left',
+    marginInline: -8,
+    paddingInline: 8,
+    fontFamily: 'inherit',
+    color: player.text,
+    backgroundColor: {
+      default: 'transparent',
+      '[data-hovered]': player.surfaceHover,
+      '[data-pressed]': player.surfaceHover,
+    },
+    borderWidth: 0,
+    borderRadius: player.radiusSm,
+    cursor: 'pointer',
+    outlineStyle: { default: 'none', '[data-focus-visible]': 'solid' },
+    outlineWidth: 2,
+    outlineColor: player.focusRing,
+    outlineOffset: -2,
+  },
+  current: {
     flex: 1,
-    minWidth: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: 8,
+    fontSize: 13,
+    color: player.textMuted,
+  },
+  swatch: {
+    flexShrink: 0,
+    width: 12,
+    height: 12,
+    borderRadius: '50%',
   },
   stepper: {
     flex: 1,
