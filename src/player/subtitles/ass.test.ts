@@ -92,14 +92,17 @@ describe('adjustAss', () => {
     },
   )
 
-  it.each(['Ed', 'Edward', 'Shopkeeper', 'Stop'])('adjusts speech in a style named %s', (name) => {
-    const out = withStyles(
-      [`Style: ${name},Arial,50,2,1,2,10,10,40`],
-      ...repeat(10, line('Hello')),
-      line('Hi', name),
-    )
-    expect(out).toContain(line('Hi', `${name} (adjusted)`))
-  })
+  it.each(['Ed', 'Edward', 'EDWARD', 'OPERATOR', 'Shopkeeper', 'Stop'])(
+    'adjusts speech in a style named %s',
+    (name) => {
+      const out = withStyles(
+        [`Style: ${name},Arial,50,2,1,2,10,10,40`],
+        ...repeat(10, line('Hello')),
+        line('Hi', name),
+      )
+      expect(out).toContain(line('Hi', `${name} (adjusted)`))
+    },
+  )
 
   it('leaves a style in a font of its own alone unless it has a large share of the lines', () => {
     const styles = ['Style: Rosen,Black Rose,50,2,0,8,10,10,40']

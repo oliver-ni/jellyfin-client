@@ -17,7 +17,7 @@ const PLACED_RE = /\\(?:pos|move|org|i?clip)\s*\(|\\p\s*[1-9]|\\[kK][fot]?\s*\d/
 /** Styles named for something other than dialogue, whose lines aren't always placed. */
 const SIGN_STYLE_RE = /sign|(?<!sub)title|song|karaoke|lyric|romaji|insert|opening|ending/i
 /** `OP`, `ED2_English`, `show_op1`; not `Ed`, who may be speaking. */
-const THEME_STYLE_RE = /(?<![A-Za-z])(?:OP|ED|op|ed)(?![a-z])/
+const THEME_STYLE_RE = /(?<![A-Za-z])(?:OP|ED|op|ed)(?![A-Za-z])/
 const DIALOGUE_STYLE_RE = /^(?:default|main|dialog)/i
 const INLINE_ALIGN_RE = /\\an?\s*(\d+)/
 /** A signed `\fs` is relative to the size before it, so it scales by itself. */
