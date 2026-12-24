@@ -15,7 +15,10 @@ export interface AssAdjustments {
 /** Overrides that tie a line to the picture (translated signs, karaoke, drawings). */
 const PLACED_RE = /\\(?:pos|move|org|i?clip)\s*\(|\\p\s*[1-9]|\\[kK][fot]?\s*\d/
 /** Styles named for something other than dialogue, whose lines aren't always placed. */
-const SIGN_STYLE_RE = /sign|(?<!sub)title|song|karaoke|lyric/i
+const SIGN_STYLE_RE = /sign|(?<!sub)title|song|karaoke|lyric|romaji|insert|opening|ending/i
+/** `OP`, `ED2_English`, `show_op1`; not `Ed`, who may be speaking. */
+const THEME_STYLE_RE = /(?<![A-Za-z])(?:OP|ED|op|ed)(?![A-Za-z])/
+const DIALOGUE_STYLE_RE = /^(?:default|main|dialog)/i
 const INLINE_ALIGN_RE = /\\an?\s*(\d+)/
 /** A signed `\fs` is relative to the size before it, so it scales by itself. */
 const INLINE_SIZE_RE = /\\(fs(?!-)|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
@@ -29,6 +32,8 @@ const DEFAULT_HEIGHT = 288
 const SUFFIX = ' (adjusted)'
 /** Signs often have a style each, so one with less than this share of the lines may be a sign's. */
 const DIALOGUE_SHARE = 0.05
+/** Songs are set in a font of their own; one with more of the lines than this is a second dialogue font. */
+const SONG_FONT_SHARE = 0.3
 
 /**
  * Resizes and raises the dialogue of an ASS/SSA script. Dialogue moves to adjusted copies of its
@@ -89,7 +94,7 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     const text = fields[textAt]
     if (text === undefined || styleAt === -1 || PLACED_RE.test(text)) return line
     const authored = styleName(fields[styleAt])
-    if (signs.has(authored) || SIGN_STYLE_RE.test(authored)) return line
+    if (signs.has(authored) || isSignName(authored)) return line
     const name = styles.has(authored) ? authored : 'Default'
     const style = styles.get(name)
     if (!style) return line
@@ -152,15 +157,24 @@ function parseLines(script: string): ScriptLine[] {
   })
 }
 
-/** Styles that aren't dialogue's: named as such, or rarely used and unlike the most used one. */
+function isSignName(style: string): boolean {
+  return SIGN_STYLE_RE.test(style) || THEME_STYLE_RE.test(style)
+}
+
+/**
+ * Styles that aren't dialogue's: named as such, or unlike the most used one and either rare or in
+ * a font of their own.
+ */
 function signStyles(lines: ScriptLine[]): Set<string> {
   const looks = new Map<string, string>()
+  const fonts = new Map<string, string>()
   const signs = new Set<string>()
   for (const { line, kind, format } of lines) {
     if (kind !== 'style') continue
     const fields = splitFields(line, format.length)
     const name = styleName(fields[format.indexOf('name')])
-    if (SIGN_STYLE_RE.test(name)) signs.add(name)
+    if (isSignName(name)) signs.add(name)
+    fonts.set(name, fields[format.indexOf('fontname')]?.trim().toLowerCase() ?? '')
     looks.set(
       name,
       ['fontname', 'fontsize', 'bold'].map((f) => fields[format.indexOf(f)]?.trim()).join(),
@@ -168,6 +182,7 @@ function signStyles(lines: ScriptLine[]): Set<string> {
   }
 
   const uses = new Map<string, number>()
+  const fontUses = new Map<string, number>()
   let total = 0
   for (const { line, kind, format } of lines) {
     if (kind !== 'dialogue') continue
@@ -176,14 +191,18 @@ function signStyles(lines: ScriptLine[]): Set<string> {
     if (signs.has(authored) || PLACED_RE.test(fields[format.indexOf('text')] ?? '')) continue
     const name = looks.has(authored) ? authored : 'Default'
     uses.set(name, (uses.get(name) ?? 0) + 1)
+    const font = fonts.get(name) ?? ''
+    fontUses.set(font, (fontUses.get(font) ?? 0) + 1)
     total += 1
   }
 
   const [main] = [...uses].sort((a, b) => b[1] - a[1])[0] ?? []
-  for (const [name, look] of looks) {
-    const count = uses.get(name)
-    const rare = count !== undefined && count < total * DIALOGUE_SHARE
-    if (main && rare && look !== looks.get(main)) signs.add(name)
+  if (!main) return signs
+  for (const [name, count] of uses) {
+    if (DIALOGUE_STYLE_RE.test(name) || looks.get(name) === looks.get(main)) continue
+    const font = fonts.get(name) ?? ''
+    const songFont = font !== fonts.get(main) && (fontUses.get(font) ?? 0) < total * SONG_FONT_SHARE
+    if (songFont || count < total * DIALOGUE_SHARE) signs.add(name)
   }
   return signs
 }
