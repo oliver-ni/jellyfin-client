@@ -1,0 +1,264 @@
+import * as stylex from '@stylexjs/stylex'
+import { Check, X } from '@phosphor-icons/react'
+import { useQuery } from '@tanstack/react-query'
+import { useEffect, useRef } from 'react'
+import {
+  Button as AriaButton,
+  Dialog,
+  Heading,
+  Modal,
+  ModalOverlay,
+  Popover,
+  PreviewTrigger,
+} from 'react-aria-components'
+import type { NumberedEpisode } from '@/lib/episode-numbering'
+import { episodeCode, formatDate, formatRuntime, plainText } from '@/lib/format'
+import { landscapeImage } from '@/lib/images'
+import { queries } from '@/lib/queries'
+import { focus } from '@/theme/focus'
+import { overlay } from '@/theme/glass'
+import { media } from '@/theme/media'
+import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
+import { BlurImage } from './BlurImage'
+import { Button } from './Button'
+import { EpisodeDetails } from './EpisodeList'
+import { Facts } from './Facts'
+
+export function EpisodeGrid({
+  episodes,
+  userId,
+  target,
+  onSelect,
+  onClose,
+}: {
+  episodes: NumberedEpisode[]
+  userId: string
+  target?: NumberedEpisode
+  onSelect: (episode: NumberedEpisode) => void
+  onClose: () => void
+}) {
+  const selectedRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [target?.item.Id])
+
+  return (
+    <>
+      <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
+        {episodes.map((episode) => {
+          const { item, number } = episode
+          const selected = item.Id === target?.item.Id
+          const played = item.UserData?.Played
+          const progress = item.UserData?.PlayedPercentage ?? 0
+          const special = item.ParentIndexNumber === 0
+          const missing = item.LocationType === 'Virtual'
+          const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
+          return (
+            <li key={item.Id}>
+              <PreviewTrigger delay={300}>
+                <AriaButton
+                  ref={selected ? selectedRef : undefined}
+                  onPress={() => onSelect(episode)}
+                  aria-label={label}
+                  aria-haspopup="dialog"
+                  aria-expanded={selected}
+                  {...stylex.props(
+                    focus.ring,
+                    styles.tile,
+                    played && styles.watched,
+                    missing && styles.missing,
+                    selected && styles.selected,
+                  )}
+                >
+                  {special ? `SP${item.IndexNumber}` : number}
+                  {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
+                  {!played && progress > 0 && (
+                    <span
+                      aria-hidden
+                      {...stylex.props(styles.progress)}
+                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                    />
+                  )}
+                </AriaButton>
+                <Popover placement="bottom start" maxHeight={560} {...stylex.props(styles.preview)}>
+                  <Dialog {...stylex.props(styles.dialog)}>
+                    <EpisodePreview episode={episode} userId={userId} />
+                  </Dialog>
+                </Popover>
+              </PreviewTrigger>
+            </li>
+          )
+        })}
+      </ol>
+      <ModalOverlay
+        isOpen={!!target}
+        onOpenChange={(open) => !open && onClose()}
+        isDismissable
+        {...stylex.props(overlay.backdrop, styles.backdrop)}
+      >
+        <Modal {...stylex.props(overlay.sheet, styles.modal)}>
+          <Dialog aria-label="Episode details" {...stylex.props(styles.dialog)}>
+            <Button aria-label="Close episode details" onPress={onClose} style={styles.close}>
+              <X size={18} />
+            </Button>
+            {target && <EpisodePreview episode={target} userId={userId} interactive />}
+          </Dialog>
+        </Modal>
+      </ModalOverlay>
+    </>
+  )
+}
+
+/** Fetch full metadata only for an open preview; never 1,224 individual item requests. */
+function EpisodePreview({
+  episode: { item, number },
+  userId,
+  interactive = false,
+}: {
+  episode: NumberedEpisode
+  userId: string
+  interactive?: boolean
+}) {
+  const details = useQuery({ ...queries.item(userId, item.Id ?? ''), staleTime: 60_000 })
+  const episode = details.data ?? item
+  const still = landscapeImage(episode, 800)
+  const overview = plainText(episode.Overview)
+  return (
+    <div aria-busy={details.isFetching}>
+      {still && (
+        <div {...stylex.props(styles.picture)}>
+          <BlurImage src={still.url} blurhash={still.blurhash} alt="" style={media.fill} />
+          <span {...stylex.props(styles.badge)}>
+            {episode.ParentIndexNumber === 0 ? `SP${episode.IndexNumber}` : number}
+          </span>
+        </div>
+      )}
+      <div {...stylex.props(styles.content)}>
+        <Heading slot="title" {...stylex.props(styles.title)}>
+          {episode.Name}
+        </Heading>
+        <Facts
+          items={[
+            episodeCode(episode),
+            formatDate(episode.PremiereDate),
+            formatRuntime(episode.RunTimeTicks),
+            episode.LocationType === 'Virtual'
+              ? 'Not in library'
+              : episode.UserData?.Played && 'Watched',
+          ]}
+          style={styles.meta}
+        />
+        {overview && <p {...stylex.props(styles.overview)}>{overview}</p>}
+        <EpisodeDetails
+          episode={episode}
+          userId={userId}
+          showActions={interactive && episode.LocationType !== 'Virtual'}
+        />
+        {details.isError && (
+          <p role="status" {...stylex.props(styles.meta)}>
+            Couldn’t load full details.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const styles = stylex.create({
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
+    gap: space.xs,
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+  },
+  tile: {
+    position: 'relative',
+    display: 'grid',
+    placeItems: 'center',
+    width: '100%',
+    minHeight: 44,
+    padding: 0,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: { default: colors.border, ':hover': colors.borderStrong },
+    borderRadius: radii.sm,
+    backgroundColor: { default: colors.bgElevated, ':hover': colors.bgHover },
+    color: colors.text,
+    fontSize: 13,
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+    cursor: 'pointer',
+  },
+  watched: {
+    opacity: 0.75,
+    color: colors.textMuted,
+    fontWeight: 500,
+    backgroundColor: { default: colors.bg, ':hover': colors.bg },
+    borderColor: { default: colors.surface, ':hover': colors.borderStrong },
+  },
+  missing: { borderStyle: 'dashed', color: colors.textMuted },
+  selected: { borderColor: colors.focusRing },
+  check: { position: 'absolute', top: 3, right: 3, color: colors.text, opacity: 0.8 },
+  progress: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    height: 3,
+    backgroundColor: colors.progress,
+  },
+  preview: {
+    width: 330,
+    maxWidth: 'calc(100vw - 24px)',
+    overflowY: 'auto',
+    borderWidth: 1,
+    borderStyle: 'solid',
+    borderColor: colors.borderStrong,
+    borderRadius: radii.lg,
+    backgroundColor: colors.bgElevated,
+    boxShadow: shadows.popover,
+    outline: 'none',
+  },
+  backdrop: {
+    alignItems: { default: 'center', '@media (max-width: 720px)': 'flex-end' },
+    paddingTop: 0,
+    paddingInline: { default: space.md, '@media (max-width: 720px)': 0 },
+  },
+  modal: {
+    maxWidth: 440,
+    maxHeight: '82dvh',
+    overflowY: 'auto',
+    backgroundColor: colors.bgElevated,
+    borderRadius: { default: radii.lg, '@media (max-width: 720px)': `${radii.xl} ${radii.xl} 0 0` },
+  },
+  dialog: { position: 'relative', outline: 'none' },
+  close: {
+    position: 'absolute',
+    top: space.sm,
+    right: space.sm,
+    zIndex: 1,
+    width: 32,
+    height: 32,
+    padding: 0,
+    borderRadius: radii.full,
+    backgroundColor: colors.scrim,
+    color: colors.text,
+  },
+  picture: { position: 'relative', aspectRatio: '16 / 9', overflow: 'hidden' },
+  badge: {
+    position: 'absolute',
+    top: space.sm,
+    left: space.sm,
+    padding: `${space.xs} ${space.sm}`,
+    borderRadius: radii.xs,
+    fontSize: 12,
+    backgroundColor: colors.scrim,
+    color: colors.text,
+  },
+  content: { padding: space.lg },
+  title: { fontSize: 17, lineHeight: 1.4, fontWeight: 600, marginBottom: space.xs },
+  meta: { fontSize: 12, lineHeight: 1.5, color: colors.textMuted },
+  overview: { fontSize: 13, lineHeight: 1.5, color: colors.textMuted, marginTop: space.md },
+})
