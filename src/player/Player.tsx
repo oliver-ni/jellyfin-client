@@ -24,11 +24,14 @@ import type {
   PlayerSource,
   ProgressReason,
   Segment,
+  SegmentedControl,
   Thumbnail,
 } from './types'
 
 export interface PlayerProps {
   source: PlayerSource
+  /** The host app's segmented switch, used in the player's menus. */
+  Segmented: SegmentedControl
   title?: ReactNode
   subtitle?: ReactNode
   segments?: Segment[]
@@ -52,6 +55,7 @@ export interface PlayerProps {
 
 export function Player({
   source,
+  Segmented,
   title,
   subtitle,
   segments,
@@ -123,8 +127,8 @@ export function Player({
   })
 
   const ctx = useMemo<PlayerContextValue>(
-    () => ({ store, engine, time, source, container }),
-    [store, engine, time, source],
+    () => ({ store, engine, time, source, Segmented, container }),
+    [store, engine, time, source, Segmented],
   )
 
   return (

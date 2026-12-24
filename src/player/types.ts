@@ -1,3 +1,6 @@
+import type * as stylex from '@stylexjs/stylex'
+import type { ReactNode } from 'react'
+
 export interface AudioTrack {
   id: string
   label: string
@@ -87,3 +90,13 @@ export interface PlaybackSnapshot {
 }
 
 export type ProgressReason = 'start' | 'tick' | 'play' | 'pause' | 'seek' | 'unload'
+
+/** A single-choice switch supplied by the host app. */
+export type SegmentedControl = <K extends string>(props: {
+  label: string
+  options: readonly { key: K; label: string; swatch?: string }[]
+  selected: K
+  onChange: (key: K) => void
+  size?: 'sm'
+  style?: stylex.StyleXStyles
+}) => ReactNode

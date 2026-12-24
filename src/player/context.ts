@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 import { useStore } from 'zustand'
 import type { PlayerEngine } from './engine'
 import type { PlayerState, PlayerStore } from './store'
-import type { PlayerSource } from './types'
+import type { PlayerSource, SegmentedControl } from './types'
 
 export interface PlayerContextValue {
   store: PlayerStore
@@ -11,6 +11,7 @@ export interface PlayerContextValue {
   /** Smooth playhead in seconds, updated every frame while playing. */
   time: MotionValue<number>
   source: PlayerSource
+  Segmented: SegmentedControl
   container: React.RefObject<HTMLDivElement | null>
 }
 
