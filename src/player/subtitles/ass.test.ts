@@ -71,6 +71,54 @@ describe('adjustAss', () => {
     expect(out.at(-1)).toBe(line('Psst', 'Whisper (adjusted)'))
   })
 
+  const withStyles = (styles: string[], ...events: string[]) =>
+    adjustAss(script(...events).replace('\n\n[Events]', `\n${styles.join('\n')}\n\n[Events]`), {
+      ...AUTHORED,
+      scale: 1.5,
+    })
+  const repeat = (count: number, event: string) => Array.from({ length: count }, () => event)
+
+  it.each(['OP', 'ED2_English', 'railgun_op1 bg', 'OP-ROM', 'Ending-Magia-English', 'SS_Insert'])(
+    'leaves lyrics in a style named %s as authored',
+    (name) => {
+      const lyric = line('And make the sky ring', name)
+      const out = withStyles(
+        [`Style: ${name},Arial,50,2,0,8,10,10,40`],
+        ...repeat(10, line('Hello')),
+        ...repeat(20, lyric),
+      )
+      expect(out.split('\n').slice(-20)).toEqual(repeat(20, lyric))
+      expect(out).toContain(line('Hello', 'Default (adjusted)'))
+    },
+  )
+
+  it.each(['Ed', 'Edward', 'Shopkeeper', 'Stop'])('adjusts speech in a style named %s', (name) => {
+    const out = withStyles(
+      [`Style: ${name},Arial,50,2,1,2,10,10,40`],
+      ...repeat(10, line('Hello')),
+      line('Hi', name),
+    )
+    expect(out).toContain(line('Hi', `${name} (adjusted)`))
+  })
+
+  it('leaves a style in a font of its own alone unless it has a large share of the lines', () => {
+    const styles = ['Style: Rosen,Black Rose,50,2,0,8,10,10,40']
+    const lyric = line('Dreams and light and song', 'Rosen')
+    const few = withStyles(styles, ...repeat(80, line('Hello')), ...repeat(20, lyric))
+    expect(few).toContain(lyric)
+    const many = withStyles(styles, ...repeat(50, line('Hello')), ...repeat(50, lyric))
+    expect(many).not.toContain(lyric)
+  })
+
+  it('adjusts a rarely used style named for dialogue', () => {
+    const out = withStyles(
+      ['Style: Default-Alt,Arial,46,2,0,8,10,10,40'],
+      ...repeat(98, line('Hello')),
+      line('Screw you!', 'Default-Alt'),
+    )
+    expect(out).toContain(line('Screw you!', 'Default-Alt (adjusted)'))
+  })
+
   it('scales inline sizes and not percentages', () => {
     expect(adjusted(line('{\\fs40\\fscx90\\bord2}Hi \\fs40'), 1.5, 0)).toBe(
       line('{\\fs60\\fscx90\\bord3}Hi \\fs40', 'Default (adjusted)'),
@@ -124,7 +172,11 @@ describe('adjustAss', () => {
   })
 
   it('replaces the font, color and edge', () => {
-    const look = { font: 'Noto Serif', color: '#ffe14d', edge: 'outline' as const }
+    const look = {
+      font: 'Noto Serif',
+      color: '#ffe14d',
+      edge: 'outline' as const,
+    }
     const styled = adjustAss(
       '[V4+ Styles]\nFormat: Name, Fontname, PrimaryColour, BorderStyle, Outline, Shadow\nStyle: Default,Arial,&H0,3,9,9',
       { ...AUTHORED, ...look },
