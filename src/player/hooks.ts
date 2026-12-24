@@ -121,7 +121,8 @@ export function useSegments(
     }
     const update = (t: number) => {
       const hit = segments.find((seg) => t >= seg.start && t < seg.end)
-      if (hit?.intro && skipIntro && !skipped.current.has(hit.id)) {
+      const { scrubbing } = store.getState()
+      if (hit?.intro && skipIntro && !scrubbing && !skipped.current.has(hit.id)) {
         skipped.current.add(hit.id)
         skipSegment(engine, store, hit)
         return
@@ -131,7 +132,8 @@ export function useSegments(
     }
     update(store.getState().currentTime)
     return store.subscribe((s, prev) => {
-      if (s.currentTime !== prev.currentTime) update(s.currentTime)
+      if (s.currentTime !== prev.currentTime || s.scrubbing !== prev.scrubbing)
+        update(s.currentTime)
     })
   }, [engine, store, segments, skipIntro])
 }
