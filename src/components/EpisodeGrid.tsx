@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { Check, X } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Button as AriaButton,
   Dialog,
@@ -37,6 +37,13 @@ export function EpisodeGrid({
   onSelect: (episode: NumberedEpisode) => void
   onClose: () => void
 }) {
+  const [previewId, setPreviewId] = useState<string | null>(null)
+  const [selection, setSelection] = useState(target?.item.Id)
+  // URL/history changes must also discard the old preview before anything is rendered.
+  if (selection !== target?.item.Id) {
+    setSelection(target?.item.Id)
+    setPreviewId(null)
+  }
   const selectedRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     selectedRef.current?.scrollIntoView({ block: 'nearest' })
@@ -48,6 +55,7 @@ export function EpisodeGrid({
         {episodes.map((episode) => {
           const { item, number } = episode
           const selected = item.Id === target?.item.Id
+          const previewing = !target && previewId !== null && previewId === item.Id
           const played = item.UserData?.Played
           const progress = item.UserData?.PlayedPercentage ?? 0
           const special = item.ParentIndexNumber === 0
@@ -55,10 +63,21 @@ export function EpisodeGrid({
           const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
           return (
             <li key={item.Id}>
-              <PreviewTrigger delay={300}>
+              <PreviewTrigger
+                delay={300}
+                isDisabled={!!target}
+                isOpen={previewing}
+                onOpenChange={(open) => {
+                  if (open && !target) setPreviewId(item.Id ?? null)
+                  else setPreviewId((current) => (current === item.Id ? null : current))
+                }}
+              >
                 <AriaButton
                   ref={selected ? selectedRef : undefined}
-                  onPress={() => onSelect(episode)}
+                  onPress={() => {
+                    setPreviewId(null)
+                    onSelect(episode)
+                  }}
                   aria-label={label}
                   {...stylex.props(
                     focus.ring,
@@ -78,14 +97,17 @@ export function EpisodeGrid({
                     />
                   )}
                 </AriaButton>
-                <Popover
-                  aria-label={label}
-                  placement="bottom start"
-                  maxHeight={560}
-                  {...stylex.props(styles.preview)}
-                >
-                  <EpisodePreview episode={episode} userId={userId} />
-                </Popover>
+                {/* Unmount immediately: a delayed/animated close must not overlap the next card. */}
+                {previewing && (
+                  <Popover
+                    aria-label={label}
+                    placement="bottom start"
+                    maxHeight={560}
+                    {...stylex.props(styles.preview)}
+                  >
+                    <EpisodePreview episode={episode} userId={userId} />
+                  </Popover>
+                )}
               </PreviewTrigger>
             </li>
           )
