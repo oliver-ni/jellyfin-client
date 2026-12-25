@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
-import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, Outlet, createFileRoute, useLocation, useNavigate } from '@tanstack/react-router'
 import { Devices, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -52,6 +52,7 @@ function isTypingTarget(target: EventTarget | null): boolean {
 
 function TopNav({ session }: { session: Session }) {
   const navigate = useNavigate()
+  const reading = useLocation({ select: (l) => l.pathname.startsWith('/read') })
   const views = useQuery(queries.views(session.userId))
   const libraries = views.data?.Items?.filter((v) => v.CollectionType !== 'playlists') ?? []
   const [searchOpen, setSearchOpen] = useState(false)
@@ -59,7 +60,7 @@ function TopNav({ session }: { session: Session }) {
   const seerr = useSeerr()
 
   useEffect(() => {
-    if (searchOpen) return
+    if (searchOpen || reading) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return
       if (isTypingTarget(e.target)) return
@@ -68,7 +69,7 @@ function TopNav({ session }: { session: Session }) {
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [searchOpen])
+  }, [searchOpen, reading])
 
   return (
     <header {...stylex.props(styles.nav)}>
@@ -86,23 +87,34 @@ function TopNav({ session }: { session: Session }) {
         <BrandMark />
       </Link>
       <nav aria-label="Libraries" {...stylex.props(glass.surface, styles.links)}>
-        <NavLink to="/watch">Home</NavLink>
-        {libraries.map((lib) => (
-          <NavLink key={lib.Id} {...libraryLink(lib)}>
-            {lib.Name}
-          </NavLink>
-        ))}
-        {seerr?.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
+        {reading ? (
+          <>
+            <NavLink to="/read">Read</NavLink>
+            <NavLink to="/read/manga">Library</NavLink>
+            <NavLink to="/read/requests">Requests</NavLink>
+            <NavLink to="/watch">Watch</NavLink>
+          </>
+        ) : (
+          <>
+            <NavLink to="/watch">Home</NavLink>
+            {libraries.map((lib) => (
+              <NavLink key={lib.Id} {...libraryLink(lib)}>
+                {lib.Name}
+              </NavLink>
+            ))}
+            {seerr?.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
+          </>
+        )}
       </nav>
       <div {...stylex.props(styles.right)}>
         <AriaButton
           aria-label="Search"
-          onPress={() => setSearchOpen(true)}
+          onPress={() => (reading ? void navigate({ to: '/read/manga' }) : setSearchOpen(true))}
           {...stylex.props(focus.ring, glass.surface, styles.search)}
         >
           <MagnifyingGlass size={16} />
           <span {...stylex.props(styles.searchLabel)}>Search</span>
-          <kbd {...stylex.props(styles.kbd)}>/</kbd>
+          {!reading && <kbd {...stylex.props(styles.kbd)}>/</kbd>}
         </AriaButton>
         <MenuTrigger>
           <AriaButton
@@ -156,7 +168,10 @@ function TopNav({ session }: { session: Session }) {
 }
 
 type NavLinkProps = { children: ReactNode } & (
-  | { to: '/watch' | '/watch/requests'; params?: undefined }
+  | {
+      to: '/watch' | '/watch/requests' | '/read' | '/read/manga' | '/read/requests'
+      params?: undefined
+    }
   | ReturnType<typeof libraryLink>
 )
 

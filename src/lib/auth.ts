@@ -56,9 +56,17 @@ export async function probeServer(input: string): Promise<Server> {
   }
 }
 
-async function startSession(server: Server, user: Omit<Session, 'serverUrl' | 'serverName'>) {
+async function startSession(
+  server: Server,
+  user: Omit<Session, 'serverUrl' | 'serverName' | 'serverId'>,
+) {
   await clearPersistedQueries()
-  applySession({ serverUrl: server.serverUrl, serverName: server.serverName, ...user })
+  applySession({
+    serverId: server.serverId,
+    serverUrl: server.serverUrl,
+    serverName: server.serverName,
+    ...user,
+  })
 }
 
 export async function login(server: Server, username: string, password: string) {

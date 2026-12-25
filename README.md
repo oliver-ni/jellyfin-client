@@ -149,3 +149,41 @@ prefetch-npm-deps package-lock.json > package-lock.hash
 ```
 
 `nix develop` gives a shell with Node and `prefetch-npm-deps`.
+
+## Manga preview
+
+`/read` has a Komga library, chapter reader and manga requests. It shares the UI components,
+but keeps the Komga and Suwayomi integration in their own modules; the Watch navigation is
+unchanged while the final home for manga is being decided.
+
+Set `VITE_KOMGA_URL=https://komga.example.com` (Nix: `komgaUrl`) and allow the client's origin in
+Komga's `komga.cors.allowed-origins`. Also set `VITE_KOMGA_LOGIN_URL=https://komga.example.com/client-login`
+(Nix: `komgaLoginUrl`) to a proxy route that starts Komga's OIDC sign-in and returns to
+`https://<client origin>/read/auth` on success or failure. Read starts this automatically in the
+same tab and resumes the original manga page. Failed sign-in offers Retry/Back to Watch, never
+a redirect loop. There are no popups or polling.
+
+With Jellyfin and Komga using the same identity provider, its existing login is normally reused;
+Komga still has its own per-user session and permissions. Expired identity sessions and first-time
+consent may need interaction. A Jellyfin username/password login cannot authorize Komga.
+Komga's default OIDC success redirect is its own root, not a configurable client return URL:
+the proxy must remember **only** client-initiated flows with a short-lived secure HTTP-only cookie,
+redirect those returns to the fixed client callback, and leave native Komga sign-in alone. Do not
+accept an arbitrary external return URL. No Komga password or service-account key enters the client.
+
+Watch sign-in/out never waits for Komga. On entering Read (including a direct chapter link),
+Read clears any manga session left by another app account before starting its own sign-in.
+Failed cleanup stays blocked and can be retried; neither cached manga nor a callback for the
+previous account is accepted. If the identity provider still returns the previous manga user
+after an app-account switch, Read asks you to switch accounts instead of opening that library.
+
+Requests use the existing Seerr-authenticated `/suwayomi` proxy. For development,
+`SUWAYOMI_REQUESTS_URL` can point to the narrow manga-requests service; do not point it at the
+unrestricted Suwayomi server.
+
+In the reader, tap the centre or press H to toggle controls. Choose right-to-left, left-to-right,
+scroll, or the series default; fit to the page or width, and jump with the page slider. Arrow
+keys, Space and Page Up/Down turn pages. Swipe horizontally on touch screens. Settings stay on
+this device; bookmarks are saved to Komga, including when leaving a chapter. Failed images and
+bookmark saves have explicit retries. The request screen searches supported sources, lets you
+choose a translation group, and shows download progress after a request.
