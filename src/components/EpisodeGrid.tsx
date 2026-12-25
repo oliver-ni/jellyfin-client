@@ -37,12 +37,12 @@ export function EpisodeGrid({
   onSelect: (episode: NumberedEpisode) => void
   onClose: () => void
 }) {
-  const [preview, setPreview] = useState<NumberedEpisode | null>(null)
+  const [previewId, setPreviewId] = useState<string | null>(null)
   const [selection, setSelection] = useState(target?.item.Id)
   // URL/history changes must also discard the old preview before anything is rendered.
   if (selection !== target?.item.Id) {
     setSelection(target?.item.Id)
-    setPreview(null)
+    setPreviewId(null)
   }
   const selectedRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -55,7 +55,7 @@ export function EpisodeGrid({
         {episodes.map((episode) => {
           const { item, number } = episode
           const selected = item.Id === target?.item.Id
-          const previewing = !target && preview === episode
+          const previewing = !target && previewId !== null && previewId === item.Id
           const played = item.UserData?.Played
           const progress = item.UserData?.PlayedPercentage ?? 0
           const special = item.ParentIndexNumber === 0
@@ -68,14 +68,14 @@ export function EpisodeGrid({
                 isDisabled={!!target}
                 isOpen={previewing}
                 onOpenChange={(open) => {
-                  if (open && !target) setPreview(episode)
-                  else setPreview((current) => (current === episode ? null : current))
+                  if (open && !target) setPreviewId(item.Id ?? null)
+                  else setPreviewId((current) => (current === item.Id ? null : current))
                 }}
               >
                 <AriaButton
                   ref={selected ? selectedRef : undefined}
                   onPress={() => {
-                    setPreview(null)
+                    setPreviewId(null)
                     onSelect(episode)
                   }}
                   aria-label={label}
