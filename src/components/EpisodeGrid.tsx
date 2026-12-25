@@ -38,9 +38,14 @@ export function EpisodeGrid({
   onClose: () => void
 }) {
   const [preview, setPreview] = useState<NumberedEpisode | null>(null)
+  const [selection, setSelection] = useState(target?.item.Id)
+  // URL/history changes must also discard the old preview before anything is rendered.
+  if (selection !== target?.item.Id) {
+    setSelection(target?.item.Id)
+    setPreview(null)
+  }
   const selectedRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
-    setPreview(null)
     selectedRef.current?.scrollIntoView({ block: 'nearest' })
   }, [target?.item.Id])
 
