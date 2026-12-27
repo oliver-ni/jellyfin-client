@@ -87,7 +87,7 @@ export function EpisodeGrid({
                 return (
                   <li key={item.Id} ref={item === current ? currentRef : undefined}>
                     <PreviewTrigger
-                      delay={500}
+                      delay={50}
                       isDisabled={!!target}
                       isOpen={previewing}
                       onOpenChange={(open) => {
@@ -146,15 +146,17 @@ export function EpisodeGrid({
                         <Popover
                           aria-label={label}
                           placement="bottom start"
-                          maxHeight={560}
-                          {...stylex.props(styles.preview)}
+                          {...stylex.props(styles.popover)}
                         >
-                          <EpisodePreview
-                            episode={item}
-                            userId={userId}
-                            people={people}
-                            absoluteNumbers={absoluteNumbers}
-                          />
+                          {/* Popover caps its own height, so the card inside may outgrow it instead of scrolling. */}
+                          <div {...stylex.props(styles.preview)}>
+                            <EpisodePreview
+                              episode={item}
+                              userId={userId}
+                              people={people}
+                              absoluteNumbers={absoluteNumbers}
+                            />
+                          </div>
                         </Popover>
                       )}
                     </PreviewTrigger>
@@ -192,7 +194,7 @@ export function EpisodeGrid({
   )
 }
 
-/** Fetch full metadata only for an open preview; never 1,224 individual item requests. */
+/** The hover card shows what the grid already has; only the dialog fetches full metadata. */
 function EpisodePreview({
   episode: item,
   userId,
@@ -206,7 +208,11 @@ function EpisodePreview({
   absoluteNumbers: Map<string, number> | null
   interactive?: boolean
 }) {
-  const details = useQuery({ ...queries.item(userId, item.Id ?? ''), staleTime: 60_000 })
+  const details = useQuery({
+    ...queries.item(userId, item.Id ?? ''),
+    staleTime: 60_000,
+    enabled: interactive,
+  })
   const episode = details.data ?? item
   const still = landscapeImage(episode, 800)
   const overview = plainText(episode.Overview)
@@ -248,7 +254,7 @@ function EpisodePreview({
             showActions={episode.LocationType !== 'Virtual'}
           />
         )}
-        {interactive && details.isError && (
+        {details.isError && (
           <p role="status" {...stylex.props(styles.meta)}>
             Couldn’t load full details.
           </p>
@@ -321,17 +327,16 @@ const styles = stylex.create({
     height: 3,
     backgroundColor: colors.progress,
   },
+  popover: { outline: 'none' },
   preview: {
     width: 260,
     maxWidth: 'calc(100vw - 24px)',
-    overflowY: 'auto',
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.borderStrong,
     borderRadius: radii.lg,
     backgroundColor: colors.bgElevated,
     boxShadow: shadows.popover,
-    outline: 'none',
   },
   backdrop: {
     alignItems: { default: 'center', '@media (max-width: 720px)': 'flex-end' },
