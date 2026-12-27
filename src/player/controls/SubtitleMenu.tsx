@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { CaretLeft, CaretRight, Check, Minus, Plus, Subtitles } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, Minus, Plus, Subtitles } from '@phosphor-icons/react'
 import { useState } from 'react'
 import {
   Button,
@@ -20,6 +20,7 @@ import { SUBTITLE_DEFAULTS, type SubtitleEdge, type SubtitleFont, usePlayerPrefs
 import { player } from '../tokens.stylex'
 import { ControlButton } from './ControlButton'
 import { menuStyles, optionStyles } from './menu-styles'
+import { OptionRow } from './Menus'
 import { PlayerSliderTrack } from './PlayerSliderTrack'
 
 const OFF = 'off'
@@ -133,13 +134,9 @@ function OptionList({ label, options, selected, onSelect }: OptionListProps) {
       {options.map((o) => (
         <ListBoxItem key={o.id} id={o.id} textValue={o.label} {...stylex.props(optionStyles.item)}>
           {({ isSelected }) => (
-            <>
-              <span {...stylex.props(optionStyles.check, isSelected && optionStyles.checkOn)}>
-                <Check size={14} weight="bold" />
-              </span>
-              <span {...stylex.props(optionStyles.itemLabel)}>{o.label}</span>
+            <OptionRow label={o.label} selected={isSelected}>
               {o.swatch && <Swatch color={o.swatch} />}
-            </>
+            </OptionRow>
           )}
         </ListBoxItem>
       ))}

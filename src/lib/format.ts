@@ -201,3 +201,13 @@ export function trackLabel(s: MediaStream): string {
     .some((w) => w && !known.includes(w))
   return novel && tech ? `${title} · ${tech}` : novel ? title : tech
 }
+
+/** An item's video, audio and subtitle streams as shown in its facts. */
+export function streamLabels(item: BaseItemDto) {
+  const of = (type: string) => (item.MediaStreams ?? []).filter((s) => s.Type === type)
+  return {
+    video: of('Video').map(videoStreamLabel)[0],
+    audio: unique(of('Audio').map(audioStreamLabel)),
+    subtitles: unique(of('Subtitle').map((s) => languageName(s.Language) ?? s.Title)),
+  }
+}

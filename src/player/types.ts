@@ -1,7 +1,6 @@
 export interface AudioTrack {
   id: string
   label: string
-  language?: string
 }
 
 export type SubtitleKind =
@@ -15,12 +14,10 @@ export type SubtitleKind =
 export interface SubtitleTrack {
   id: string
   label: string
-  language?: string
   kind: SubtitleKind
   url?: string
   /** Extra font files to load for ASS rendering (embedded MKV attachments, etc). */
   fonts?: string[]
-  forced?: boolean
 }
 
 export interface QualityOption {
@@ -46,7 +43,6 @@ export interface Segment {
 export interface NextItem {
   title: string
   subtitle?: string
-  image?: string
 }
 
 export interface Thumbnail {
@@ -68,8 +64,6 @@ export interface PlayerSource {
   duration?: number
   /** Short description of how the media is being delivered, shown in the settings menu. */
   deliveryLabel?: string
-  /** CORS mode for the media element; required for canvas/VideoFrame access to cross-origin media. */
-  crossOrigin?: 'anonymous' | 'use-credentials'
 }
 
 /** The tracks and qualities on offer and the selected one of each, which the host owns. */
@@ -90,4 +84,4 @@ export interface PlaybackSnapshot {
   volume: number
 }
 
-export type ProgressReason = 'start' | 'tick' | 'play' | 'pause' | 'seek' | 'unload'
+export type ProgressReason = 'tick' | 'play' | 'pause' | 'seek' | 'unload'
