@@ -22,6 +22,7 @@ import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 import { Button } from './Button'
 import { EpisodeDetails } from './EpisodeList'
+import { EpisodeWatcherRings, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 
 export function EpisodeGrid({
@@ -89,6 +90,11 @@ export function EpisodeGrid({
                 >
                   {special ? `SP${item.IndexNumber}` : number}
                   {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
+                  <EpisodeWatcherRings
+                    episode={item.IndexNumber}
+                    size={16}
+                    style={styles.watcherRings}
+                  />
                   {!played && progress > 0 && (
                     <span
                       aria-hidden
@@ -171,6 +177,7 @@ function EpisodePreview({
           ]}
           style={styles.meta}
         />
+        <EpisodeWatchers episode={episode.IndexNumber} style={styles.watchers} />
         {overview && <p {...stylex.props(styles.overview)}>{overview}</p>}
         <EpisodeDetails
           episode={episode}
@@ -200,6 +207,9 @@ const styles = stylex.create({
     position: 'relative',
     display: 'grid',
     placeItems: 'center',
+    alignContent: 'center',
+    rowGap: 2,
+    lineHeight: 1.2,
     width: '100%',
     minHeight: 44,
     padding: 0,
@@ -225,6 +235,8 @@ const styles = stylex.create({
   missing: { borderStyle: 'dashed', color: colors.textMuted },
   selected: { borderColor: colors.focusRing },
   check: { position: 'absolute', top: 3, right: 3, color: colors.text, opacity: 0.8 },
+  watcherRings: { gap: 2 },
+  watchers: { marginTop: space.sm },
   progress: {
     position: 'absolute',
     bottom: 0,
