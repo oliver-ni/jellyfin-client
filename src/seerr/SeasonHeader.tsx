@@ -7,8 +7,9 @@ import type { SeasonEntry } from '@/lib/seasons'
 import { colors, space } from '@/theme/tokens.stylex'
 
 /**
- * The line over a season's episodes while some of it isn't here: how long it is, and to the
- * right where the rest stands, or the caller's `request` when asking is what's left to do.
+ * The line over a season's episodes while some of it isn't here: how long it is, unless the
+ * standing counts what's here out of that, and to the right where the rest stands, or the
+ * caller's `request` when asking is what's left to do.
  */
 export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?: ReactNode }) {
   const { standing, episodeCount, item } = entry
@@ -16,7 +17,10 @@ export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?:
   return (
     <div {...stylex.props(styles.root)}>
       <p {...stylex.props(styles.meta)}>
-        {[episodeCount && episodes(episodeCount), !item && 'Not in your library']
+        {[
+          !standing.counts.here && episodeCount && episodes(episodeCount),
+          !item && 'Not in your library',
+        ]
           .filter(Boolean)
           .join(' · ')}
       </p>
