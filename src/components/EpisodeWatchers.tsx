@@ -56,7 +56,7 @@ export function EpisodeWatcherAvatars({
   )
 }
 
-/** A person's first letter, ringed by how far into the episode they are. */
+/** A person's first letter, ringed by how far into the episode they are, grayed out once they finish. */
 function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
   const center = size / 2
   const circle = { cx: center, cy: center, r: center - 1 }
@@ -66,7 +66,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       height={size}
       role="img"
       aria-label={`${name}, ${percent}% watched`}
-      {...stylex.props(styles.avatar)}
+      {...stylex.props(styles.avatar, percent === 100 && styles.finished)}
     >
       <circle cx={center} cy={center} r={center - 3} fill={color} />
       <circle {...circle} {...stylex.props(styles.ring, styles.track)} />
@@ -111,6 +111,7 @@ const styles = stylex.create({
   },
   avatars: { display: 'flex', alignItems: 'center', gap: space.xs },
   avatar: { flexShrink: 0 },
+  finished: { filter: 'grayscale(1)', opacity: 0.5 },
   ring: { fill: 'none', strokeWidth: 2 },
   track: { stroke: colors.borderStrong },
   arc: { stroke: colors.progress },
