@@ -25,6 +25,8 @@ import { EpisodeDetails } from './EpisodeList'
 import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 
+const FILL = localStorage.getItem('mock.fill') === 'title' ? 'title' : 'art'
+
 export function EpisodeGrid({
   episodes,
   userId,
@@ -108,14 +110,32 @@ export function EpisodeGrid({
                       {...stylex.props(
                         focus.ring,
                         styles.tile,
+                        FILL === 'title' && styles.tall,
                         played && styles.watched,
                         missing && styles.missing,
                         selected && styles.selected,
                       )}
                     >
-                      {special ? `SP${item.IndexNumber}` : number}
+                      {FILL === 'art' && (
+                        <>
+                          <BlurImage
+                            src={landscapeImage(item, 300)?.url}
+                            blurhash={landscapeImage(item, 300)?.blurhash}
+                            alt=""
+                            loading="lazy"
+                            style={[media.fill, played && styles.artWatched]}
+                          />
+                          <span {...stylex.props(media.fill, styles.shade)} />
+                        </>
+                      )}
+                      <span {...stylex.props(styles.front)}>
+                        {special ? `SP${item.IndexNumber}` : number}
+                        {FILL === 'title' && (
+                          <span {...stylex.props(styles.name)}>{item.Name}</span>
+                        )}
+                      </span>
                       {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
-                      <EpisodeWatcherAvatars episode={item} size={22} max={2} />
+                      <EpisodeWatcherAvatars episode={item} size={22} max={3} style={styles.front} />
                       {!played && progress > 0 && (
                         <span
                           aria-hidden
@@ -236,7 +256,7 @@ const styles = stylex.create({
   },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
     gap: space.sm,
     listStyle: 'none',
     margin: 0,
@@ -263,6 +283,25 @@ const styles = stylex.create({
     fontWeight: 600,
     fontVariantNumeric: 'tabular-nums',
     cursor: 'pointer',
+  },
+  tall: { height: 92 },
+  front: { position: 'relative', textAlign: 'start' },
+  artWatched: { filter: 'grayscale(0.6) brightness(0.5)' },
+  shade: {
+    backgroundImage:
+      'linear-gradient(to bottom, rgb(0 0 0 / 0.7), rgb(0 0 0 / 0.25) 50%, rgb(0 0 0 / 0.6))',
+  },
+  name: {
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: 2,
+    overflow: 'hidden',
+    marginTop: 2,
+    fontSize: 11,
+    fontWeight: 400,
+    lineHeight: 1.3,
+    textAlign: 'start',
+    color: colors.textMuted,
   },
   watched: {
     color: colors.textMuted,
