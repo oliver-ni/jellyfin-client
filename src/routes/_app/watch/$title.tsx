@@ -24,7 +24,7 @@ import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
 import { fadeUp, stagger } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { defaultSeason, seasonAnchor, seasonEntries } from '@/lib/seasons'
+import { defaultSeason, seasonEntries } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
@@ -198,29 +198,30 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   if (seasons.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (!active) return null
 
+  if (grid && allEpisodes.isPending) return <div {...stylex.props(ep.skeleton)} />
+  if (wholeShow?.length) {
+    return (
+      <EpisodeBrowser
+        episodes={wholeShow}
+        userId={userId}
+        absolute={continuous}
+        search={search}
+        revealOnMount={navigated}
+        onNavigate={go}
+      />
+    )
+  }
+
   const seasonal = (
     <SeasonTabs
       entries={entries}
       selected={active}
-      onSelect={(season) => {
-        go({ season, browse: continuous && !grid ? 'seasons' : search.browse, view: search.view })
-        if (wholeShow) document.getElementById(seasonAnchor(season))?.scrollIntoView()
-      }}
+      onSelect={(season) =>
+        go({ season, browse: continuous ? 'seasons' : search.browse, view: search.view })
+      }
     >
       {(entry) => {
         if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
-        if (wholeShow?.length) {
-          return (
-            <EpisodeBrowser
-              episodes={wholeShow}
-              userId={userId}
-              absolute={continuous}
-              search={search}
-              revealOnMount={navigated}
-              onNavigate={go}
-            />
-          )
-        }
         return (
           <div {...stylex.props(styles.season)}>
             <SeasonHeader entry={entry} />
@@ -240,7 +241,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
 
   return (
     <div {...stylex.props(styles.season)}>
-      {continuous && !grid && (
+      {continuous && (
         <Select
           aria-label="Browse episodes by"
           label="Browse"
@@ -258,7 +259,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
           }
         />
       )}
-      {byEpisode && numbered && !grid ? (
+      {byEpisode && numbered ? (
         <EpisodeBrowser
           episodes={numbered}
           userId={userId}

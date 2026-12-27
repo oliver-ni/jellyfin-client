@@ -15,7 +15,6 @@ import type { NumberedEpisode } from '@/lib/episode-numbering'
 import { episodeCode, formatDate, formatRuntime, plainText } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
 import { queries } from '@/lib/queries'
-import { seasonAnchor } from '@/lib/seasons'
 import { focus } from '@/theme/focus'
 import { overlay } from '@/theme/glass'
 import { media } from '@/theme/media'
@@ -30,12 +29,15 @@ export function EpisodeGrid({
   episodes,
   userId,
   target,
+  revealOnMount,
   onSelect,
   onClose,
 }: {
   episodes: NumberedEpisode[]
   userId: string
   target?: NumberedEpisode
+  /** Whether opening the grid should bring the episode you're on into view. */
+  revealOnMount: boolean
   onSelect: (episode: NumberedEpisode) => void
   onClose: () => void
 }) {
@@ -51,6 +53,15 @@ export function EpisodeGrid({
     selectedRef.current?.scrollIntoView({ block: 'nearest' })
   }, [target?.item.Id])
 
+  const current = episodes.find(
+    ({ item }) => item.LocationType !== 'Virtual' && !item.UserData?.Played,
+  )?.item.Id
+  const currentRef = useRef<HTMLLIElement>(null)
+  const [reveal] = useState(revealOnMount && !target)
+  useEffect(() => {
+    if (reveal) currentRef.current?.scrollIntoView({ block: 'center' })
+  }, [reveal])
+
   // Specials last, as on the season tabs.
   const numberOf = ({ item }: NumberedEpisode) => item.ParentIndexNumber ?? 0
   const seasons = [...new Set(episodes.map(numberOf))]
@@ -59,8 +70,8 @@ export function EpisodeGrid({
 
   return (
     <>
-      {seasons.map(({ season, episodes }) => (
-        <section key={season} id={seasonAnchor(season)} {...stylex.props(styles.season)}>
+      {seasons.map(({ season, episodes }, i) => (
+        <section key={season} {...stylex.props(styles.season, styles.layer(seasons.length - i))}>
           {seasons.length > 1 && (
             <h3 {...stylex.props(styles.seasonName)}>
               {episodes[0].item.SeasonName ?? `Season ${season}`}
@@ -77,7 +88,7 @@ export function EpisodeGrid({
               const missing = item.LocationType === 'Virtual'
               const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
               return (
-                <li key={item.Id}>
+                <li key={item.Id} ref={item.Id === current ? currentRef : undefined}>
                   <PreviewTrigger
                     delay={300}
                     isDisabled={!!target}
@@ -208,10 +219,21 @@ function EpisodePreview({
 
 const styles = stylex.create({
   season: {
-    scrollMarginTop: `calc(${sizes.navHeight} + ${space.lg})`,
     marginTop: { default: space.lg, ':first-of-type': 0 },
   },
-  seasonName: { marginBottom: space.sm, fontSize: 15, fontWeight: 600 },
+  // Earlier seasons sit above later ones, so a name never covers the season before it.
+  layer: (zIndex: number) => ({ position: 'relative', zIndex }),
+  seasonName: {
+    position: 'sticky',
+    top: sizes.navHeight,
+    zIndex: 1,
+    paddingBlock: space.sm,
+    fontSize: 15,
+    fontWeight: 600,
+    backgroundColor: colors.bg,
+    // Hides the tiles scrolling between the name and the top of the window.
+    boxShadow: `0 calc(-1 * ${sizes.navHeight}) 0 ${colors.bg}`,
+  },
   grid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
@@ -221,6 +243,7 @@ const styles = stylex.create({
     padding: 0,
   },
   tile: {
+    scrollMarginTop: `calc(${sizes.navHeight} + ${space.xxxl})`,
     position: 'relative',
     display: 'grid',
     placeItems: 'start',

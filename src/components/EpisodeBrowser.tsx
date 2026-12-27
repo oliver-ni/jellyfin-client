@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { CaretLeft, CaretRight } from '@phosphor-icons/react'
+import { CaretLeft, CaretRight, GridFour, ListBullets } from '@phosphor-icons/react'
 import { useState } from 'react'
 import { EPISODE_PAGE_SIZE, episodeRangeStart, type NumberedEpisode } from '@/lib/episode-numbering'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
@@ -91,7 +91,7 @@ export function EpisodeBrowser({
           </div>
         )}
         <div {...stylex.props(styles.actions)}>
-          {controls && (absolute || !grid) && (
+          {controls && !grid && (
             <form
               {...stylex.props(styles.group)}
               onSubmit={(event) => {
@@ -138,8 +138,8 @@ export function EpisodeBrowser({
           <Segmented
             label="Episode view"
             options={[
-              { key: 'list', label: 'List' },
-              { key: 'grid', label: 'Grid' },
+              { key: 'list', label: 'List', icon: <ListBullets size={18} /> },
+              { key: 'grid', label: 'Grid', icon: <GridFour size={18} /> },
             ]}
             selected={grid ? 'grid' : 'list'}
             onChange={(view) =>
@@ -159,6 +159,7 @@ export function EpisodeBrowser({
           episodes={episodes}
           userId={userId}
           target={target}
+          revealOnMount={revealOnMount}
           onSelect={({ item, number }) =>
             onNavigate({
               ...pageSearch,
@@ -190,8 +191,10 @@ export function EpisodeBrowser({
 }
 
 const styles = stylex.create({
-  root: { display: 'flex', flexDirection: 'column', gap: space.sm },
+  root: { isolation: 'isolate', display: 'flex', flexDirection: 'column', gap: space.sm },
   toolbar: {
+    position: 'relative',
+    zIndex: 100,
     display: 'flex',
     flexWrap: 'wrap',
     alignItems: 'center',

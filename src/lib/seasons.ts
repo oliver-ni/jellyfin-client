@@ -43,6 +43,3 @@ export const defaultSeason = (entries: SeasonEntry[], number: number | undefined
   entries.find((e) => e.number === number) ??
   entries.find((e) => e.item && unplayed(e.item) > 0) ??
   entries[0]
-
-/** Where the grid draws a season, for its tab to jump to. */
-export const seasonAnchor = (season: number) => `season-${season}`
