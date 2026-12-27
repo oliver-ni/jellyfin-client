@@ -16,7 +16,6 @@ export interface PlayerState {
   paused: boolean
   /** Stalled waiting for data while the user expects playback. */
   waiting: boolean
-  seeking: boolean
   duration: number
   /** Coarse playhead (whole seconds); the scrubber reads the MotionValue instead. */
   currentTime: number
@@ -51,7 +50,6 @@ export function createPlayerStore(initial: Partial<PlayerState> = {}): PlayerSto
     error: null,
     paused: true,
     waiting: false,
-    seeking: false,
     duration: 0,
     currentTime: 0,
     buffered: [],

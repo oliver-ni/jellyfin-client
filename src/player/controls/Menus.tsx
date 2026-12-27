@@ -46,6 +46,25 @@ export function PlayerMenuTrigger({ id, children, menu }: PlayerMenuTriggerProps
   )
 }
 
+interface OptionRowProps {
+  label: string
+  selected: boolean
+  children?: ReactNode
+}
+
+/** Check, label and trailing detail of one option in a player menu. */
+export function OptionRow({ label, selected, children }: OptionRowProps) {
+  return (
+    <>
+      <span {...stylex.props(optionStyles.check, selected && optionStyles.checkOn)}>
+        <Check size={14} weight="bold" />
+      </span>
+      <span {...stylex.props(optionStyles.itemLabel)}>{label}</span>
+      {children}
+    </>
+  )
+}
+
 interface Option {
   id: string
   label: string
@@ -82,13 +101,9 @@ export function OptionSection({ title, options, selected, onSelect }: OptionSect
           {...stylex.props(optionStyles.item)}
         >
           {({ isSelected }) => (
-            <>
-              <span {...stylex.props(optionStyles.check, isSelected && optionStyles.checkOn)}>
-                <Check size={14} weight="bold" />
-              </span>
-              <span {...stylex.props(optionStyles.itemLabel)}>{opt.label}</span>
+            <OptionRow label={opt.label} selected={isSelected}>
               {opt.detail && <span {...stylex.props(optionStyles.detail)}>{opt.detail}</span>}
-            </>
+            </OptionRow>
           )}
         </MenuItem>
       ))}
@@ -112,14 +127,7 @@ export function ToggleSection({ label, checked, onChange }: ToggleSectionProps) 
       {...stylex.props(optionStyles.section)}
     >
       <MenuItem id={label} textValue={label} {...stylex.props(optionStyles.item)}>
-        {({ isSelected }) => (
-          <>
-            <span {...stylex.props(optionStyles.check, isSelected && optionStyles.checkOn)}>
-              <Check size={14} weight="bold" />
-            </span>
-            <span {...stylex.props(optionStyles.itemLabel)}>{label}</span>
-          </>
-        )}
+        {({ isSelected }) => <OptionRow label={label} selected={isSelected} />}
       </MenuItem>
     </MenuSection>
   )

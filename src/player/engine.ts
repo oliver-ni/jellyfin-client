@@ -3,11 +3,8 @@ import type { MotionValue } from 'motion/react'
 import type { PlayerStore } from './store'
 import type { PlaybackSnapshot, PlayerSource, ProgressReason } from './types'
 
-export interface EngineCallbacks {
-  onProgress?: (snapshot: PlaybackSnapshot, reason: ProgressReason) => void
-  onEnded?: () => void
-  onError?: (message: string) => void
-}
+/** Seconds between progress reports while playing. */
+const PROGRESS_INTERVAL = 10
 
 const MEDIA_ERRORS: Record<number, string> = {
   1: 'Playback was aborted.',
@@ -23,10 +20,10 @@ const MEDIA_ERRORS: Record<number, string> = {
  */
 export class PlayerEngine {
   video: HTMLVideoElement | null = null
-  private callbacks: EngineCallbacks = {}
+  private onProgress?: (snapshot: PlaybackSnapshot, reason: ProgressReason) => void
 
-  setCallbacks(callbacks: EngineCallbacks) {
-    this.callbacks = callbacks
+  setOnProgress(onProgress: typeof this.onProgress) {
+    this.onProgress = onProgress
   }
 
   private hls: Hls | null = null
@@ -39,12 +36,10 @@ export class PlayerEngine {
 
   private store: PlayerStore
   private time: MotionValue<number>
-  private progressInterval: number
 
-  constructor(store: PlayerStore, time: MotionValue<number>, progressInterval: number) {
+  constructor(store: PlayerStore, time: MotionValue<number>) {
     this.store = store
     this.time = time
-    this.progressInterval = progressInterval
   }
 
   attach(video: HTMLVideoElement) {
@@ -95,16 +90,14 @@ export class PlayerEngine {
         if (this.stalledAtEnd()) this.end()
         else this.store.setState({ waiting: true })
       }),
-      on('seeking', () => this.store.setState({ seeking: true })),
       on('seeked', () => {
-        this.store.setState({ seeking: false })
         this.syncTime()
         this.report('seek')
       }),
       on('timeupdate', () => {
         if (video.paused) this.syncTime()
         const now = performance.now()
-        if (!video.paused && now - this.lastReport >= this.progressInterval * 1000) {
+        if (!video.paused && now - this.lastReport >= PROGRESS_INTERVAL * 1000) {
           this.report('tick')
         }
       }),
@@ -141,14 +134,13 @@ export class PlayerEngine {
       status: 'loading',
       error: null,
       waiting: true,
-      seeking: false,
       buffered: [],
       duration: source.duration ?? 0,
       currentTime: Math.floor(source.startTime ?? 0),
       activeSegmentId: null,
     })
     this.time.set(source.startTime ?? 0)
-    video.crossOrigin = source.crossOrigin ?? null
+    video.crossOrigin = 'anonymous'
 
     if (source.protocol === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
       const { default: Hls } = await import('hls.js')
@@ -258,10 +250,6 @@ export class PlayerEngine {
     this.store.setState({ volume: v, muted: this.video.muted })
   }
 
-  setMuted(muted: boolean) {
-    if (this.video) this.video.muted = muted
-  }
-
   toggleMuted() {
     if (this.video) this.video.muted = !this.video.muted
   }
@@ -289,7 +277,6 @@ export class PlayerEngine {
     this.syncTime()
     this.store.setState({ status: 'ended', paused: true, waiting: false, controlsVisible: true })
     this.video?.pause()
-    this.callbacks.onEnded?.()
   }
 
   /**
@@ -352,7 +339,7 @@ export class PlayerEngine {
   private report(reason: ProgressReason) {
     if (!this.source) return
     this.lastReport = performance.now()
-    this.callbacks.onProgress?.(this.snapshot(), reason)
+    this.onProgress?.(this.snapshot(), reason)
   }
 
   private fail(message: string) {
@@ -360,7 +347,6 @@ export class PlayerEngine {
     // Buffered video would play on behind the error.
     this.video?.pause()
     this.store.setState({ status: 'error', error: message, waiting: false, paused: true })
-    this.callbacks.onError?.(message)
   }
 
   private destroyHls() {

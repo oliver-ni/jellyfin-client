@@ -37,8 +37,6 @@ export interface PlayerProps {
   next?: NextItem | null
   /** Preview frame for a playhead position, used by the scrubber tooltip. */
   thumbnailAt?: (time: number) => Thumbnail | null
-  /** Seconds between `onProgress` ticks while playing. */
-  progressInterval?: number
   onBack?: () => void
   onNext?: () => void
   onAudioChange?: (id: string, snapshot: PlaybackSnapshot) => void
@@ -46,8 +44,6 @@ export interface PlayerProps {
   onSubtitleChange?: (id: string | null, snapshot: PlaybackSnapshot) => void
   onQualityChange?: (id: string, snapshot: PlaybackSnapshot) => void
   onProgress?: (snapshot: PlaybackSnapshot, reason: ProgressReason) => void
-  onEnded?: () => void
-  onError?: (message: string) => void
   /** Extra StyleX styles for the outer element (theme overrides, sizing). */
   style?: stylex.StyleXStyles
 }
@@ -60,15 +56,12 @@ export function Player({
   segments,
   next,
   thumbnailAt,
-  progressInterval = 10,
   onBack,
   onNext,
   onAudioChange,
   onSubtitleChange,
   onQualityChange,
   onProgress,
-  onEnded,
-  onError,
   style,
 }: PlayerProps) {
   const container = useRef<HTMLDivElement>(null)
@@ -78,11 +71,11 @@ export function Player({
     const prefs = usePlayerPrefs.getState()
     return createPlayerStore({ volume: prefs.volume, muted: prefs.muted, rate: prefs.rate })
   })
-  const [engine] = useState(() => new PlayerEngine(store, time, progressInterval))
+  const [engine] = useState(() => new PlayerEngine(store, time))
 
   useEffect(() => {
-    engine.setCallbacks({ onProgress, onEnded, onError })
-  }, [engine, onProgress, onEnded, onError])
+    engine.setOnProgress(onProgress)
+  }, [engine, onProgress])
 
   useEffect(() => {
     const video = videoRef.current

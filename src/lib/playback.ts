@@ -30,7 +30,6 @@ import type {
 import { buildDeviceProfile } from './device-profile'
 import { codecLabel, resolutionLabel, trackLabel } from './format'
 import { CARD_FIELDS } from './queries'
-import { landscapeImage } from './images'
 import { getDeviceId, getSession } from './session'
 
 const TICKS_PER_SECOND = 10_000_000
@@ -204,7 +203,6 @@ function toPlaybackSession(
       startTime,
       duration: ticksToSeconds(mediaSource.RunTimeTicks) || undefined,
       deliveryLabel: deliveryLabel(playMethod, mediaSource),
-      crossOrigin: 'anonymous',
     },
     audioTracks,
     subtitleTracks,
@@ -223,7 +221,7 @@ function deliveryLabel(method: PlayMethod, ms: MediaSourceInfo): string {
 }
 
 function toAudioTrack(s: MediaStream): AudioTrack {
-  return { id: String(s.Index ?? 0), label: trackLabel(s), language: s.Language ?? undefined }
+  return { id: String(s.Index ?? 0), label: trackLabel(s) }
 }
 
 const FONT_EXT = /\.(ttf|otf|ttc|woff2?)$/i
@@ -234,9 +232,7 @@ function toSubtitleTrack(s: MediaStream, itemId: string, ms: MediaSourceInfo): S
   const base: SubtitleTrack = {
     id: String(index),
     label: trackLabel(s),
-    language: s.Language ?? undefined,
     kind: 'source',
-    forced: s.IsForced ?? false,
   }
   if (!s.IsTextSubtitleStream) return base
 
@@ -394,7 +390,6 @@ export function toNextItem(
   return {
     title: item.Name ?? 'Next episode',
     subtitle: [item.SeriesName, code].filter(Boolean).join(' · ') || undefined,
-    image: landscapeImage(item, 480)?.url,
   }
 }
 

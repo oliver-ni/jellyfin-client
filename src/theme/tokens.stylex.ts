@@ -22,7 +22,6 @@ export const colors = stylex.defineVars({
   accentText: '#0a0a0c',
   progress: '#f5f5f7',
   focusRing: 'rgba(255, 255, 255, 0.55)',
-  selection: 'rgba(255, 255, 255, 0.2)',
 
   danger: '#f87171',
   success: '#4ade80',
@@ -33,7 +32,6 @@ export const colors = stylex.defineVars({
   glassRim: 'rgba(255, 255, 255, 0.1)',
   glassHighlight: 'rgba(255, 255, 255, 0.16)',
   glassShadow: 'rgba(0, 0, 0, 0.35)',
-  glow: 'rgba(255, 255, 255, 0.06)',
   skeleton: 'rgba(255, 255, 255, 0.06)',
   heroText: '#ffffff',
   heroTextMuted: 'rgba(255, 255, 255, 0.72)',
@@ -45,7 +43,6 @@ export const colors = stylex.defineVars({
 
 export const fonts = stylex.defineVars({
   sans: "'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
-  mono: "ui-monospace, 'SF Mono', Menlo, Consolas, monospace",
 })
 
 export const radii = stylex.defineVars({

@@ -6,16 +6,7 @@ import { AnimatePresence, motion as m } from 'motion/react'
 import { useCallback, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
-import {
-  audioStreamLabel,
-  formatDate,
-  formatRuntime,
-  languageName,
-  plainText,
-  remainingMinutes,
-  unique,
-  videoStreamLabel,
-} from '@/lib/format'
+import { formatDate, formatRuntime, plainText, remainingMinutes, streamLabels } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
 import { itemLink, onPage, playLink } from '@/lib/item-link'
 import { fadeUp, springs, stagger, vanish } from '@/lib/motion'
@@ -225,12 +216,7 @@ export function EpisodeDetails({
   showActions?: boolean
 }) {
   const remaining = remainingMinutes(episode)
-  const streams = episode.MediaStreams ?? []
-  const video = streams.find((s) => s.Type === 'Video')
-  const audio = unique(streams.filter((s) => s.Type === 'Audio').map(audioStreamLabel))
-  const subs = unique(
-    streams.filter((s) => s.Type === 'Subtitle').map((s) => languageName(s.Language) ?? s.Title),
-  )
+  const { video, audio, subtitles } = streamLabels(episode)
 
   return (
     <div {...stylex.props(styles.detailsInner)}>
@@ -244,8 +230,8 @@ export function EpisodeDetails({
         </div>
       )}
       <div {...stylex.props(styles.facts)}>
-        <Facts items={[video && videoStreamLabel(video), audio.join(', ')]} />
-        {subs.length > 0 && <p>Subtitles: {subs.join(', ')}</p>}
+        <Facts items={[video, audio.join(', ')]} />
+        {subtitles.length > 0 && <p>Subtitles: {subtitles.join(', ')}</p>}
       </div>
     </div>
   )
