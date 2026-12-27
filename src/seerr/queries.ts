@@ -26,12 +26,14 @@ function setUser(user: seerr.SeerrUser | null) {
 }
 
 export const seerrQueries = {
+  /** Asked again until it gets an answer, so a dropped request doesn't hide Seerr for good. */
   configured: () =>
     queryOptions({
       queryKey: ['seerr', 'configured'],
       queryFn: seerr.isConfigured,
       staleTime: 5 * 60_000,
       retry: false,
+      refetchInterval: (query) => (query.state.status === 'error' ? 5_000 : false),
     }),
   /**
    * Cached like the rest so the shell renders signed-in at once; a 401 anywhere corrects it. With
