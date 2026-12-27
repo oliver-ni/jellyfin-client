@@ -143,6 +143,8 @@ export interface Request {
   jellyfinId: string | null
   /** Sonarr's id for a show Seerr has sent there; `null` for a film. */
   sonarrId: number | null
+  /** Radarr's id for a film Seerr has sent there; `null` for a show. */
+  radarrId: number | null
   downloads: Download[]
 }
 
@@ -189,10 +191,9 @@ export function coverage(
 const covered = (c: Coverage) => c.total > 0 && c.owned >= c.total
 
 /**
- * Which group a request falls in. Approved with nothing in the downloader's queue is `partial`
- * when Jellyfin has some of the requested episodes (`c` from `coverage`) and `waiting` when it
- * has none; a show whose requested episodes are all there is `done` whatever Seerr's scan last
- * said.
+ * Which group a request falls in. Approved with nothing in the downloader's queue is `missing`; a
+ * show whose requested episodes are all there (`c` from `coverage`) is `done` whatever Seerr's
+ * scan last said.
  */
 export function requestGroup(r: Request, c: Coverage | null = null): RequestGroup {
   switch (r.status) {
@@ -204,7 +205,7 @@ export function requestGroup(r: Request, c: Coverage | null = null): RequestGrou
   }
   if (r.availability === 'available' || (c && covered(c))) return 'done'
   if (r.downloads.length > 0) return 'downloading'
-  return c?.owned ? 'partial' : 'waiting'
+  return 'missing'
 }
 
 export class SeerrError extends Error {
@@ -353,12 +354,15 @@ function toTitle(raw: RawTitle): Title {
   }
 }
 
-/** `true` when the proxy reaches a Seerr. Needs no session. */
+/**
+ * `false` when nothing proxies `/seerr`, so the SPA fallback (or Vite's 404) answers instead.
+ * Rejects when the answer is unknown: the network dropped or Seerr is down.
+ */
 export async function isConfigured(): Promise<boolean> {
-  return request('/status').then(
-    () => true,
-    () => false,
-  )
+  const res = await fetch(`${BASE}/status`, { headers: { Accept: 'application/json' } })
+  if (res.status === 404) return false
+  if (!res.ok) throw new SeerrError(res.status, `Seerr responded with ${res.status}`)
+  return res.headers.get('content-type')?.includes('application/json') ?? false
 }
 
 /** The signed-in Seerr user, or `null` when the cookie session is missing or expired. */
@@ -478,6 +482,7 @@ export async function requests(
       requestedBy: r.requestedBy.displayName,
       jellyfinId: r.media.jellyfinMediaId,
       sonarrId: type === 'tv' ? (r.media.externalServiceId ?? null) : null,
+      radarrId: type === 'movie' ? (r.media.externalServiceId ?? null) : null,
       downloads: toDownloads(
         (r.media.downloadStatus ?? []).filter(
           (d) => !d.episode || seasons.includes(d.episode.seasonNumber),

@@ -128,10 +128,12 @@ export function progress(
   const estimates = downloads.flatMap((d) => (d.timeLeft ? [minutesLeft(d.timeLeft)] : []))
   const eta =
     state === 'downloading' && estimates.length ? formatLeft(Math.max(...estimates)) : null
+  const activity = [verb(state), part(downloads, episodeCount)].filter(Boolean).join(' ')
   return {
     state,
+    activity,
     fraction,
-    label: [verb(state), part(downloads, episodeCount)].filter(Boolean).join(' '),
+    label: activity,
     detail: [`${Math.round(fraction * 100)}%`, DOWNLOAD_STATE_NOTE[state] ?? eta]
       .filter(Boolean)
       .join(' · '),
@@ -161,15 +163,14 @@ export function requestProgress(
   const missing = c.total - c.owned
   const coming = Math.min(missing, named(r.downloads) ?? missing)
   const download = progress(r.downloads)
-  const fetching = (state: DownloadState) => `${verb(state)} ${episodes(coming)}`
-  if (!c.owned) return download && { ...download, label: fetching(download.state) }
+  const activity = download ? `${verb(download.state)} ${episodes(coming)}` : undefined
+  if (!c.owned) return download && { ...download, activity, label: activity ?? download.label }
   return {
     state: download?.state ?? null,
+    activity,
     fraction: c.owned / c.total,
     coming: download ? coming / c.total : 0,
     label: `${c.owned} of ${episodes(c.total)}`,
-    detail: download
-      ? `${fetching(download.state)} · ${download.detail}`
-      : (holdup ?? `${missing} missing`),
+    detail: download ? `${activity} · ${download.detail}` : (holdup ?? `${missing} missing`),
   }
 }
