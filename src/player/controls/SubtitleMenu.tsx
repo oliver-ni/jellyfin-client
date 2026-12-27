@@ -45,14 +45,13 @@ const EDGES: Choice<SubtitleEdge>[] = [
 
 /** Subtitle track list, with a second page for the selected track's look and timing. */
 export function SubtitleMenu({ onChange }: { onChange?: (id: string | null) => void }) {
-  const { store, source, container } = usePlayerContext()
+  const { store, tracks, container } = usePlayerContext()
   const open = usePlayerState((s) => s.menu === 'subtitles')
-  const trackId = usePlayerState((s) => s.subtitleTrackId)
-  const kind = source.subtitleTracks.find((t) => t.id === trackId)?.kind
+  const trackId = tracks.subtitleTrackId
+  const kind = tracks.subtitleTracks.find((t) => t.id === trackId)?.kind
   // Burned-in tracks are part of the picture, so nothing here can change them.
   const adjustable = kind === 'vtt' || kind === 'ass'
   const [adjusting, setAdjusting] = useState(false)
-  const tracks = [{ id: OFF, label: 'Off' }, ...source.subtitleTracks]
 
   return (
     <DialogTrigger
@@ -82,7 +81,7 @@ export function SubtitleMenu({ onChange }: { onChange?: (id: string | null) => v
             <>
               <OptionList
                 label="Subtitle track"
-                options={tracks}
+                options={[{ id: OFF, label: 'Off' }, ...tracks.subtitleTracks]}
                 selected={trackId ?? OFF}
                 onSelect={(id) => {
                   // The delay corrects one track's timing.

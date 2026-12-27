@@ -145,8 +145,6 @@ export class PlayerEngine {
       buffered: [],
       duration: source.duration ?? 0,
       currentTime: Math.floor(source.startTime ?? 0),
-      audioTrackId: source.audioTrackId,
-      subtitleTrackId: source.subtitleTrackId,
       activeSegmentId: null,
     })
     this.time.set(source.startTime ?? 0)
@@ -195,16 +193,6 @@ export class PlayerEngine {
   /** Reload the current source from where playback failed. */
   retry() {
     if (this.source) void this.load({ ...this.source, startTime: this.time.get() })
-  }
-
-  /** Adopt track selections and metadata from a source whose media URL hasn't changed. */
-  updateSource(source: PlayerSource) {
-    if (!this.source) return
-    this.source = source
-    this.store.setState({
-      audioTrackId: source.audioTrackId,
-      subtitleTrackId: source.subtitleTrackId,
-    })
   }
 
   unload() {
@@ -292,8 +280,6 @@ export class PlayerEngine {
       paused: s.paused,
       muted: s.muted,
       volume: s.volume,
-      audioTrackId: s.audioTrackId,
-      subtitleTrackId: s.subtitleTrackId,
     }
   }
 
