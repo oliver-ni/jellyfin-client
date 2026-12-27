@@ -63,15 +63,12 @@ export function timeAgo(iso: string, now = new Date()): string {
   return formatDate(iso) ?? ''
 }
 
-const languageNames =
-  typeof Intl !== 'undefined' && 'DisplayNames' in Intl
-    ? new Intl.DisplayNames(undefined, { type: 'language', fallback: 'none' })
-    : null
+const languageNames = new Intl.DisplayNames(undefined, { type: 'language', fallback: 'none' })
 
 export function languageName(code: string | null | undefined): string | null {
   if (!code || code === 'und') return null
   try {
-    return languageNames?.of(code) ?? code
+    return languageNames.of(code) ?? code
   } catch {
     return code
   }
@@ -163,17 +160,10 @@ export function unique<T>(xs: readonly (T | null | undefined)[]): T[] {
 /** Overviews from some metadata providers contain HTML; flatten to plain text with newlines. */
 export function plainText(html: string | null | undefined): string | null {
   if (!html) return null
-  const text = html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .trim()
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  for (const br of body.querySelectorAll('br')) br.replaceWith('\n')
+  for (const p of body.querySelectorAll('p + p')) p.prepend('\n\n')
+  const text = body.textContent.trim()
   return text || null
 }
 
