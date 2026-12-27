@@ -1,4 +1,4 @@
-import { Check, FileVideo, MagnifyingGlass, X } from '@phosphor-icons/react'
+import { Check, MagnifyingGlass, X } from '@phosphor-icons/react'
 import * as stylex from '@stylexjs/stylex'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Popover, PreviewTrigger } from 'react-aria-components'
@@ -50,13 +50,10 @@ export function Reason({ text, searches }: { text: string; searches?: NamedSearc
                 <MagnifyingGlass size={14} aria-hidden {...stylex.props(styles.icon)} />
                 {[s.name, `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
               </h3>
-              {s.releases.length === 0 && <p {...stylex.props(styles.none)}>No torrents found</p>}
+              {s.releases.length === 0 && <p {...stylex.props(styles.indent)}>No torrents found</p>}
               {s.releases.map((r, i) => (
                 <div key={i}>
-                  <p {...stylex.props(styles.line, styles.release)}>
-                    <FileVideo size={14} aria-hidden {...stylex.props(styles.icon)} />
-                    {r.title}
-                  </p>
+                  <p {...stylex.props(styles.indent, styles.release)}>{r.title}</p>
                   {r.rejections.length === 0 && (
                     <p {...stylex.props(styles.line)}>
                       <Check
@@ -126,7 +123,7 @@ const styles = stylex.create({
     marginTop: 3,
   },
   // In line with the text beside the icons.
-  none: {
+  indent: {
     paddingLeft: `calc(14px + ${space.sm})`,
   },
   accepted: {
