@@ -20,9 +20,9 @@ import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useEpisodeCode } from '@/hooks/useEpisodeCode'
 import { itemKindLabel } from '@/lib/format'
 import { itemImage } from '@/lib/images'
-import { itemLink } from '@/lib/item-link'
-import { queries } from '@/lib/queries'
-import { useStanding } from '@/arr/queries'
+import { itemLink, requestLink } from '@/lib/item-link'
+import { itemFor, queries } from '@/lib/queries'
+import { useStandings } from '@/arr/queries'
 import { leading, STATE_LABEL } from '@/arr/state'
 import { canViewAllRequests, MEDIA_TYPE_LABEL, titleKey, type Title } from '@/seerr/api'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
@@ -93,12 +93,7 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
   })
 
   const owned = useQuery({ ...queries.titleIds(userId), enabled: enabled && signedIn })
-  const inLibrary = (t: Title) =>
-    owned.data?.Items?.find(
-      (i) =>
-        i.Type === (t.type === 'tv' ? 'Series' : 'Movie') &&
-        Number(i.ProviderIds?.Tmdb) === t.tmdbId,
-    )
+  const inLibrary = (t: Title) => itemFor(owned.data, t)
 
   // Seerr also knows titles by their other names, which Jellyfin's search misses. Each is loaded on
   // its own because Jellyfin's list endpoint skips library access for explicit ids.
@@ -171,11 +166,7 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
                 if (!item && !title) return
                 open(false)
                 if (item) void navigate(itemLink(item))
-                if (title)
-                  void navigate({
-                    to: '/watch/request/$type/$tmdbId',
-                    params: { type: title.type, tmdbId: title.tmdbId },
-                  })
+                if (title) void navigate(requestLink(title))
               }}
               {...stylex.props(styles.list, !empty && styles.listOpen)}
             >
@@ -238,12 +229,13 @@ function useStateLabel(title: Title) {
     ...seerrQueries.requests(user && canViewAllRequests(user) ? undefined : user?.id),
     enabled: !!user,
   })
-  const standing = useStanding({
+  const asked = {
     ...title,
     requests: (requests.data ?? []).filter((r) => titleKey(r) === titleKey(title)),
-  })
+  }
+  const standing = useStandings([asked])?.(asked, false)
   if (title.blocklisted) return 'Unavailable'
-  const state = standing && leading(standing(false).counts)
+  const state = standing && leading(standing.counts)
   return state && state !== 'absent' ? STATE_LABEL[state] : null
 }
 

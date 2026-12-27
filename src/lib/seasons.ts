@@ -1,4 +1,5 @@
 import type { BaseItemDto } from '@/api/gen/types.gen'
+import type { useStandings } from '@/arr/queries'
 import type { Standing } from '@/arr/state'
 import type { TvDetails } from '@/seerr/api'
 
@@ -18,7 +19,7 @@ export interface SeasonEntry {
 export function seasonEntries(
   library: readonly BaseItemDto[],
   title: TvDetails | null,
-  standing?: (inLibrary: boolean, seasons: number[]) => Standing,
+  standings: ReturnType<typeof useStandings>,
 ): SeasonEntry[] {
   const items = new Map(library.map((item) => [item.IndexNumber ?? 0, item]))
   const listed = new Map(title?.seasons.map((s) => [s.number, s]))
@@ -31,7 +32,7 @@ export function seasonEntries(
         name: item?.Name ?? listed.get(number)?.name ?? `Season ${number}`,
         item,
         episodeCount: listed.get(number)?.episodeCount,
-        standing: standing?.(item !== undefined, [number]),
+        standing: title ? standings?.(title, item !== undefined, [number]) : undefined,
       }
     })
 }

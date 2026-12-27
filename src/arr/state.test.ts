@@ -9,7 +9,6 @@ import {
   open,
   settled,
   showStanding,
-  tracked,
   untrackedStanding,
   untrackedState,
 } from './state'
@@ -99,7 +98,7 @@ describe('showStanding', () => {
   it('counts the asked seasons and says what the missing ones are waiting on', () => {
     const s = showStanding(series, episodes, queued, [search], [1], NOW)
     expect(s.counts).toMatchObject({ here: 1, downloading: 1, missing: 1, unaired: 1 })
-    expect(tracked(s)).toBe(4)
+    expect(s.tracked).toBe(4)
     expect(s.downloads).toEqual(queued)
     expect(s.searches).toEqual([search])
     expect(s.lastSearch).toBe('2026-12-26T00:00:00Z')
@@ -115,7 +114,7 @@ describe('showStanding', () => {
   })
 
   it('takes every season but the specials when none is named', () => {
-    expect(tracked(showStanding(series, episodes, [], [], undefined, NOW))).toBe(5)
+    expect(showStanding(series, episodes, [], [], [], NOW).tracked).toBe(5)
   })
 
   it('counts a season pack as one download', () => {
@@ -169,6 +168,7 @@ describe('seriesFor', () => {
 describe('open', () => {
   const standing = (...states: Parameters<typeof count>[0]) => ({
     counts: count(states),
+    tracked: states.length,
     downloads: [],
     searches: [],
   })
@@ -197,8 +197,8 @@ describe('downloaded', () => {
 })
 
 describe('settled', () => {
-  const skipped = { counts: count(['unmonitored']), downloads: [], searches: [] }
-  const wanted = { counts: count(['missing']), downloads: [], searches: [] }
+  const skipped = { counts: count(['unmonitored']), tracked: 1, downloads: [], searches: [] }
+  const wanted = { counts: count(['missing']), tracked: 1, downloads: [], searches: [] }
 
   it('is what Sonarr says of what it tracks', () => {
     expect(settled(wanted, false, ['pending'])).toBe(wanted)
@@ -211,7 +211,7 @@ describe('settled', () => {
   })
 
   it('falls to Jellyfin and the requests for what Sonarr has no episodes of', () => {
-    const none = { counts: count([]), downloads: [], searches: [] }
+    const none = { counts: count([]), tracked: 0, downloads: [], searches: [] }
     expect(leading(settled(none, true, []).counts)).toBe('here')
     expect(leading(settled(undefined, false, ['declined']).counts)).toBe('declined')
   })

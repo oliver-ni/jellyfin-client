@@ -50,6 +50,9 @@ export interface Asked {
   requests: { status: RequestStatus; seasons: number[] }[]
 }
 
+/** What it takes to tell where a title stands. */
+export type Requested = Asked & Pick<Title, 'type' | 'tmdbId' | 'tvdbId'>
+
 export interface TvDetails extends Title, Asked {
   type: 'tv'
   seasons: Season[]
@@ -100,11 +103,7 @@ export interface Request {
 export const titleKey = (t: { type: MediaType; tmdbId: number }) => `${t.type}/${t.tmdbId}`
 
 /** A title's requests as one: later seasons and retries come as requests of their own. */
-export interface TitleRequests {
-  type: MediaType
-  tmdbId: number
-  tvdbId?: number
-  statuses: RequestStatus[]
+export interface TitleRequests extends Requested {
   seasons: number[]
   requestedBy: string
 }
@@ -116,7 +115,7 @@ export function byTitle(requests: Request[]): TitleRequests[] {
     type: rs[0].type,
     tmdbId: rs[0].tmdbId,
     tvdbId: rs[0].tvdbId,
-    statuses: rs.map((r) => r.status),
+    requests: rs,
     seasons: [...new Set(rs.flatMap((r) => r.seasons))].sort((a, b) => a - b),
     requestedBy: [...new Set(rs.map((r) => r.requestedBy))].join(', '),
   }))
