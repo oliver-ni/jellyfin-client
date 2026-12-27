@@ -11,7 +11,7 @@ import {
 import { Progress } from '@/components/Progress'
 import { Reason } from '@/components/Reason'
 import { markDownloading } from '@/lib/request-reasons'
-import { useHoldup } from '@/sonarr/queries'
+import { useHoldup } from '@/arr/queries'
 import { statusPill } from '@/theme/status'
 import { colors, space } from '@/theme/tokens.stylex'
 
