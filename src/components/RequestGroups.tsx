@@ -14,10 +14,8 @@ import { BlurImage } from './BlurImage'
 export interface RequestEntry {
   key: string
   group: State
-  /** The entry as a row, in every group but `here`. */
-  row: ReactNode
-  /** The entry as a poster card, in the `here` grid. */
-  card: ReactNode
+  /** A poster card in the `here` grid, a row in every other group. */
+  content: ReactNode
 }
 
 /** Requests sorted into the groups that say where each stands, with a count on each group. */
@@ -47,7 +45,7 @@ export function RequestGroups({
             </h2>
             <ul {...stylex.props(styles.list, g === 'here' && styles.grid)}>
               {members.map((e) => (
-                <li key={e.key}>{g === 'here' ? e.card : e.row}</li>
+                <li key={e.key}>{e.content}</li>
               ))}
             </ul>
           </section>

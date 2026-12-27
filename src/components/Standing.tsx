@@ -1,9 +1,10 @@
-import type { StyleXStyles } from '@stylexjs/stylex'
+import * as stylex from '@stylexjs/stylex'
+import { useRef } from 'react'
 import type { QueueItem } from '@/arr/api'
 import { downloaded, leading, type Standing as StandingValue } from '@/arr/state'
 import { episodes, formatDate, timeAgo, timeLeft } from '@/lib/format'
 import { markDownloading, outcome } from '@/lib/request-reasons'
-import { Progress } from './Progress'
+import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { Reason } from './Reason'
 
 const downloadText = (downloads: QueueItem[], n: number) => {
@@ -39,7 +40,8 @@ function text(s: StandingValue): string | null {
 
 /**
  * Where something stands, drawn the same wherever it shows: a line, under how much is here when
- * part of it is, over a bar while there is a part or a download to measure.
+ * part of it is, over a bar while there is a part or a download to measure. The bar is solid while
+ * something is downloading and faint when nothing is.
  */
 export function Standing({
   standing: s,
@@ -48,31 +50,84 @@ export function Standing({
 }: {
   standing: StandingValue
   size?: 'lg'
-  style?: StyleXStyles
+  style?: stylex.StyleXStyles
 }) {
-  const status = text(s)
-  if (!status) return null
+  const root = useRef<HTMLSpanElement>(null)
+  const line = text(s)
+  if (!line) return null
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
-  const [total, here] = [s.tracked, s.counts.here]
+  const { here } = s.counts
+  const moving = s.downloads.length > 0
+  const status = <Reason text={line} searches={searches} anchor={root} />
+  if (!here && !moving) return <Reason text={line} searches={searches} />
   const arrived = downloaded(s)
-  if (!here && s.downloads.length === 0) return <Reason text={status} searches={searches} />
+  const progress = moving
+    ? [`${Math.round(arrived * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
+        .filter(Boolean)
+        .join(' · ')
+    : null
+  const width = (fraction: number) => ({ width: `${fraction * 100}%` })
   return (
-    <Progress
-      size={size}
-      style={style}
-      value={{
-        state: s.downloads.length ? 'downloading' : null,
-        fraction: here ? here / total : arrived,
-        coming: here ? s.counts.downloading / total : 0,
-        label: here ? `${here} of ${episodes(total)}` : undefined,
-        status,
-        detail: s.downloads.length
-          ? [`${Math.round(arrived * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
-              .filter(Boolean)
-              .join(' · ')
-          : undefined,
-        searches,
-      }}
-    />
+    <span ref={root} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
+      <span>{here ? `${here} of ${episodes(s.tracked)}` : status}</span>
+      <span {...stylex.props(styles.detail)}>
+        {here > 0 && status}
+        {here > 0 && progress && ' · '}
+        {progress}
+      </span>
+      <span {...stylex.props(styles.track)}>
+        <span
+          {...stylex.props(styles.bar, !moving && styles.faint)}
+          style={width(here ? here / s.tracked : arrived)}
+        />
+        {here > 0 && s.counts.downloading > 0 && (
+          <span
+            {...stylex.props(styles.bar, styles.faint)}
+            style={width(s.counts.downloading / s.tracked)}
+          />
+        )}
+      </span>
+    </span>
   )
 }
+
+const styles = stylex.create({
+  root: {
+    display: 'inline-flex',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: space.xxs,
+    minWidth: 220,
+    fontSize: 13,
+    fontWeight: 500,
+    whiteSpace: 'nowrap',
+    color: colors.textMuted,
+  },
+  lg: {
+    minWidth: 320,
+    fontSize: 15,
+  },
+  detail: {
+    marginBottom: space.xs,
+  },
+  track: {
+    display: 'flex',
+    width: '100%',
+    height: 3,
+    borderRadius: radii.full,
+    backgroundColor: colors.surfaceHover,
+    overflow: 'hidden',
+  },
+  bar: {
+    display: 'block',
+    height: '100%',
+    flexShrink: 0,
+    backgroundColor: colors.progress,
+    transitionProperty: 'width',
+    transitionDuration: motion.slow,
+    transitionTimingFunction: motion.ease,
+  },
+  faint: {
+    opacity: 0.35,
+  },
+})
