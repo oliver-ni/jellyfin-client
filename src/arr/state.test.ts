@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { seriesFor, type Episode, type Series } from './api'
 import {
   count,
+  downloaded,
   episodeState,
   leading,
   movieStanding,
+  open,
   showStanding,
   tracked,
+  untrackedStanding,
   untrackedState,
 } from './state'
 
@@ -153,5 +156,35 @@ describe('seriesFor', () => {
   it('finds nothing without a match or a list', () => {
     expect(seriesFor(all, { tvdbId: 9, tmdbId: 60863 })).toBeUndefined()
     expect(seriesFor(undefined, { tvdbId: 5, tmdbId: 1 })).toBeUndefined()
+  })
+})
+
+describe('open', () => {
+  const standing = (...states: Parameters<typeof count>[0]) => ({
+    counts: count(states),
+    downloads: [],
+    searches: [],
+  })
+
+  it('is what nobody has asked for, was declined, or Sonarr was told to skip', () => {
+    expect(open(untrackedStanding(false, []))).toBe(true)
+    expect(open(untrackedStanding(false, ['declined']))).toBe(true)
+    expect(open(standing('unmonitored', 'unmonitored'))).toBe(true)
+  })
+
+  it('is nothing that is here, wanted or asked for', () => {
+    expect(open(untrackedStanding(true, []))).toBe(false)
+    expect(open(untrackedStanding(false, ['pending']))).toBe(false)
+    expect(open(standing('missing', 'unmonitored'))).toBe(false)
+    expect(open(standing('here', 'unmonitored'))).toBe(false)
+  })
+})
+
+describe('downloaded', () => {
+  it('is the share of the downloads that has arrived, and nothing without a size', () => {
+    const of = (downloads: typeof queued) =>
+      downloaded({ ...untrackedStanding(false, []), downloads })
+    expect(of([{ ...queued[0], size: 4, sizeleft: 1 }])).toBe(0.75)
+    expect(of([{ ...queued[0], size: 0, sizeleft: 0 }])).toBe(0)
   })
 })

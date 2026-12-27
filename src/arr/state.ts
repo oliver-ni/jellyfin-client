@@ -97,6 +97,18 @@ export interface Standing {
   nextAir?: string
 }
 
+/** Whether none of it is here or on its way, so that asking for it is what's left to do. */
+export function open(s: Standing) {
+  const state = leading(s.counts)
+  return !s.counts.here && (state === 'unmonitored' || state === 'declined' || state === 'absent')
+}
+
+/** How much of the downloads' combined size has arrived. */
+export function downloaded(s: Standing) {
+  const size = s.downloads.reduce((sum, d) => sum + d.size, 0)
+  return size ? 1 - s.downloads.reduce((sum, d) => sum + d.sizeleft, 0) / size : 0
+}
+
 const latest = (times: (string | undefined)[]) =>
   times
     .flatMap((t) => t ?? [])

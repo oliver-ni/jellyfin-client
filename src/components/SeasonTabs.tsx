@@ -2,20 +2,21 @@ import * as stylex from '@stylexjs/stylex'
 import { Clock } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
-import { newsFor, type SeasonEntry } from '@/lib/seasons'
-import { progress } from '@/seerr/labels'
+import { downloaded, leading } from '@/arr/state'
+import type { SeasonEntry } from '@/lib/seasons'
 import { focus } from '@/theme/focus'
 import { pill } from '@/theme/pill'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { Select } from './Select'
 
-/** What Seerr is doing about a season: downloading it, or still waiting on it. */
-function Hint({ entry }: { entry: SeasonEntry }) {
-  const season = newsFor(entry)
-  if (!season) return null
-  const p = progress(season.downloads, season.episodeCount)
-  if (p) return <DownloadRing fraction={p.fraction} label={`${p.status} · ${p.detail}`} />
-  return season.availability === 'pending' || season.availability === 'processing' ? (
+/** What is happening to a season that isn't all here: downloading, or still waited on. */
+function Hint({ entry: { standing } }: { entry: SeasonEntry }) {
+  if (!standing) return null
+  if (standing.downloads.length) {
+    return <DownloadRing fraction={downloaded(standing)} label="Downloading" />
+  }
+  const state = leading(standing.counts)
+  return state === 'requested' || state === 'missing' || state === 'unaired' ? (
     <Clock size={16} weight="bold" role="img" aria-label="Requested" />
   ) : null
 }
@@ -74,7 +75,7 @@ export function SeasonTabs({
           value={selected.number}
           options={entries.map((e) => ({
             key: e.number,
-            label: `${(e.kind === 'library' ? e.item.Name : e.season.name) ?? `Season ${e.number}`}${e.kind === 'missing' ? ' · Not in library' : ''}`,
+            label: e.item ? e.name : `${e.name} · Not in library`,
           }))}
           onChange={onSelect}
         />
@@ -98,13 +99,13 @@ export function SeasonTabs({
               {...stylex.props(
                 focus.ring,
                 styles.tab,
-                e.kind === 'missing' && styles.tabMissing,
+                !e.item && styles.tabMissing,
                 active && styles.tabActive,
                 active && pill.selected,
               )}
             >
               <span {...stylex.props(styles.label)}>
-                {e.kind === 'library' ? e.item.Name : e.season.name}
+                {e.name}
                 <Hint entry={e} />
               </span>
             </Tab>

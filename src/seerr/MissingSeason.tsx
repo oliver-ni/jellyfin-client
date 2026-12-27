@@ -6,7 +6,8 @@ import { RequestButton } from '@/components/RequestButton'
 import { Notice } from '@/components/Notice'
 import { formatDate } from '@/lib/format'
 import { fadeUp, stagger } from '@/lib/motion'
-import type { Episode, Season, TvDetails } from './api'
+import type { SeasonEntry } from '@/lib/seasons'
+import type { Episode, TvDetails } from './api'
 import { requestTitle, seerrQueries } from './queries'
 import { SeasonHeader } from './SeasonHeader'
 import { episode as ep } from '@/theme/episode'
@@ -16,17 +17,16 @@ import { colors, space } from '@/theme/tokens.stylex'
 
 /**
  * A season the library lacks, laid out like one it has: TMDB's episodes, dimmed and unplayable,
- * under a header carrying the request or where Seerr has got to with it.
+ * under a header carrying the request or where it stands.
  */
-export function MissingSeason({ title, season }: { title: TvDetails; season: Season }) {
-  const episodes = useQuery(seerrQueries.episodes(title.tmdbId, season.number))
+export function MissingSeason({ title, entry }: { title: TvDetails; entry: SeasonEntry }) {
+  const episodes = useQuery(seerrQueries.episodes(title.tmdbId, entry.number))
   return (
     <div {...stylex.props(styles.root)}>
       <SeasonHeader
-        season={season}
-        sonarrId={title.sonarrId}
+        entry={entry}
         request={
-          <RequestButton request={() => requestTitle(title, [season.number])} size="sm">
+          <RequestButton request={() => requestTitle(title, [entry.number])} size="sm">
             Request
           </RequestButton>
         }
@@ -37,7 +37,7 @@ export function MissingSeason({ title, season }: { title: TvDetails; season: Sea
         <Notice title="Couldn’t load episodes" onRetry={() => void episodes.refetch()} />
       ) : (
         <m.ol
-          key={season.number}
+          key={entry.number}
           initial="hidden"
           animate="show"
           variants={stagger()}

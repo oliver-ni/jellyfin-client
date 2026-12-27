@@ -1,5 +1,5 @@
 import type { QueueItem } from '@/arr/api'
-import { leading, tracked, type Standing as StandingValue } from '@/arr/state'
+import { downloaded, leading, tracked, type Standing as StandingValue } from '@/arr/state'
 import { episodes, formatDate, timeAgo, timeLeft } from '@/lib/format'
 import { markDownloading, outcome } from '@/lib/request-reasons'
 import { Progress } from './Progress'
@@ -45,21 +45,19 @@ export function Standing({ standing: s, size }: { standing: StandingValue; size?
   if (!status) return null
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
   const [total, here] = [tracked(s), s.counts.here]
-  const bytes = s.downloads.reduce((sum, d) => sum + d.size, 0)
-  const left = s.downloads.reduce((sum, d) => sum + d.sizeleft, 0)
-  const downloaded = bytes ? 1 - left / bytes : 0
+  const arrived = downloaded(s)
   if (!here && s.downloads.length === 0) return <Reason text={status} searches={searches} />
   return (
     <Progress
       size={size}
       value={{
         state: s.downloads.length ? 'downloading' : null,
-        fraction: here ? here / total : downloaded,
+        fraction: here ? here / total : arrived,
         coming: here ? s.counts.downloading / total : 0,
         label: here ? `${here} of ${episodes(total)}` : undefined,
         status,
         detail: s.downloads.length
-          ? [`${Math.round(downloaded * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
+          ? [`${Math.round(arrived * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
               .filter(Boolean)
               .join(' · ')
           : undefined,

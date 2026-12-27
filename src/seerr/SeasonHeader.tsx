@@ -1,69 +1,27 @@
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
-import { requestable, type Season } from './api'
-import {
-  AVAILABILITY_ICON,
-  AVAILABILITY_LABEL,
-  progress,
-  releaseNames,
-  seasonLabel,
-} from './labels'
-import { Progress } from '@/components/Progress'
-import { Reason } from '@/components/Reason'
-import { markDownloading } from '@/lib/request-reasons'
-import { useHoldup } from '@/arr/queries'
-import { statusPill } from '@/theme/status'
+import { leading, open } from '@/arr/state'
+import { Standing } from '@/components/Standing'
+import { episodes } from '@/lib/format'
+import type { SeasonEntry } from '@/lib/seasons'
 import { colors, space } from '@/theme/tokens.stylex'
 
 /**
- * The line over a season's episodes: how much of it is here, and to the right what's happening
- * to the rest — its download, why Sonarr (`sonarrId`) hasn't started one, Seerr's state, or the
- * caller's `request` when it's still open.
+ * The line over a season's episodes while some of it isn't here: how long it is, and to the
+ * right where the rest stands, or the caller's `request` when asking is what's left to do.
  */
-export function SeasonHeader({
-  season,
-  owned = 0,
-  sonarrId = null,
-  request,
-}: {
-  season: Season
-  owned?: number
-  sonarrId?: number | null
-  request?: ReactNode
-}) {
-  const download = progress(season.downloads, season.episodeCount)
-  const holdup = useHoldup(
-    season.availability === 'processing' || season.availability === 'partial' ? sonarrId : null,
-    [season.number],
-  )
-  const searches = holdup?.searches && markDownloading(holdup.searches, season.downloads)
+export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?: ReactNode }) {
+  const { standing, episodeCount, item } = entry
+  if (!standing || leading(standing.counts) === 'here') return null
   return (
     <div {...stylex.props(styles.root)}>
-      <p {...stylex.props(styles.meta)}>{seasonLabel(season, owned)}</p>
-      {download ? (
-        <Progress value={{ ...download, searches }} title={releaseNames(season.downloads)} />
-      ) : holdup ? (
-        <p {...stylex.props(styles.holdup)}>
-          <Reason {...holdup} />
-        </p>
-      ) : requestable(season.availability) ? (
-        request
-      ) : (
-        <StatePill availability={season.availability} />
-      )}
+      <p {...stylex.props(styles.meta)}>
+        {[episodeCount && episodes(episodeCount), !item && 'Not in your library']
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      {open(standing) ? request : <Standing standing={standing} />}
     </div>
-  )
-}
-
-function StatePill({ availability }: { availability: Season['availability'] }) {
-  const Icon = AVAILABILITY_ICON[availability]
-  const label = AVAILABILITY_LABEL[availability]
-  if (!Icon || !label) return null
-  return (
-    <span {...stylex.props(statusPill.base)}>
-      <Icon size={14} weight="bold" aria-hidden />
-      {label}
-    </span>
   )
 }
 
@@ -78,11 +36,6 @@ const styles = stylex.create({
   },
   meta: {
     fontSize: 15,
-    color: colors.textMuted,
-  },
-  holdup: {
-    fontSize: 13,
-    fontWeight: 500,
     color: colors.textMuted,
   },
 })
