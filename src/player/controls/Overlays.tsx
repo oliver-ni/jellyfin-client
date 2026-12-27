@@ -11,11 +11,9 @@ import {
   Warning,
 } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
-import { useEffect, useState } from 'react'
 import { Button } from 'react-aria-components'
 import { usePlayerEngine, usePlayerState } from '../context'
 import { spring } from '../motion'
-import type { Flash } from '../store'
 import { player } from '../tokens.stylex'
 import type { NextItem } from '../types'
 
@@ -31,36 +29,17 @@ const FLASH_ICONS = {
 /** Brief center pulse mirroring keyboard/tap actions (YouTube-style). */
 export function CenterFlash() {
   const flash = usePlayerState((s) => s.flash)
-  const [expiredId, setExpiredId] = useState(0)
-
-  useEffect(() => {
-    if (!flash) return
-    const id = window.setTimeout(() => setExpiredId(flash.id), 500)
-    return () => window.clearTimeout(id)
-  }, [flash])
-
-  const shown: Flash | null = flash && flash.id !== expiredId ? flash : null
-  const Icon = shown ? FLASH_ICONS[shown.kind] : null
+  if (!flash) return null
+  const Icon = FLASH_ICONS[flash.kind]
   return (
     <div {...stylex.props(styles.center)}>
-      <AnimatePresence>
-        {shown && Icon && (
-          <m.div
-            key={shown.id}
-            initial={{ opacity: 0, scale: 0.7 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.25, transition: { duration: 0.3 } }}
-            transition={spring.snappy}
-            {...stylex.props(styles.flash)}
-          >
-            <Icon
-              size={28}
-              weight={shown.kind === 'play' || shown.kind === 'pause' ? 'fill' : 'regular'}
-            />
-            {shown.text && <span {...stylex.props(styles.flashText)}>{shown.text}</span>}
-          </m.div>
-        )}
-      </AnimatePresence>
+      <div key={flash.id} {...stylex.props(styles.flash)}>
+        <Icon
+          size={28}
+          weight={flash.kind === 'play' || flash.kind === 'pause' ? 'fill' : 'regular'}
+        />
+        {flash.text && <span {...stylex.props(styles.flashText)}>{flash.text}</span>}
+      </div>
     </div>
   )
 }
@@ -73,27 +52,18 @@ export function Spinner() {
 
   return (
     <div {...stylex.props(styles.center)}>
-      <AnimatePresence>{show && <DelayedSpinner key="spinner" />}</AnimatePresence>
+      <AnimatePresence>
+        {show && (
+          <m.div
+            initial={{ opacity: 0, scale: 0.8 }}
+            // Delayed so brief rebuffers don't flicker.
+            animate={{ opacity: 1, scale: 1, transition: { ...spring.snappy, delay: 0.35 } }}
+            exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.14 } }}
+            {...stylex.props(styles.spinner)}
+          />
+        )}
+      </AnimatePresence>
     </div>
-  )
-}
-
-/** Mounts the ring only after a short delay so brief rebuffers don't flicker. */
-function DelayedSpinner() {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const id = window.setTimeout(() => setReady(true), 350)
-    return () => window.clearTimeout(id)
-  }, [])
-  if (!ready) return null
-  return (
-    <m.div
-      initial={{ opacity: 0, scale: 0.8 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.14 } }}
-      transition={spring.snappy}
-      {...stylex.props(styles.spinner)}
-    />
   )
 }
 
@@ -231,6 +201,14 @@ const styles = stylex.create({
     color: player.text,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
     backdropFilter: 'blur(8px)',
+    animationName: stylex.keyframes({
+      from: { opacity: 0, scale: 0.7 },
+      '20%, 60%': { opacity: 1, scale: 1 },
+      to: { opacity: 0, scale: 1.25 },
+    }),
+    animationDuration: '0.8s',
+    animationTimingFunction: 'ease-out',
+    animationFillMode: 'both',
   },
   flashText: {
     fontSize: 16,
