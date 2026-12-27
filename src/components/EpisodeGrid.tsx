@@ -87,7 +87,7 @@ export function EpisodeGrid({
                 return (
                   <li key={item.Id} ref={item === current ? currentRef : undefined}>
                     <PreviewTrigger
-                      delay={300}
+                      delay={500}
                       isDisabled={!!target}
                       isOpen={previewing}
                       onOpenChange={(open) => {
@@ -212,7 +212,7 @@ function EpisodePreview({
   const overview = plainText(episode.Overview)
   return (
     <div aria-busy={details.isFetching}>
-      {still && (
+      {interactive && still && (
         <div {...stylex.props(styles.picture)}>
           <BlurImage src={still.url} blurhash={still.blurhash} alt="" style={media.fill} />
           <span {...stylex.props(styles.badge)}>
@@ -222,7 +222,7 @@ function EpisodePreview({
           </span>
         </div>
       )}
-      <div {...stylex.props(styles.content)}>
+      <div {...stylex.props(styles.content, !interactive && styles.compact)}>
         <Heading slot="title" {...stylex.props(styles.title)}>
           {episode.Name}
         </Heading>
@@ -238,13 +238,17 @@ function EpisodePreview({
           style={styles.meta}
         />
         <EpisodeWatchers people={people} style={styles.watchers} />
-        {overview && <p {...stylex.props(styles.overview)}>{overview}</p>}
-        <EpisodeDetails
-          episode={episode}
-          userId={userId}
-          showActions={interactive && episode.LocationType !== 'Virtual'}
-        />
-        {details.isError && (
+        {overview && (
+          <p {...stylex.props(styles.overview, !interactive && styles.clamped)}>{overview}</p>
+        )}
+        {interactive && (
+          <EpisodeDetails
+            episode={episode}
+            userId={userId}
+            showActions={episode.LocationType !== 'Virtual'}
+          />
+        )}
+        {interactive && details.isError && (
           <p role="status" {...stylex.props(styles.meta)}>
             Couldn’t load full details.
           </p>
@@ -318,7 +322,7 @@ const styles = stylex.create({
     backgroundColor: colors.progress,
   },
   preview: {
-    width: 330,
+    width: 260,
     maxWidth: 'calc(100vw - 24px)',
     overflowY: 'auto',
     borderWidth: 1,
@@ -367,7 +371,15 @@ const styles = stylex.create({
     color: colors.text,
   },
   content: { padding: space.lg },
+  compact: { padding: space.md },
   title: { fontSize: 17, lineHeight: 1.4, fontWeight: 600, marginBottom: space.xs },
   meta: { fontSize: 12, lineHeight: 1.5, color: colors.textMuted },
   overview: { fontSize: 13, lineHeight: 1.5, color: colors.textMuted, marginTop: space.md },
+  clamped: {
+    display: '-webkit-box',
+    WebkitBoxOrient: 'vertical',
+    WebkitLineClamp: 2,
+    overflow: 'hidden',
+    marginTop: space.sm,
+  },
 })

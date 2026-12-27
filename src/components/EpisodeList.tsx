@@ -279,7 +279,8 @@ const styles = stylex.create({
     alignItems: 'flex-end',
     justifyContent: 'flex-end',
     padding: 6,
-    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 55%)',
+    backgroundImage:
+      'linear-gradient(to top, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0.7) 35%, transparent 75%)',
   },
   titleLink: {
     minWidth: 0,
