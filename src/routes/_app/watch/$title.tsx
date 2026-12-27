@@ -23,7 +23,7 @@ import { itemFacts } from '@/lib/facts'
 import { fadeUp, stagger } from '@/lib/motion'
 import { queries } from '@/lib/queries'
 import { defaultSeason, newsFor, seasonEntries } from '@/lib/seasons'
-import { getSession, useRequiredSession } from '@/lib/session'
+import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
 import { SeasonHeader } from '@/seerr/SeasonHeader'
@@ -56,11 +56,9 @@ export const Route = createFileRoute('/_app/watch/$title')({
   // commits so the morph target mounts in the same frame the previous page unmounts.
   // Seasons and episodes have no page of their own: they land on the series with that
   // tab/row open.
-  loader: async ({ context: { queryClient }, params, deps }) => {
+  loader: async ({ context: { queryClient, session }, params, deps }) => {
     const id = idFromHandle(params.title)
     if (!id) throw notFound()
-    const session = getSession()
-    if (!session) return { id, name: null }
     const { userId } = session
     const item = await queryClient.ensureQueryData(queries.item(userId, id)).catch(() => null)
     if (item?.SeriesId && (item.Type === 'Season' || item.Type === 'Episode')) {

@@ -64,10 +64,7 @@ function LoginPage() {
       await login(server, username, password)
       localStorage.setItem(RECENT_SERVER_KEY, server.serverUrl)
     },
-    onSuccess: () =>
-      redirectTo
-        ? navigate({ href: redirectTo, replace: true })
-        : navigate({ to: '/', replace: true }),
+    onSuccess: () => navigate({ href: redirectTo ?? '/', replace: true }),
   })
 
   // A fixed server's sign-in shows at once and fills in as the probe answers; any other waits.

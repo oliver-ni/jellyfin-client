@@ -1,16 +1,10 @@
 import * as stylex from '@stylexjs/stylex'
-import {
-  animate,
-  motion as m,
-  useReducedMotion,
-  type AnimationPlaybackControls,
-} from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Radio, RadioGroup } from 'react-aria-components'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { backdropImage, logoImage } from '@/lib/images'
-import { springs } from '@/lib/motion'
 import { focus } from '@/theme/focus'
+import { carouselMarker } from '@/theme/markers.stylex'
 import { colors, motion, radii } from '@/theme/tokens.stylex'
 import { Hero } from './Hero'
 
@@ -24,41 +18,15 @@ const DWELL = 8
 
 /**
  * Rotates the home hero through `slides`. The active dot fills over the dwell time and that
- * fill *is* the timer, so pausing (hover, focus) and restarting (selecting a dot) stay in sync.
- * Under reduced motion the carousel does not auto-advance; the dots still select.
+ * fill *is* the timer: a CSS animation that pauses while the hero is hovered or focused, and
+ * restarts with each new active dot. Under reduced motion it does not run; the dots still select.
  * The dots are one radio group: a single tab stop, arrow keys move between slides.
  */
 export function HeroCarousel({ slides }: { slides: readonly HeroSlide[] }) {
   const [selected, setSelected] = useState(0)
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
   const index = selected < slides.length ? selected : 0
   const slide = slides[index]
   const count = slides.length
-  const reduceMotion = useReducedMotion()
-  const autoplay = count > 1 && !reduceMotion
-
-  const fill = useRef<HTMLSpanElement>(null)
-  const timer = useRef<AnimationPlaybackControls | null>(null)
-
-  useEffect(() => {
-    const el = fill.current
-    if (!el || !autoplay) return
-    let live = true
-    const controls = animate(el, { scaleX: [0, 1] }, { duration: DWELL, ease: 'linear' })
-    timer.current = controls
-    controls.then(() => live && setSelected((index + 1) % count))
-    return () => {
-      live = false
-      controls.stop()
-    }
-  }, [index, count, autoplay])
-
-  const paused = hovered || focused
-  useEffect(() => {
-    if (paused) timer.current?.pause()
-    else timer.current?.play()
-  }, [paused, index])
 
   useEffect(() => {
     const next = slides[(index + 1) % count]?.item
@@ -70,12 +38,7 @@ export function HeroCarousel({ slides }: { slides: readonly HeroSlide[] }) {
 
   if (!slide) return null
   return (
-    <div
-      onPointerEnter={() => setHovered(true)}
-      onPointerLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={(e) => setFocused(e.currentTarget.contains(e.relatedTarget))}
-    >
+    <div {...stylex.props(carouselMarker)}>
       <Hero item={slide.item} eyebrow={slide.eyebrow}>
         {count > 1 && (
           <RadioGroup
@@ -94,15 +57,14 @@ export function HeroCarousel({ slides }: { slides: readonly HeroSlide[] }) {
                   aria-label={s.item.SeriesName ?? s.item.Name ?? ''}
                   {...stylex.props(focus.ring, styles.dot, stylex.defaultMarker())}
                 >
-                  <m.span
-                    animate={{ width: active ? 32 : 8 }}
-                    transition={springs.snappy}
-                    {...stylex.props(styles.pill)}
-                  >
+                  <span {...stylex.props(styles.pill, active && styles.pillActive)}>
                     {active && (
-                      <span ref={fill} {...stylex.props(styles.fill, !autoplay && styles.full)} />
+                      <span
+                        onAnimationEnd={() => setSelected((index + 1) % count)}
+                        {...stylex.props(styles.fill)}
+                      />
                     )}
-                  </m.span>
+                  </span>
                 </Radio>
               )
             })}
@@ -112,6 +74,8 @@ export function HeroCarousel({ slides }: { slides: readonly HeroSlide[] }) {
     </div>
   )
 }
+
+const fill = stylex.keyframes({ from: { transform: 'scaleX(0)' } })
 
 const styles = stylex.create({
   dots: {
@@ -128,6 +92,7 @@ const styles = stylex.create({
   },
   pill: {
     display: 'block',
+    width: 8,
     height: 8,
     borderRadius: radii.full,
     backgroundColor: {
@@ -135,17 +100,31 @@ const styles = stylex.create({
       [stylex.when.ancestor(':hover')]: colors.heroTextMuted,
     },
     overflow: 'hidden',
-    transitionProperty: 'background-color',
-    transitionDuration: motion.fast,
+    transitionProperty: 'background-color, width',
+    transitionDuration: motion.base,
+    transitionTimingFunction: motion.ease,
+  },
+  pillActive: {
+    width: 32,
   },
   fill: {
     display: 'block',
     height: '100%',
     backgroundColor: colors.heroText,
     transformOrigin: 'left',
-    transform: 'scaleX(0)',
-  },
-  full: {
-    transform: 'scaleX(1)',
+    animationName: {
+      default: fill,
+      '@media (prefers-reduced-motion: reduce)': 'none',
+    },
+    animationDuration: `${DWELL}s`,
+    animationTimingFunction: 'linear',
+    animationPlayState: {
+      default: 'running',
+      '@media (hover: hover)': {
+        default: null,
+        [stylex.when.ancestor(':hover', carouselMarker)]: 'paused',
+      },
+      [stylex.when.ancestor(':focus-within', carouselMarker)]: 'paused',
+    },
   },
 })
