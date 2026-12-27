@@ -89,7 +89,7 @@ export interface Standing {
   counts: Counts
   /** One row per download; Sonarr repeats a season pack for each episode in it. */
   downloads: QueueItem[]
-  /** What the latest searches for the missing ones found. */
+  /** What the latest searches for the missing and downloading ones found. */
   searches: Search[]
   /** When Sonarr or Radarr last looked for a missing one. */
   lastSearch?: string
@@ -136,7 +136,7 @@ export function showStanding(
     counts: count(states.map((x) => x.state)),
     downloads: perDownload(queue.filter((q) => states.some((x) => x.e.id === q.episodeId))),
     searches: searchesFor(
-      missing.map((e) => e.id),
+      [...missing, ...inState('downloading')].map((e) => e.id),
       searches,
     ),
     lastSearch: latest(missing.map((e) => e.lastSearchTime)),
@@ -151,7 +151,10 @@ export function movieStanding(m: Movie, queue: QueueItem[], searches: Search[]):
   return {
     counts: count([state]),
     downloads: perDownload(queue.filter((q) => q.movieId === m.id)),
-    searches: state === 'missing' ? searches.filter((s) => s.movieId === m.id) : [],
+    searches:
+      state === 'missing' || state === 'downloading'
+        ? searches.filter((s) => s.movieId === m.id)
+        : [],
     lastSearch: m.lastSearchTime,
   }
 }

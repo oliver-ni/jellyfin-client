@@ -108,6 +108,14 @@ describe('showStanding', () => {
     expect(s.nextAir).toBe('2027-01-03T00:00:00Z')
   })
 
+  it('keeps the search that found a download, and drops one for an episode that is here', () => {
+    const found = [
+      { ...search, episodeIds: [7] },
+      { ...search, episodeIds: [1] },
+    ]
+    expect(showStanding(series, episodes, queued, found, [1], NOW).searches).toEqual([found[0]])
+  })
+
   it('takes every season but the specials when none is named', () => {
     expect(tracked(showStanding(series, episodes, [], [], undefined, NOW))).toBe(5)
   })
@@ -133,9 +141,10 @@ describe('movieStanding', () => {
       { ...queued[0], episodeId: undefined, movieId: 3 },
       { ...queued[0], id: 2, episodeId: undefined, movieId: 4 },
     ]
-    const s = movieStanding(movie, queue, [])
+    const s = movieStanding(movie, queue, [search])
     expect(leading(s.counts)).toBe('downloading')
     expect(s.downloads).toEqual([queue[0]])
+    expect(s.searches).toEqual([search])
   })
 })
 
