@@ -237,10 +237,10 @@ function AllSeasons({
   return (
     <EpisodeGrid
       seasons={entries
-        .map(({ number, name }) => ({
+        .map(({ number, name, item }) => ({
           number,
           name,
-          episodes: list.filter((e) => (e.ParentIndexNumber ?? 0) === number),
+          episodes: item ? list.filter((e) => e.SeasonId === item.Id) : [],
         }))
         .filter((s) => s.episodes.length > 0)}
       userId={userId}
