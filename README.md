@@ -60,6 +60,10 @@ API key on the way and admits only a handful of GETs, so the key never reaches t
 `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`. The Docker image does the same
 from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
 
+What Sonarr's and Radarr's searches found, and why they rejected it, shows when the host serves a
+`/request-reasons.json` in the shape of `src/lib/request-reasons.ts`. Neither app keeps that, so it
+has to be collected from their debug logs.
+
 Long shows use a compact season selector. List keeps 50-episode ranges; Grid shows every episode
 at once, with no range picker. Both support number jumps. Grid uses plain number tiles with faded
 watched states and real progress indicators; episode details appear on hover or keyboard focus,

@@ -1,9 +1,14 @@
 import * as stylex from '@stylexjs/stylex'
+import { useRef } from 'react'
+import type { NamedSearch } from '@/lib/request-reasons'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
+import { Reason } from './Reason'
 
 export interface ProgressValue {
   /** What is moving, or `null` when nothing is. */
   state: string | null
+  /** What `label` or `detail` starts with while something is moving: `Downloading 9 episodes`. */
+  activity?: string
   fraction: number
   /** Share of the bar drawn fainter after `fraction`, for what is on its way but not here. */
   coming?: number
@@ -11,6 +16,8 @@ export interface ProgressValue {
   label: string
   /** How far along: `42% · 12m left`. */
   detail: string
+  /** What was found for the rest, shown from `activity`, or from `detail` when nothing is moving. */
+  searches?: NamedSearch[]
 }
 
 /**
@@ -27,10 +34,24 @@ export function Progress({
   title?: string
   size?: 'lg'
 }) {
+  const root = useRef<HTMLSpanElement>(null)
+  const hint = value.activity ?? value.detail
+  const line = (text: string) =>
+    value.searches && text.startsWith(hint) ? (
+      <>
+        {/* An empty title keeps the tooltip from covering the searches. */}
+        <span title="">
+          <Reason text={hint} searches={value.searches} anchor={root} />
+        </span>
+        {text.slice(hint.length)}
+      </>
+    ) : (
+      text
+    )
   return (
-    <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
-      {value.label}
-      <span {...stylex.props(styles.detail)}>{value.detail}</span>
+    <span ref={root} title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
+      <span>{line(value.label)}</span>
+      <span {...stylex.props(styles.detail)}>{line(value.detail)}</span>
       <span {...stylex.props(styles.track)}>
         <span
           {...stylex.props(styles.bar, !value.state && styles.faint)}

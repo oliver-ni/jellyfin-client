@@ -143,6 +143,8 @@ export interface Request {
   jellyfinId: string | null
   /** Sonarr's id for a show Seerr has sent there; `null` for a film. */
   sonarrId: number | null
+  /** Radarr's id for a film Seerr has sent there; `null` for a show. */
+  radarrId: number | null
   downloads: Download[]
 }
 
@@ -480,6 +482,7 @@ export async function requests(
       requestedBy: r.requestedBy.displayName,
       jellyfinId: r.media.jellyfinMediaId,
       sonarrId: type === 'tv' ? (r.media.externalServiceId ?? null) : null,
+      radarrId: type === 'movie' ? (r.media.externalServiceId ?? null) : null,
       downloads: toDownloads(
         (r.media.downloadStatus ?? []).filter(
           (d) => !d.episode || seasons.includes(d.episode.seasonNumber),
