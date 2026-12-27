@@ -32,14 +32,20 @@ export function CenterFlash() {
   if (!flash) return null
   const Icon = FLASH_ICONS[flash.kind]
   return (
-    <div {...stylex.props(styles.center)}>
-      <div key={flash.id} {...stylex.props(styles.flash)}>
+    <div aria-hidden {...stylex.props(styles.center)}>
+      <m.div
+        key={flash.id}
+        initial={{ opacity: 0, scale: 0.7 }}
+        animate={{ opacity: [0, 1, 1, 0], scale: [0.7, 1, 1, 1.25] }}
+        transition={{ duration: 0.8, times: [0, 0.2, 0.6, 1], ease: 'easeOut' }}
+        {...stylex.props(styles.flash)}
+      >
         <Icon
           size={28}
           weight={flash.kind === 'play' || flash.kind === 'pause' ? 'fill' : 'regular'}
         />
         {flash.text && <span {...stylex.props(styles.flashText)}>{flash.text}</span>}
-      </div>
+      </m.div>
     </div>
   )
 }
@@ -201,14 +207,6 @@ const styles = stylex.create({
     color: player.text,
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
     backdropFilter: 'blur(8px)',
-    animationName: stylex.keyframes({
-      from: { opacity: 0, scale: 0.7 },
-      '20%, 60%': { opacity: 1, scale: 1 },
-      to: { opacity: 0, scale: 1.25 },
-    }),
-    animationDuration: '0.8s',
-    animationTimingFunction: 'ease-out',
-    animationFillMode: 'both',
   },
   flashText: {
     fontSize: 16,
