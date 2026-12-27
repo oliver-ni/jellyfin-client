@@ -1,10 +1,10 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { sonarr, type Episode, type Series } from './api'
+import { radarr, sonarr, type Episode, type Series } from './api'
 import { holdup, type Holdup } from './holdup'
 import { requestReasonsQuery } from '@/lib/request-reasons'
 import { useSeerr } from '@/seerr/queries'
 
-// The list doubles as the check for whether Sonarr is there at all, so it is not retried.
+// The lists double as the check for whether the app is there at all, so they are not retried.
 export const arrQueries = {
   series: () =>
     queryOptions({
@@ -21,6 +21,15 @@ export const arrQueries = {
     }),
   sonarrQueue: () =>
     queryOptions({ queryKey: ['sonarr', 'queue'], queryFn: sonarr.queue, staleTime: 15_000 }),
+  movies: () =>
+    queryOptions({
+      queryKey: ['radarr', 'movies'],
+      queryFn: radarr.movies,
+      staleTime: 60_000,
+      retry: false,
+    }),
+  radarrQueue: () =>
+    queryOptions({ queryKey: ['radarr', 'queue'], queryFn: radarr.queue, staleTime: 15_000 }),
 }
 
 /**

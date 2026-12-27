@@ -3,7 +3,7 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 import { motion as m } from 'motion/react'
 import type { ReactNode } from 'react'
 import { fadeUp } from '@/lib/motion'
-import { REQUEST_GROUPS, REQUEST_GROUP_LABEL, type RequestGroup } from '@/lib/request-groups'
+import { STATES, type State } from '@/arr/state'
 import { focus } from '@/theme/focus'
 import { list } from '@/theme/list'
 import { text } from '@/theme/text'
@@ -12,11 +12,22 @@ import { BlurImage } from './BlurImage'
 
 export interface RequestEntry {
   key: string
-  group: RequestGroup
-  /** The entry as a row, in every group but `done`. */
+  group: State
+  /** The entry as a row, in every group but `here`. */
   row: ReactNode
-  /** The entry as a poster card, in the `done` grid. */
+  /** The entry as a poster card, in the `here` grid. */
   card: ReactNode
+}
+
+const LABEL: Record<State, string> = {
+  downloading: 'Downloading now',
+  missing: 'Missing',
+  unaired: 'Waiting for next episode',
+  unmonitored: 'Not monitored',
+  requested: 'Awaiting approval',
+  here: 'In your library',
+  declined: 'Declined',
+  absent: 'No longer in the library',
 }
 
 /** Requests sorted into the groups that say where each stands, with a count on each group. */
@@ -35,18 +46,18 @@ export function RequestGroups({
       variants={fadeUp}
       {...stylex.props(styles.groups)}
     >
-      {REQUEST_GROUPS.map((g) => {
+      {STATES.map((g) => {
         const members = entries.filter((e) => e.group === g)
         if (members.length === 0) return null
         return (
           <section key={g} {...stylex.props(styles.group)}>
             <h2 {...stylex.props(list.faint)}>
-              {REQUEST_GROUP_LABEL[g]}
+              {LABEL[g]}
               <span {...stylex.props(styles.count)}>{members.length}</span>
             </h2>
-            <ul {...stylex.props(styles.list, g === 'done' && styles.grid)}>
+            <ul {...stylex.props(styles.list, g === 'here' && styles.grid)}>
               {members.map((e) => (
-                <li key={e.key}>{g === 'done' ? e.card : e.row}</li>
+                <li key={e.key}>{g === 'here' ? e.card : e.row}</li>
               ))}
             </ul>
           </section>

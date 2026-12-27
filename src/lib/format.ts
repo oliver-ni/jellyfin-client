@@ -63,6 +63,25 @@ export function timeAgo(iso: string, now = new Date()): string {
   return formatDate(iso) ?? ''
 }
 
+export const episodes = (n: number) => `${n} ${n === 1 ? 'episode' : 'episodes'}`
+
+/** Sonarr's and Radarr's `D.HH:MM:SS` estimate, in minutes. */
+function minutesLeft(estimate: string): number {
+  const [s = 0, min = 0, h = 0, d = 0] = estimate.split(/[.:]/).map(Number).reverse()
+  return d * 1440 + h * 60 + min + (s >= 30 ? 1 : 0)
+}
+
+/** The longest of some downloads' estimates as `1h 12m left`, or `null` when none has one. */
+export function timeLeft(estimates: (string | null | undefined)[]): string | null {
+  const known = estimates.flatMap((e) => (e ? [minutesLeft(e)] : []))
+  if (known.length === 0) return null
+  const minutes = Math.max(...known)
+  if (minutes < 1) return 'under a minute left'
+  const [d, h, min] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60]
+  const parts = d ? [`${d}d`, `${h}h`] : h ? [`${h}h`, `${min}m`] : [`${min}m`]
+  return `${parts.join(' ')} left`
+}
+
 const languageNames = new Intl.DisplayNames(undefined, { type: 'language', fallback: 'none' })
 
 export function languageName(code: string | null | undefined): string | null {

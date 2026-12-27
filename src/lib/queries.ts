@@ -88,13 +88,13 @@ export const queries = {
         enableImageTypes: CARD_IMAGES,
       },
     }),
-  /** Every show's external ids and nothing else. */
-  seriesIds: (userId: string) => ({
+  /** Every film's and show's external ids and nothing else. */
+  titleIds: (userId: string) => ({
     ...getItemsOptions({
       query: {
         userId,
         recursive: true,
-        includeItemTypes: ['Series'],
+        includeItemTypes: ['Movie', 'Series'],
         fields: ['ProviderIds'],
         enableImages: false,
         enableUserData: false,

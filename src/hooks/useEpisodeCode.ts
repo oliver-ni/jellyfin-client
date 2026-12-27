@@ -11,7 +11,7 @@ export function useEpisodeCode(item: BaseItemDto | null | undefined): string | n
   const { userId } = useRequiredSession()
   const isEpisode = item?.Type === 'Episode'
   // One small list for the whole app, so ordinary shows cost no lookups of their own.
-  const shows = useQuery({ ...queries.seriesIds(userId), enabled: isEpisode })
+  const shows = useQuery({ ...queries.titleIds(userId), enabled: isEpisode })
   const show = isEpisode ? shows.data?.Items?.find((s) => s.Id === item.SeriesId) : undefined
   const tvdbId = Number(show?.ProviderIds?.Tvdb)
   const numbers = absoluteNumbers(useSonarrSeries(isContinuousAnime(tvdbId) ? { tvdbId } : null))
