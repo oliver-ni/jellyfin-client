@@ -58,7 +58,7 @@ const styles = stylex.create({
     height: 36,
     padding: 3,
     borderRadius: radii.full,
-    '::before': { backgroundColor: colors.accent },
+    '--pill-color': colors.accent,
   },
   option: {
     position: 'relative',

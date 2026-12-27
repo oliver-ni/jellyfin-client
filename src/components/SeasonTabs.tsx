@@ -126,7 +126,7 @@ const styles = stylex.create({
     display: 'flex',
     flexWrap: 'wrap',
     gap: space.xs,
-    '::before': { backgroundColor: colors.accent },
+    '--pill-color': colors.accent,
   },
   tab: {
     position: 'relative',
@@ -159,10 +159,6 @@ const styles = stylex.create({
     color: {
       default: colors.accentText,
       ':hover': colors.accentText,
-    },
-    backgroundColor: {
-      default: 'transparent',
-      ':hover': 'transparent',
     },
   },
   label: {

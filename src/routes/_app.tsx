@@ -242,8 +242,8 @@ const styles = stylex.create({
     },
     overflowX: 'auto',
     scrollbarWidth: 'none',
+    '--pill-color': colors.surfaceHover,
     '::before': {
-      backgroundColor: colors.surfaceHover,
       boxShadow: `inset 0 1px 0 ${colors.glassHighlight}`,
     },
   },
