@@ -72,7 +72,7 @@ function RequestPage() {
   if (t.jellyfinId) return <Navigate {...titleLink(t.jellyfinId, t.name)} replace />
 
   return (
-    <article {...stylex.props(detail.page)}>
+    <article key={`${type}/${tmdbId}`} {...stylex.props(detail.page)}>
       <DetailHero
         backdrop={t.backdrop ? { url: t.backdrop } : null}
         tile={t.poster ? { url: t.poster } : null}
