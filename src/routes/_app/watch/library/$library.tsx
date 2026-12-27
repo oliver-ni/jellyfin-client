@@ -83,14 +83,7 @@ function LibraryPage() {
 
   const update = (patch: Partial<LibrarySearch>) =>
     void navigate({
-      search: (prev) => {
-        const next: LibrarySearch = { ...prev, ...patch }
-        for (const k of Object.keys(next) as (keyof LibrarySearch)[]) {
-          const v = next[k]
-          if (v === undefined || v === false || (Array.isArray(v) && v.length === 0)) delete next[k]
-        }
-        return next
-      },
+      search: (prev) => ({ ...prev, ...patch }),
       replace: true,
       resetScroll: true,
     })
