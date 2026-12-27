@@ -105,11 +105,11 @@ Sign in with server `http://localhost:8096`, user `devin`, password `devin`. Hai
 
 ## Regenerate the API client
 
-`api/openapi.json` is a pinned copy of the server's `/api-docs/openapi.json` with the `servers` entry removed.
+`src/api/gen` holds only the endpoints listed in `openapi-ts.config.ts`, generated from a running
+server's own API description:
 
 ```sh
-curl -s "$JELLYFIN_URL/api-docs/openapi.json" | jq 'del(.servers)' > api/openapi.json
-npm run generate
+JELLYFIN_URL=http://localhost:8096 npm run generate
 ```
 
 ## Scripts
