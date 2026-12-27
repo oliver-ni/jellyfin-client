@@ -52,7 +52,6 @@ export function Standing({ standing: s, size }: { standing: StandingValue; size?
   return (
     <Progress
       size={size}
-      title={s.downloads.map((d) => d.title).join('\n')}
       value={{
         state: s.downloads.length ? 'downloading' : null,
         fraction: here ? here / total : downloaded,

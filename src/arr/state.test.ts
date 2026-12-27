@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { Episode, Series } from './api'
-import { count, episodeState, leading, untrackedState } from './state'
+import {
+  count,
+  episodeState,
+  leading,
+  movieStanding,
+  showStanding,
+  tracked,
+  untrackedState,
+} from './state'
 
 const NOW = new Date('2026-12-27T00:00:00Z')
 
@@ -69,5 +77,61 @@ describe('leading', () => {
     expect(leading(count(['here', 'unaired', 'missing', 'here']))).toBe('missing')
     expect(leading(count(['here', 'downloading', 'missing']))).toBe('downloading')
     expect(leading(count([]))).toBeUndefined()
+  })
+})
+
+describe('showStanding', () => {
+  const episodes = [
+    episode({ id: 1, hasFile: true }),
+    episode({ id: 7, episodeNumber: 2 }),
+    episode({ id: 8, episodeNumber: 3, lastSearchTime: '2026-12-26T00:00:00Z' }),
+    episode({ id: 9, episodeNumber: 4, airDateUtc: '2027-01-03T00:00:00Z' }),
+    episode({ id: 10, seasonNumber: 2 }),
+    episode({ id: 11, seasonNumber: 0 }),
+  ]
+  const search = { at: '2026-12-26T00:00:00Z', releases: [], seriesId: 1, episodeIds: [8] }
+  const pack = [...queued, { ...queued[0], id: 2, episodeId: 8 }].map((q) => ({
+    ...q,
+    downloadId: 'x',
+  }))
+
+  it('counts the asked seasons and says what the missing ones are waiting on', () => {
+    const s = showStanding(series, episodes, queued, [search], [1], NOW)
+    expect(s.counts).toMatchObject({ here: 1, downloading: 1, missing: 1, unaired: 1 })
+    expect(tracked(s)).toBe(4)
+    expect(s.downloads).toEqual(queued)
+    expect(s.searches).toEqual([search])
+    expect(s.lastSearch).toBe('2026-12-26T00:00:00Z')
+    expect(s.nextAir).toBe('2027-01-03T00:00:00Z')
+  })
+
+  it('takes every season but the specials when none is named', () => {
+    expect(tracked(showStanding(series, episodes, [], [], undefined, NOW))).toBe(5)
+  })
+
+  it('counts a season pack as one download', () => {
+    expect(showStanding(series, episodes, pack, [], [1], NOW).downloads).toHaveLength(1)
+  })
+})
+
+describe('movieStanding', () => {
+  const movie = { id: 3, tmdbId: 949, monitored: true, hasFile: false, isAvailable: true }
+  const search = { at: '2026-12-26T00:00:00Z', releases: [], movieId: 3 }
+
+  it('is missing with its searches once released, and unaired before', () => {
+    const s = movieStanding(movie, [], [search, { ...search, movieId: 4 }])
+    expect(leading(s.counts)).toBe('missing')
+    expect(s.searches).toEqual([search])
+    expect(leading(movieStanding({ ...movie, isAvailable: false }, [], []).counts)).toBe('unaired')
+  })
+
+  it('is downloading with its own queue rows', () => {
+    const queue = [
+      { ...queued[0], episodeId: undefined, movieId: 3 },
+      { ...queued[0], id: 2, episodeId: undefined, movieId: 4 },
+    ]
+    const s = movieStanding(movie, queue, [])
+    expect(leading(s.counts)).toBe('downloading')
+    expect(s.downloads).toEqual([queue[0]])
   })
 })

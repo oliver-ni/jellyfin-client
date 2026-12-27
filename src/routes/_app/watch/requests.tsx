@@ -137,6 +137,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           ]
             .filter(Boolean)
             .join(' · ')}
+          title={standing.downloads.map((d) => d.title).join('\n') || undefined}
         >
           <Standing standing={standing} />
         </RequestRow>
