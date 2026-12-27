@@ -13,7 +13,8 @@ function series(tvdbId = 72454): Series {
       { tvdbId: 1215, season: 34, number: 29, absolute: 1215 },
       { tvdbId: 1222, season: 35, number: 1, absolute: 1222 },
       { tvdbId: 999, season: 0, number: 1, absolute: null },
-    ].map((e) => ({
+    ].map((e, id) => ({
+      id,
       ...e,
       hasFile: true,
       monitored: true,

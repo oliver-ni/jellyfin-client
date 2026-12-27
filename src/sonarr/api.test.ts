@@ -6,6 +6,7 @@ const AIRED = '2026-12-20T00:00:00Z'
 const UNAIRED = '2027-01-02T12:00:00Z'
 
 const episode = (season: number, number: number, over: Partial<Episode> = {}): Episode => ({
+  id: season * 100 + number,
   tvdbId: null,
   season,
   number,
@@ -70,19 +71,22 @@ describe('holdup', () => {
     expect(holdup([1], s, null, {}, NOW).group).toBe('downloading')
   })
 
-  it('says why the last search took nothing, once when the seasons share it', () => {
-    const s = series([episode(1, 1), episode(2, 1)])
-    const search = (reason: string | null) => ({ at: AIRED, reason })
-    const message = 'WEBDL-720p is not wanted in profile (4 releases)'
-    const low = search(message)
-    const none = search('No copies found')
-    const text = 'No suitable copies found'
-    expect(holdup([1, 2], s, null, { 1: low, 2: low }, NOW)).toEqual({ text, details: message })
-    expect(holdup([1, 2], s, null, { 1: low, 2: none }, NOW)).toEqual({
-      text,
-      details: `Season 1: ${message}\nSeason 2: No copies found`,
+  it('sums up the searches that covered a missing episode', () => {
+    const s = series([here, episode(1, 2), episode(2, 1)])
+    const rejected = { title: 'a', rejections: ['WEBDL-720p is not wanted in profile'] }
+    const search = (episodes: number[], releases = [rejected]) => ({
+      at: AIRED,
+      episodes,
+      releases,
     })
-    expect(holdup([1, 2], s, null, { 1: none, 2: none }, NOW)).toEqual({ text: 'No copies found' })
-    expect(holdup([1], s, null, { 1: search(null) }, NOW).text).toBe('Not searched yet')
+    const all = { S01: search([101, 102]), 'S01E01 (1)': search([101]), S02: search([201], []) }
+    expect(holdup([1, 2], s, null, all, NOW)).toMatchObject({
+      text: '1 release found, rejected',
+      searches: [{ name: 'Season 1' }, { name: 'Season 2' }],
+    })
+    expect(holdup([2], s, null, all, NOW)).toEqual({ text: 'No releases found' })
+    const more = { S01: search([102], [rejected, { title: 'b', rejections: [] }]) }
+    expect(holdup([1], s, null, more, NOW).text).toBe('2 releases found, 1 accepted')
+    expect(holdup([1], s, null, {}, NOW).text).toBe('Not searched yet')
   })
 })

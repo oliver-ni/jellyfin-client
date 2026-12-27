@@ -114,7 +114,7 @@ function RequestList({ user }: { user: SeerrUser }) {
   })
   const entries = idle.map(({ r, title, c, group }) => {
     const why = holdups.get(titleKey(r))
-    const film = group === 'missing' ? reasons?.movie[r.radarrId ?? 0]?.reason : null
+    const film = group === 'missing' ? reasons?.movie[r.radarrId ?? 0] : null
     return {
       key: titleKey(r),
       group: why?.group ?? group,
@@ -131,7 +131,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           request={r}
           title={title}
           coverage={c}
-          holdup={why ?? (film ? outcome(film) : null)}
+          holdup={why ?? (film ? outcome([film]) : null)}
           requester={everyone ? r.requestedBy : null}
         />
       ),
@@ -201,7 +201,7 @@ interface RowProps {
   request: Request
   title: Pick<Title, 'name' | 'year' | 'poster'> | undefined
   coverage: Coverage | null
-  holdup: Pick<Holdup, 'text' | 'details'> | null
+  holdup: Pick<Holdup, 'text' | 'searches'> | null
   requester: string | null
 }
 
@@ -210,8 +210,13 @@ const requestLink = (r: Request, title: RowProps['title']) =>
     ? titleLink(r.jellyfinId, title?.name)
     : ({ to: '/watch/request/$type/$tmdbId', params: { type: r.type, tmdbId: r.tmdbId } } as const)
 
-function TitleRow({ request: r, title, coverage: c, holdup, requester }: RowProps) {
-  const bar = requestProgress(r, c, holdup)
+function TitleRow({ request: r, title, coverage: c, holdup: why, requester }: RowProps) {
+  const bar = requestProgress(r, c, why)
+  const holdup = why && (
+    <span {...stylex.props(styles.holdup)}>
+      <Reason {...why} />
+    </span>
+  )
   return (
     <RequestRow
       link={requestLink(r, title)}
@@ -225,11 +230,9 @@ function TitleRow({ request: r, title, coverage: c, holdup, requester }: RowProp
         <span {...stylex.props(styles.failed)}>Failed</span>
       ) : bar ? (
         <Progress value={bar} title={releaseNames(r.downloads)} />
-      ) : holdup ? (
-        <span {...stylex.props(styles.holdup)}>
-          <Reason {...holdup} />
-        </span>
-      ) : null}
+      ) : (
+        holdup
+      )}
     </RequestRow>
   )
 }
@@ -244,13 +247,13 @@ const styles = stylex.create({
     flexWrap: 'wrap',
     gap: space.sm,
   },
-  holdup: {
-    fontSize: 13,
-    color: colors.textMuted,
-  },
   failed: {
     fontSize: 13,
     fontWeight: 500,
     color: colors.danger,
+  },
+  holdup: {
+    fontSize: 13,
+    color: colors.textMuted,
   },
 })

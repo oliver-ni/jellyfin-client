@@ -7,7 +7,7 @@
 
 import { formatDate, timeAgo } from '@/lib/format'
 import type { RequestGroup } from '@/lib/request-groups'
-import { outcome, seasonReasons, type SeasonReasons } from '@/lib/request-reasons'
+import { outcome, searchesFor, type NamedSearch, type SeriesSearches } from '@/lib/request-reasons'
 
 const BASE = '/sonarr/api/v3'
 
@@ -15,6 +15,7 @@ const BASE = '/sonarr/api/v3'
 export type QueueState = 'downloading' | 'blocked' | 'failed'
 
 export interface Episode {
+  id: number
   tvdbId: number | null
   season: number
   number: number
@@ -98,6 +99,7 @@ export async function series(id: number): Promise<Series> {
     monitored: raw.monitored,
     seasons: raw.seasons.map((s) => ({ number: s.seasonNumber, monitored: s.monitored })),
     episodes: episodes.map((e) => ({
+      id: e.id,
       tvdbId: e.tvdbId ?? null,
       season: e.seasonNumber,
       number: e.episodeNumber,
@@ -113,8 +115,8 @@ export async function series(id: number): Promise<Series> {
 
 export interface Holdup {
   text: string
-  /** What the apps said about the releases they turned down, a line each. */
-  details?: string
+  /** The searches behind `text`, when that's what it is about. */
+  searches?: NamedSearch[]
   /**
    * Where Sonarr knows better than Seerr which group the request belongs in: it is fetching a
    * release Seerr's copy of the queue has not caught up to, or everything that has aired is here.
@@ -125,7 +127,7 @@ export interface Holdup {
 /**
  * Why the requested `seasons` aren't in the library, as far as Sonarr can tell: it isn't watching
  * them, a download is stuck at import (or failed, or still running), it looked and took nothing
- * (for the reason in `reasons`, when that's known) or hasn't looked, they haven't aired, or it has
+ * (with what it found from `searches`, when that's known) or hasn't looked, they haven't aired, or it has
  * them and Jellyfin hasn't caught up. `owned` is how many episodes Jellyfin has per season number,
  * when known.
  */
@@ -133,7 +135,7 @@ export function holdup(
   seasons: number[],
   s: Series,
   owned: ReadonlyMap<number, number> | null = null,
-  reasons: SeasonReasons = {},
+  searches: SeriesSearches = {},
   now = new Date(),
 ): Holdup {
   const watched = s.seasons.filter((x) => s.monitored && x.monitored && seasons.includes(x.number))
@@ -148,11 +150,11 @@ export function holdup(
   const aired = missing.filter(hasAired)
   const wanted = aired.filter((e) => e.monitored)
   if (wanted.length > 0) {
-    const why = seasonReasons(
-      wanted.map((e) => e.season),
-      reasons,
+    const made = searchesFor(
+      wanted.map((e) => e.id),
+      searches,
     )
-    if (why) return outcome(why)
+    if (made.length > 0) return outcome(made)
     const last = wanted
       .flatMap((e) => e.lastSearch ?? [])
       .sort()

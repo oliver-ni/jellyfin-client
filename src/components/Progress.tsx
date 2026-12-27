@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import type { NamedSearch } from '@/lib/request-reasons'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { Reason } from './Reason'
 
@@ -12,8 +13,8 @@ export interface ProgressValue {
   label: string
   /** How far along: `42% · 12m left`. */
   detail: string
-  /** Shown on hover or tap over `detail`. */
-  more?: string
+  /** The searches `detail` sums up. */
+  searches?: NamedSearch[]
 }
 
 /**
@@ -34,7 +35,7 @@ export function Progress({
     <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
       {value.label}
       <span {...stylex.props(styles.detail)}>
-        <Reason text={value.detail} details={value.more} />
+        <Reason text={value.detail} searches={value.searches} />
       </span>
       <span {...stylex.props(styles.track)}>
         <span

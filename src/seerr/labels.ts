@@ -150,7 +150,7 @@ export function progress(
 export function requestProgress(
   r: Request,
   c: Coverage | null,
-  holdup: Pick<Holdup, 'text' | 'details'> | null = null,
+  holdup: Pick<Holdup, 'text' | 'searches'> | null = null,
 ): Progress | null {
   switch (r.status) {
     case 'pending':
@@ -172,6 +172,6 @@ export function requestProgress(
     detail: download
       ? `${fetching(download.state)} · ${download.detail}`
       : (holdup?.text ?? `${missing} missing`),
-    more: download ? undefined : holdup?.details,
+    searches: download ? undefined : holdup?.searches,
   }
 }

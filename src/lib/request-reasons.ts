@@ -1,23 +1,28 @@
 /**
- * Why Sonarr's and Radarr's last searches downloaded nothing (`WEBDL-720p is not wanted in profile (4 releases)`). Neither app
- * keeps that, so whoever hosts the client may collect it and serve it at `/request-reasons.json`;
+ * What Sonarr's and Radarr's latest searches found, and why they rejected it. Neither app keeps
+ * that, so whoever hosts the client may collect it and serve it at `/request-reasons.json`;
  * without the file nothing is known.
  */
 
 import { queryOptions } from '@tanstack/react-query'
 
-interface Search {
-  at: string
-  /** A line per message; `null` when the search did find something to download. */
-  reason: string | null
+export interface Release {
+  title: string
+  /** The app's own messages; empty when it accepted the release. */
+  rejections: string[]
 }
 
-/** By season number. */
-export type SeasonReasons = Record<string, Search>
+export interface Search {
+  at: string
+  releases: Release[]
+}
+
+/** By what Sonarr searched for: `S02`, or `S02E05 (17)` with the absolute number. */
+export type SeriesSearches = Record<string, Search & { episodes: number[] }>
 
 export interface Reasons {
   /** By Sonarr's series id. */
-  tv: Record<string, SeasonReasons>
+  tv: Record<string, SeriesSearches>
   /** By Radarr's movie id. */
   movie: Record<string, Search>
 }
@@ -37,26 +42,25 @@ export const requestReasonsQuery = () =>
     retry: false,
   })
 
-const NOT_FOUND = 'No copies found'
-
-/** A search's outcome in a line, with the apps' messages as its `details` when it found something. */
-export function outcome(reason: string): { text: string; details?: string } {
-  const lines = reason.split('\n').map((l) => l.replace(/^Season \d+: /, ''))
-  return lines.every((l) => l === NOT_FOUND)
-    ? { text: NOT_FOUND }
-    : { text: 'No suitable copies found', details: reason }
+export interface NamedSearch extends Search {
+  /** What was searched for, unless it's the film itself. */
+  name?: string
 }
 
-/** The reason the `seasons` share, or each one's own on a line of its season. */
-export function seasonReasons(seasons: number[], reasons: SeasonReasons): string | null {
-  const distinct = [...new Set(seasons)].sort((a, b) => a - b)
-  const known = distinct.flatMap((n) => {
-    const reason = reasons[n]?.reason
-    return reason ? [{ n, reason }] : []
-  })
-  if (known.length === 0) return null
-  if (known.length === distinct.length && known.every((k) => k.reason === known[0].reason)) {
-    return known[0].reason
-  }
-  return known.map((k) => `Season ${k.n}: ${k.reason}`).join('\n')
+/** What `searches` came to in a line, with the searches themselves when they found something. */
+export function outcome(searches: NamedSearch[]): { text: string; searches?: NamedSearch[] } {
+  const releases = searches.flatMap((s) => s.releases)
+  const found = new Set(releases.map((r) => r.title)).size
+  if (found === 0) return { text: 'No releases found' }
+  const accepted = new Set(releases.filter((r) => !r.rejections.length).map((r) => r.title)).size
+  const verdict = accepted ? `${accepted} accepted` : found === 1 ? 'rejected' : 'all rejected'
+  return { text: `${found} ${found === 1 ? 'release' : 'releases'} found, ${verdict}`, searches }
+}
+
+/** The searches that covered any of `episodes` (Sonarr's ids), in season order. */
+export function searchesFor(episodes: number[], searches: SeriesSearches): NamedSearch[] {
+  return Object.entries(searches)
+    .filter(([, s]) => s.episodes.some((id) => episodes.includes(id)))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([name, s]) => ({ ...s, name: name.replace(/^S0*(\d+)$/, 'Season $1') }))
 }
