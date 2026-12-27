@@ -26,7 +26,7 @@ import {
   type Order,
 } from '@/lib/library'
 import { queries } from '@/lib/queries'
-import { getSession, useRequiredSession } from '@/lib/session'
+import { useRequiredSession } from '@/lib/session'
 import { focus } from '@/theme/focus'
 import { glass } from '@/theme/glass'
 import { list } from '@/theme/list'
@@ -35,13 +35,10 @@ import { colors, radii, sizes, space } from '@/theme/tokens.stylex'
 
 export const Route = createFileRoute('/_app/watch/library/$library')({
   validateSearch: validateLibrarySearch,
-  loader: async ({ context: { queryClient }, params }) => {
+  loader: async ({ context: { queryClient, session }, params }) => {
     const id = idFromHandle(params.library)
     if (!id) throw notFound()
-    const session = getSession()
-    const views = session
-      ? await queryClient.ensureQueryData(queries.views(session.userId)).catch(() => null)
-      : null
+    const views = await queryClient.ensureQueryData(queries.views(session.userId)).catch(() => null)
     return { id, name: views?.Items?.find((v) => v.Id === id)?.Name ?? null }
   },
   head: ({ loaderData }) => titleHead(loaderData?.name),
