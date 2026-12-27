@@ -56,7 +56,7 @@ export function EpisodeWatcherAvatars({
   )
 }
 
-/** A person's first letter, ringed by how far into the episode they are; gray with no ring once they finish. */
+/** A person's first letter, ringed by how far into the episode they are; a check replaces the ring once they finish. */
 function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
   const center = size / 2
   const finished = percent === 100
@@ -67,7 +67,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       height={size}
       role="img"
       aria-label={`${name}, ${percent}% watched`}
-      {...stylex.props(styles.avatar, finished && styles.finished)}
+      {...stylex.props(styles.avatar)}
     >
       <circle cx={center} cy={center} r={center - 3} fill={color} />
       {!finished && (
@@ -92,6 +92,12 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       >
         {name.slice(0, 1).toUpperCase()}
       </text>
+      {finished && (
+        <g transform={`translate(${size - 4.5} ${size - 4.5})`}>
+          <circle r={5} {...stylex.props(styles.badge)} />
+          <path d="M-2.1 0.1 L-0.6 1.6 L2.2 -1.4" {...stylex.props(styles.check)} />
+        </g>
+      )}
     </svg>
   )
 }
@@ -115,8 +121,15 @@ const styles = stylex.create({
     color: colors.textMuted,
   },
   avatars: { display: 'flex', alignItems: 'center', gap: space.xs },
-  avatar: { flexShrink: 0 },
-  finished: { filter: 'grayscale(1)', opacity: 0.5 },
+  avatar: { flexShrink: 0, overflow: 'visible' },
+  badge: { fill: colors.progress, stroke: colors.bg, strokeWidth: 1.5 },
+  check: {
+    fill: 'none',
+    stroke: colors.accentText,
+    strokeWidth: 1.4,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+  },
   ring: { fill: 'none', strokeWidth: 2 },
   track: { stroke: colors.borderStrong },
   arc: { stroke: colors.progress },
