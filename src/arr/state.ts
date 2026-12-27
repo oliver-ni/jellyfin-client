@@ -170,7 +170,7 @@ export const untrackedStanding = (inLibrary: boolean, requests: string[]): Stand
  * Seerr's `requests`. A request still waiting on an admin speaks for what they've been told to
  * skip, since Sonarr only starts wanting a season once it is approved.
  */
-export const settled = (known: Standing | undefined, inLibrary: boolean, requests: string[]) =>
-  known && tracked(known) && !(open(known) && requests.includes('pending'))
-    ? known
-    : untrackedStanding(inLibrary, requests)
+export function settled(known: Standing | undefined, inLibrary: boolean, requests: string[]) {
+  if (!known || !tracked(known)) return untrackedStanding(inLibrary, requests)
+  return open(known) && requests.includes('pending') ? untrackedStanding(false, requests) : known
+}

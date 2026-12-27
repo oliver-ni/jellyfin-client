@@ -210,6 +210,7 @@ describe('settled', () => {
 
   it('is requested while a skipped season waits on an admin', () => {
     expect(leading(settled(skipped, false, ['pending']).counts)).toBe('requested')
+    expect(leading(settled(skipped, true, ['pending']).counts)).toBe('requested')
   })
 
   it('falls to Jellyfin and the requests for what Sonarr has no episodes of', () => {
