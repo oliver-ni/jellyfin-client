@@ -79,10 +79,9 @@ function RequestList({ user }: { user: SeerrUser }) {
     if (!standing) return []
     const link = item?.Id ? titleLink(item.Id, title?.name) : requestLink(r)
     const name = title?.name ?? 'Unknown title'
-    return {
-      key: titleKey(r),
-      group: leading(standing.counts) ?? 'absent',
-      card: (
+    const group = leading(standing.counts) ?? 'absent'
+    const content =
+      group === 'here' ? (
         <Card
           link={link}
           image={{ url: title?.poster }}
@@ -91,8 +90,7 @@ function RequestList({ user }: { user: SeerrUser }) {
             r.type === 'tv' && standing.tracked ? episodeCount(standing.tracked) : title?.year
           }
         />
-      ),
-      row: (
+      ) : (
         <RequestRow
           link={link}
           poster={title?.poster}
@@ -109,8 +107,8 @@ function RequestList({ user }: { user: SeerrUser }) {
         >
           <Standing standing={standing} style={styles.standing} />
         </RequestRow>
-      ),
-    }
+      )
+    return { key: titleKey(r), group, content }
   })
   const total = requests.data?.length
 
