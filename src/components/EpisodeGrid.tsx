@@ -232,7 +232,7 @@ const styles = stylex.create({
     fontWeight: 600,
     backgroundColor: colors.bg,
     // Hides the tiles scrolling between the name and the top of the window.
-    boxShadow: `0 calc(-1 * ${sizes.navHeight}) 0 ${colors.bg}`,
+    boxShadow: `0 calc(-0.5 * ${sizes.navHeight}) 0 ${colors.bg}, 0 calc(-1 * ${sizes.navHeight}) 0 ${colors.bg}`,
   },
   grid: {
     display: 'grid',
