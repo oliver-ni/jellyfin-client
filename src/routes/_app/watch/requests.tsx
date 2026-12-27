@@ -1,6 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { holdup, type Holdup } from '@/arr/holdup'
+import { arrQueries } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { Card } from '@/components/Card'
 import { Notice } from '@/components/Notice'
@@ -29,8 +31,6 @@ import { MEDIA_TYPE_LABEL, episodes, releaseNames, requestProgress } from '@/see
 import { Progress } from '@/components/Progress'
 import { Reason } from '@/components/Reason'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
-import { holdup, type Holdup } from '@/sonarr/api'
-import { sonarrQueries } from '@/sonarr/queries'
 import { list } from '@/theme/list'
 import { colors, space } from '@/theme/tokens.stylex'
 
@@ -96,20 +96,25 @@ function RequestList({ user }: { user: SeerrUser }) {
     return { r, title, c, group: requestGroup(r, c) }
   })
   // Why a show isn't here yet is Sonarr's to say, when there is one to ask.
-  const sonarr = useQuery(sonarrQueries.configured())
-  const coming = idle.flatMap(({ r, group }) =>
-    sonarr.data && r.sonarrId !== null && isComing(group) ? [r] : [],
-  )
+  const sonarr = useQuery(arrQueries.series()).data
+  const queue = useQuery({ ...arrQueries.sonarrQueue(), enabled: sonarr !== undefined }).data
+  const coming = idle.flatMap(({ r, group }) => {
+    const series = isComing(group) && sonarr?.find((s) => s.id === r.sonarrId)
+    return series ? [{ r, series }] : []
+  })
   const reasons = useQuery(requestReasonsQuery()).data
   const holdups = useQueries({
-    queries: coming.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
+    queries: coming.map(({ series }) => arrQueries.episodes(series.id)),
     combine: (results) =>
       new Map(
-        results.flatMap((s, i) => {
-          const r = coming[i]
+        results.flatMap((episodes, i) => {
+          const { r, series } = coming[i]
+          if (!episodes.data || !queue) return []
           const here = owned.bySeries.get(r.jellyfinId ?? '') ?? new Map()
-          const why = reasons?.tv[r.sonarrId ?? 0]
-          return s.data ? [[titleKey(r), holdup(r.seasons, s.data, here, why)] as const] : []
+          const why = reasons?.tv[series.id]
+          return [
+            [titleKey(r), holdup(r.seasons, series, episodes.data, queue, here, why)] as const,
+          ]
         }),
       ),
   })

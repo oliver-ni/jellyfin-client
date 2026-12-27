@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Throwaway Jellyfin + Seerr + Sonarr for development: generates a small media library with
-# ffmpeg, completes the setup wizards, and gives Sonarr the incomplete show so Seerr hands
-# requests to it. Sonarr has no indexer, so nothing ever downloads: the requests stay stuck,
+# Throwaway Jellyfin + Seerr + Sonarr + Radarr for development: generates a small media library with
+# ffmpeg, completes the setup wizards, and gives Sonarr the incomplete show and Radarr a film so Seerr
+# hands requests to them. Neither has an indexer, so nothing ever downloads: the requests stay stuck,
 # which is the state worth looking at. Safe to re-run; every step is skipped once done. Sign in
 # at http://localhost:8096 as devin / devin.
 set -euo pipefail
@@ -11,6 +11,8 @@ JF=http://localhost:8096
 SEERR=http://localhost:5055/api/v1
 SONARR=http://localhost:8989
 SONARR_KEY=''
+RADARR=http://localhost:7878
+RADARR_KEY=''
 USER=devin
 PASS=devin
 AUTH='MediaBrowser Client="seed", Device="seed", DeviceId="seed", Version="1"'
@@ -110,6 +112,23 @@ sonarr() {
   echo "sonarr: ready"
 }
 
+rd() { # rd <method> <path> [json]
+  curl -sf -X "$1" "$RADARR/api/v3$2" -H "X-Api-Key: $RADARR_KEY" -H 'Content-Type: application/json' ${3:+--data "$3"}
+}
+
+radarr() {
+  wait_for "$RADARR/ping" 180
+  RADARR_KEY=$(sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' data/radarr/config.xml)
+  rd GET /rootfolder | jq -e 'any(.path == "/media/movies")' >/dev/null ||
+    rd POST /rootfolder '{"path":"/media/movies"}' >/dev/null
+  # Heat at the folder Jellyfin already indexes, so Radarr finds its file there.
+  rd GET /movie | jq -e 'any(.tmdbId == 949)' >/dev/null ||
+    rd GET '/movie/lookup/tmdb?tmdbId=949' |
+    jq '. + {path: "/media/movies/Heat (1995)", qualityProfileId: 1, monitored: true, addOptions: {searchForMovie: false}}' |
+    rd POST /movie @- >/dev/null
+  echo "radarr: ready"
+}
+
 se() { # se <method> <path> [json]
   curl -sf -b "$JAR" -c "$JAR" -X "$1" "$SEERR$2" -H 'Content-Type: application/json' ${3:+--data "$3"}
 }
@@ -131,6 +150,8 @@ seerr() {
   fi
   [ "$(se GET /settings/sonarr | jq length)" != 0 ] ||
     se POST /settings/sonarr "{\"name\":\"Sonarr\",\"hostname\":\"sonarr\",\"port\":8989,\"apiKey\":\"$SONARR_KEY\",\"useSsl\":false,\"baseUrl\":\"\",\"activeProfileId\":1,\"activeProfileName\":\"Any\",\"activeDirectory\":\"/media/anime\",\"activeAnimeProfileId\":1,\"activeAnimeProfileName\":\"Any\",\"activeAnimeDirectory\":\"/media/anime\",\"tags\":[],\"animeTags\":[],\"is4k\":false,\"isDefault\":true,\"enableSeasonFolders\":true,\"preventSearch\":true,\"syncEnabled\":false}" >/dev/null
+  [ "$(se GET /settings/radarr | jq length)" != 0 ] ||
+    se POST /settings/radarr "{\"name\":\"Radarr\",\"hostname\":\"radarr\",\"port\":7878,\"apiKey\":\"$RADARR_KEY\",\"useSsl\":false,\"baseUrl\":\"\",\"activeProfileId\":1,\"activeProfileName\":\"Any\",\"activeDirectory\":\"/media/movies\",\"minimumAvailability\":\"released\",\"tags\":[],\"is4k\":false,\"isDefault\":true,\"preventSearch\":true,\"syncEnabled\":false}" >/dev/null
   rm -f "$JAR"
 }
 
@@ -139,4 +160,5 @@ mkdir -p data/seerr # Seerr runs unprivileged; Docker would otherwise create thi
 docker compose up -d
 jellyfin
 sonarr
+radarr
 seerr

@@ -3,6 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/react-router'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
+import { useSonarrSeries } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
 import { EpisodeList } from '@/components/EpisodeList'
@@ -16,7 +17,7 @@ import { Rail } from '@/components/Rail'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { useSettled } from '@/hooks/useSettled'
 import { plainText } from '@/lib/format'
-import { absoluteNumbers, numberEpisodes } from '@/lib/episode-numbering'
+import { absoluteNumbers, isContinuousAnime, numberEpisodes } from '@/lib/episode-numbering'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
@@ -27,7 +28,6 @@ import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
 import { SeasonHeader } from '@/seerr/SeasonHeader'
-import { useSonarrSeries } from '@/sonarr/queries'
 import { detail } from '@/theme/detail'
 import { episode as ep } from '@/theme/episode'
 import { sizes, space } from '@/theme/tokens.stylex'
@@ -152,8 +152,8 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const navigate = useNavigate()
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
-  const sonarr = useSonarrSeries(title?.sonarrId ?? null)
-  const numbers = absoluteNumbers(sonarr)
+  const tvdbId = Number(series.ProviderIds?.Tvdb)
+  const numbers = absoluteNumbers(useSonarrSeries(isContinuousAnime(tvdbId) ? { tvdbId } : null))
   const allEpisodes = useQuery({
     ...queries.episodes(userId, series.Id ?? ''),
     enabled: numbers !== null,

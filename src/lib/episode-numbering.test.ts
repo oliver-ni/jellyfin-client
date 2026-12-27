@@ -1,27 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { Series } from '@/sonarr/api'
+import type { Episode, Series } from '@/arr/api'
 import { absoluteNumbers, episodeRangeStart, numberEpisodes } from './episode-numbering'
 
-function series(tvdbId = 72454): Series {
+function series(tvdbId = 72454): { series: Series; episodes: Episode[] } {
   return {
-    tvdbId,
-    type: 'anime',
-    monitored: true,
-    seasons: [],
+    series: { id: 1, tvdbId, tmdbId: 0, seriesType: 'anime', monitored: true, seasons: [] },
     episodes: [
-      { tvdbId: 101, season: 1, number: 1, absolute: 1 },
-      { tvdbId: 1215, season: 34, number: 29, absolute: 1215 },
-      { tvdbId: 1222, season: 35, number: 1, absolute: 1222 },
-      { tvdbId: 999, season: 0, number: 1, absolute: null },
-    ].map((e, id) => ({
-      id,
-      ...e,
-      hasFile: true,
-      monitored: true,
-      airDate: null,
-      lastSearch: null,
-      queue: null,
-    })),
+      { tvdbId: 101, seasonNumber: 1, episodeNumber: 1, absoluteEpisodeNumber: 1 },
+      { tvdbId: 1215, seasonNumber: 34, episodeNumber: 29, absoluteEpisodeNumber: 1215 },
+      { tvdbId: 1222, seasonNumber: 35, episodeNumber: 1, absoluteEpisodeNumber: 1222 },
+      { tvdbId: 999, seasonNumber: 0, episodeNumber: 1 },
+    ].map((e, id) => ({ id, seriesId: 1, title: '', hasFile: true, monitored: true, ...e })),
   }
 }
 
@@ -51,19 +40,21 @@ describe('continuous anime numbering', () => {
 
   it('does not infer absolute numbering for seasonal anime or non-anime', () => {
     expect(absoluteNumbers(series(305074))).toBeNull() // My Hero Academia: distinct AniDB runs
-    expect(absoluteNumbers({ ...series(), type: 'standard' })).toBeNull()
+    expect(
+      absoluteNumbers({ ...series(), series: { ...series().series, seriesType: 'standard' } }),
+    ).toBeNull()
     expect(absoluteNumbers(undefined)).toBeNull()
   })
 
   it('rejects duplicate numbers instead of guessing a reset or offset', () => {
     const s = series()
-    s.episodes[1].absolute = 1
+    s.episodes[1].absoluteEpisodeNumber = 1
     expect(absoluteNumbers(s)).toBeNull()
   })
 
   it('does not let an unnumbered future episode hide known library episodes', () => {
     const s = series()
-    s.episodes[2].absolute = null
+    s.episodes[2].absoluteEpisodeNumber = undefined
     expect(absoluteNumbers(s)?.get('1215')).toBe(1215)
     expect(
       numberEpisodes([{ ParentIndexNumber: 35, IndexNumber: 1 }], absoluteNumbers(s)),
