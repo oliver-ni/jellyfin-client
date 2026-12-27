@@ -5,7 +5,7 @@ import { Check, Play } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import { useCallback, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
+import { useMorph } from '@/hooks/useMorph'
 import {
   audioStreamLabel,
   formatDate,
@@ -17,7 +17,7 @@ import {
   videoStreamLabel,
 } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
-import { itemLink, onPage, playLink } from '@/lib/item-link'
+import { itemLink, playLink } from '@/lib/item-link'
 import { fadeUp, springs, stagger, vanish } from '@/lib/motion'
 import { queries } from '@/lib/queries'
 import { episode as ep, STILL_WIDTH } from '@/theme/episode'
@@ -104,7 +104,6 @@ function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: Episo
     .filter(Boolean)
     .join('  ·  ')
   const rowRef = useRef<HTMLLIElement>(null)
-  const stillRef = useRef<HTMLAnchorElement>(null)
 
   const scrollIntoView = useCallback((behavior: ScrollBehavior) => {
     const row = rowRef.current
@@ -127,19 +126,17 @@ function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: Episo
     return () => cancelAnimationFrame(frame)
   }, [expanded, scrollIntoView])
 
-  const source = useMorphTarget(id, 'landscape', stillRef)
-  useMorphHandoff(stillRef, id, 'landscape', still?.url, (to) => !onPage(to, link))
+  const morph = useMorph(id, 'landscape')
 
   return (
     <m.li
       ref={rowRef}
       variants={fadeUp}
-      initial={source ? false : undefined}
+      initial={morph.active ? false : undefined}
       {...stylex.props(ep.row, styles.row, expanded && styles.rowExpanded, stylex.defaultMarker())}
     >
       <MotionLink
-        ref={stillRef}
-        data-morph={id}
+        style={morph.style}
         {...playLink(episode)}
         aria-label={`Play ${episode.Name ?? 'episode'}`}
         {...stylex.props(focus.ring, ep.still)}

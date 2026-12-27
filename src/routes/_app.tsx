@@ -2,12 +2,11 @@ import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Devices, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Menu, MenuItem, MenuTrigger, Popover, Button as AriaButton } from 'react-aria-components'
 import { BrandMark } from '@/components/BrandMark'
 import { QuickConnectDialog } from '@/components/QuickConnectDialog'
 import { SearchPalette } from '@/components/SearchPalette'
-import { useRouteGhost } from '@/hooks/useRouteGhost'
 import { logout } from '@/lib/auth'
 import { libraryLink } from '@/lib/item-link'
 import { queries } from '@/lib/queries'
@@ -26,11 +25,9 @@ export const Route = createFileRoute('/_app')({
 
 function AppLayout() {
   const session = useSession()
-  const shell = useRef<HTMLDivElement>(null)
-  useRouteGhost(shell, Route.id)
   if (!session) return null
   return (
-    <div ref={shell} {...stylex.props(styles.shell)}>
+    <div {...stylex.props(styles.shell)}>
       <TopNav session={session} />
       <main {...stylex.props(styles.main)}>
         <Outlet />

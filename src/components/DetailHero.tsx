@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { Star } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
-import { useRef, type ReactNode } from 'react'
-import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
+import type { ReactNode } from 'react'
+import { useMorph } from '@/hooks/useMorph'
 import type { ResolvedImage } from '@/lib/images'
 import { fadeUp, pop, stagger } from '@/lib/motion'
 import { media } from '@/theme/media'
@@ -45,9 +45,7 @@ export function DetailHero({
   genres = [],
   children,
 }: DetailHeroProps) {
-  const tileRef = useRef<HTMLDivElement>(null)
-  const source = useMorphTarget(morphId, 'poster', tileRef)
-  useMorphHandoff(tileRef, morphId, 'poster', tile?.url)
+  const morph = useMorph(morphId, 'poster')
 
   return (
     <section {...stylex.props(styles.hero)}>
@@ -67,16 +65,15 @@ export function DetailHero({
       <div {...stylex.props(styles.content)}>
         {tile && (
           <m.div
-            ref={tileRef}
-            data-morph={morphId || undefined}
+            style={morph.style}
             variants={pop}
-            initial={source ? false : 'hidden'}
+            initial={morph.active ? false : 'hidden'}
             animate="show"
             {...stylex.props(styles.tile)}
           >
             <BlurImage
               src={tile.url}
-              placeholderSrc={source?.src}
+              placeholderSrc={morph.src}
               blurhash={tile.blurhash}
               alt=""
               loading="eager"

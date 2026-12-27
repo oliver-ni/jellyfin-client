@@ -1,7 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { Link, type LinkProps } from '@tanstack/react-router'
 import { motion as m } from 'motion/react'
-import type { ReactNode, Ref } from 'react'
+import type { ReactNode } from 'react'
+import { useMorph } from '@/hooks/useMorph'
 import { fadeUp, springs, type MorphShape } from '@/lib/motion'
 import { media } from '@/theme/media'
 import { text } from '@/theme/text'
@@ -16,9 +17,7 @@ export interface CardProps {
   shape?: MorphShape
   /** Rendered width in CSS px; leave unset to fill the parent (a grid cell). */
   width?: number
-  /** Set when the artwork is already on screen as a morph source, so it must not fade in. */
-  settled?: boolean
-  tileRef?: Ref<HTMLDivElement>
+  /** Item the artwork morphs with: the page this card opens shows it as `shape` too. */
   morphId?: string
   /** Overlays on the artwork: badges, progress. */
   children?: ReactNode
@@ -32,22 +31,24 @@ export function Card({
   subtitle,
   shape = 'poster',
   width,
-  settled,
-  tileRef,
   morphId,
   children,
 }: CardProps) {
+  const morph = useMorph(morphId, shape)
   return (
     <m.div
       variants={fadeUp}
-      initial={settled ? false : undefined}
+      initial={morph.active ? false : undefined}
       {...stylex.props(styles.root)}
       style={{ width }}
     >
-      <Link {...link} {...stylex.props(styles.card, stylex.defaultMarker())}>
+      <Link
+        {...link}
+        onClick={() => morph.press(image?.url)}
+        {...stylex.props(styles.card, stylex.defaultMarker())}
+      >
         <m.div
-          ref={tileRef}
-          data-morph={morphId}
+          style={morph.style}
           transition={springs.snappy}
           whileHover={{ scale: 1.035 }}
           whileTap={{ scale: 0.97 }}

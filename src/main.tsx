@@ -16,6 +16,8 @@ const router = createRouter({
   defaultPreload: 'intent',
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
+  // Pages cross-fade and pressed artwork morphs; search-param changes on a page do neither.
+  defaultViewTransition: { types: ({ pathChanged }) => (pathChanged ? [] : false) },
   defaultErrorComponent: LoadError,
   defaultStructuralSharing: true,
 })

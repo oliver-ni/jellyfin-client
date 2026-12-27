@@ -1,10 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
-import { useRef } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useEpisodeCode } from '@/hooks/useEpisodeCode'
-import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
 import { itemImage, landscapeImage } from '@/lib/images'
-import { itemLink, landingId, opensLink } from '@/lib/item-link'
+import { itemLink, landingId } from '@/lib/item-link'
 import type { MorphShape } from '@/lib/motion'
 import { media } from '@/theme/media'
 import { Card } from './Card'
@@ -27,10 +25,6 @@ export function ItemCard({ item, shape = 'poster', width, showProgress }: ItemCa
   const progress = showProgress ? (item.UserData?.PlayedPercentage ?? 0) : 0
   const unplayed = item.UserData?.UnplayedItemCount
   const link = itemLink(item)
-  const morphId = landingId(item)
-  const tile = useRef<HTMLDivElement>(null)
-  const source = useMorphTarget(morphId, shape, tile)
-  useMorphHandoff(tile, morphId, shape, image?.url, (to) => opensLink(to, link))
 
   return (
     <Card
@@ -46,9 +40,7 @@ export function ItemCard({ item, shape = 'poster', width, showProgress }: ItemCa
       }
       shape={shape}
       width={width}
-      settled={source !== null}
-      tileRef={tile}
-      morphId={morphId}
+      morphId={landingId(item)}
     >
       {unplayed ? (
         <span aria-label={`${unplayed} unplayed`} {...stylex.props(media.cornerBadge)}>
