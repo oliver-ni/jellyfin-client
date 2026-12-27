@@ -67,7 +67,11 @@ function RequestList({ user }: { user: SeerrUser }) {
     }),
   })
   // Checked as often as Sonarr and Radarr, so a film that just arrived opens to play.
-  const library = useQuery({ ...queries.titleIds(userId), staleTime: 60_000 })
+  const library = useQuery({
+    ...queries.titleIds(userId),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  })
   const series = useQuery(arrQueries.series())
   const movies = useQuery(arrQueries.movies())
   const sonarrQueue = useQuery(arrQueries.sonarrQueue())
