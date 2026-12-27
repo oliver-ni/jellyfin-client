@@ -61,6 +61,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
   const center = size / 2
   const finished = percent === 100
   const v = new URLSearchParams(location.search).get('mock') ?? sessionStorage.getItem('mock')
+  const place = sessionStorage.getItem('place')
   const bright = `color-mix(in oklab, ${color}, white 30%)`
   const dim = `color-mix(in oklab, ${color} 38%, ${'#0a0a0c'})`
   const full = v === '2' || v === '3' || v === '4'
@@ -72,6 +73,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       role="img"
       aria-label={`${name}, ${percent}% watched`}
       {...stylex.props(styles.avatar)}
+      style={place === 'a' || place === 'b' ? { marginRight: -4 } : undefined}
     >
       <circle cx={center} cy={center} r={r} fill={v === '2' && !finished ? dim : color} />
       {!finished && v === '1' && (
@@ -104,18 +106,26 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
           style={v === '1' ? { stroke: bright } : undefined}
         />
       )}
-      <text
-        x={center}
-        y={center}
-        dy="0.36em"
-        textAnchor="middle"
-        fontSize={Math.round(size * 0.46)}
-        {...stylex.props(styles.letter)}
-      >
-        {name.slice(0, 1).toUpperCase()}
-      </text>
-      {finished && (
-        <g transform={`translate(${size - 4.5} ${size - 4.5})`}>
+      {place !== 'c' && (
+        <text
+          x={center}
+          y={center}
+          dy="0.36em"
+          textAnchor="middle"
+          fontSize={Math.round(size * 0.46)}
+          {...stylex.props(styles.letter)}
+        >
+          {name.slice(0, 1).toUpperCase()}
+        </text>
+      )}
+      {finished && place !== 'c' && (
+        <g
+          transform={
+            place
+              ? `translate(${size - 2.5} ${size - 2.5}) scale(0.75)`
+              : `translate(${size - 4.5} ${size - 4.5})`
+          }
+        >
           <circle r={5} {...stylex.props(styles.badge)} />
           <path d="M-2.1 0.1 L-0.6 1.6 L2.2 -1.4" {...stylex.props(styles.check)} />
         </g>

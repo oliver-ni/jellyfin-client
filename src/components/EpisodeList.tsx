@@ -108,6 +108,7 @@ function EpisodeRow({
   ]
     .filter(Boolean)
     .join('  ·  ')
+  const place = sessionStorage.getItem('place')
   const rowRef = useRef<HTMLLIElement>(null)
   const stillRef = useRef<HTMLAnchorElement>(null)
 
@@ -152,13 +153,21 @@ function EpisodeRow({
         <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" style={media.fill} />
         <span {...stylex.props(media.hoverScrim)}>
           <span {...stylex.props(media.playBadge)}>
-            <Play size={18} weight="fill" />
+            <Play size={16} weight="fill" />
           </span>
         </span>
         {played && !progress && (
           <span {...stylex.props(media.cornerBadge)}>
             <Check size={12} weight="bold" />
           </span>
+        )}
+        {place === 'b' && (
+          <EpisodeWatcherAvatars
+            people={people}
+            size={16}
+            max={4}
+            style={[styles.watcherAvatars, styles.onStill]}
+          />
         )}
         {progress > 0 && (
           <span {...stylex.props(media.progressTrack)}>
@@ -185,7 +194,14 @@ function EpisodeRow({
         </div>
         <div {...stylex.props(styles.subLine)}>
           {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
-          <EpisodeWatcherAvatars people={people} size={22} max={4} style={styles.watcherAvatars} />
+          {place !== 'b' && (
+            <EpisodeWatcherAvatars
+              people={people}
+              size={place === 'a' ? 16 : place === 'c' ? 9 : 22}
+              max={4}
+              style={[styles.watcherAvatars, place === 'a' && styles.overlap]}
+            />
+          )}
         </div>
         {overview && (
           <p {...stylex.props(ep.overview, expanded ? styles.overviewFull : text.clamp2)}>
@@ -278,6 +294,8 @@ const styles = stylex.create({
   watcherAvatars: {
     display: { default: 'none', '@media (max-width: 720px)': 'flex' },
   },
+  overlap: { gap: 0, paddingRight: 4 },
+  onStill: { gap: 0, paddingRight: 4, position: 'absolute', right: 6, bottom: 6, zIndex: 1 },
   titleLink: {
     minWidth: 0,
     borderRadius: radii.xs,
