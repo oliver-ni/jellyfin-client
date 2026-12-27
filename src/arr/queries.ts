@@ -1,7 +1,8 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { radarr, sonarr, type Episode, type Series } from './api'
-import { holdup, type Holdup } from './holdup'
+import { radarr, seriesFor, sonarr, type Episode, type Series } from './api'
+import { movieStanding, settled, showStanding, type Standing } from './state'
 import { requestReasonsQuery } from '@/lib/request-reasons'
+import type { MovieDetails, TvDetails } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
 
 // The lists double as the check for whether the app is there at all, so they are not retried.
@@ -62,11 +63,37 @@ export function useSonarrSeries(
   return signedIn && series && episodes.data ? { series, episodes: episodes.data } : undefined
 }
 
-/** Why Sonarr isn't downloading a show's `seasons`, or `null` when it can't be asked. */
-export function useHoldup(sonarrId: number | null, seasons: number[]): Holdup | null {
-  const show = useSonarrSeries(sonarrId === null ? null : { id: sonarrId })
-  const queue = useQuery({ ...arrQueries.sonarrQueue(), enabled: show !== undefined })
-  const reasons = useQuery({ ...requestReasonsQuery(), enabled: show !== undefined })
-  if (!show || !queue.data) return null
-  return holdup(seasons, show.series, show.episodes, queue.data, null, reasons.data)
+/**
+ * Where a title stands, for a film or for some `seasons` of a show, given whether Jellyfin has
+ * them. `undefined` without a Seerr session or until Sonarr or Radarr has answered.
+ */
+export function useStanding(
+  title: MovieDetails | TvDetails | null | undefined,
+): ((inLibrary: boolean, seasons?: number[]) => Standing) | undefined {
+  const on = useSeerr()?.state === 'signedIn' && !!title
+  const tv = on && title.type === 'tv'
+  const series = useQuery({ ...arrQueries.series(), enabled: tv })
+  const movies = useQuery({ ...arrQueries.movies(), enabled: on && !tv })
+  const show = tv ? seriesFor(series.data, title) : undefined
+  const movie = on && !tv ? movies.data?.find((m) => m.tmdbId === title.tmdbId) : undefined
+  const episodes = useQuery({ ...arrQueries.episodes(show?.id ?? 0), enabled: !!show })
+  const sonarrQueue = useQuery({ ...arrQueries.sonarrQueue(), enabled: !!show })
+  const radarrQueue = useQuery({ ...arrQueries.radarrQueue(), enabled: !!movie })
+  const searches = useQuery({ ...requestReasonsQuery(), enabled: !!show || !!movie }).data ?? []
+  if (!on || (tv ? series : movies).isPending) return undefined
+  if (show && !(episodes.data && sonarrQueue.data)) return undefined
+  if (movie && !radarrQueue.data) return undefined
+  return (inLibrary, seasons) => {
+    const known = show
+      ? showStanding(show, episodes.data ?? [], sonarrQueue.data ?? [], searches, seasons)
+      : movie && movieStanding(movie, radarrQueue.data ?? [], searches)
+    const asked = title.requests.filter(
+      (r) => !seasons || r.seasons.some((n) => seasons.includes(n)),
+    )
+    return settled(
+      known || undefined,
+      inLibrary,
+      asked.map((r) => r.status),
+    )
+  }
 }

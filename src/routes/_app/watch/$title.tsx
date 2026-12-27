@@ -4,7 +4,7 @@ import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/reac
 import { useState } from 'react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { useSonarrSeries } from '@/arr/queries'
+import { useSonarrSeries, useStanding } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
 import { EpisodeList } from '@/components/EpisodeList'
@@ -24,7 +24,7 @@ import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
 import { fadeUp, stagger } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { defaultSeason, newsFor, seasonEntries } from '@/lib/seasons'
+import { defaultSeason, seasonEntries } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
@@ -180,7 +180,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
       replace: true,
       resetScroll: false,
     })
-  const entries = seasonEntries(seasons.data?.Items ?? [], title)
+  const entries = seasonEntries(seasons.data?.Items ?? [], title, useStanding(title))
   const active = defaultSeason(entries, selected)
 
   if (seasons.isPending) return <div {...stylex.props(ep.skeleton)} />
@@ -195,18 +195,10 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
       }
     >
       {(entry) => {
-        if (entry.kind === 'missing')
-          return <MissingSeason title={entry.title} season={entry.season} />
-        const news = newsFor(entry)
+        if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
         return (
           <div {...stylex.props(styles.season)}>
-            {news && (
-              <SeasonHeader
-                season={news}
-                owned={entry.item.ChildCount ?? 0}
-                sonarrId={title?.sonarrId}
-              />
-            )}
+            <SeasonHeader entry={entry} />
             <Episodes
               userId={userId}
               season={entry.item}

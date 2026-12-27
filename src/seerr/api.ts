@@ -30,14 +30,6 @@ const AVAILABILITY: Record<number, Availability> = {
   7: 'deleted',
 }
 
-/** Something can be requested when it is missing, or (for tv) only partly there. */
-export const requestable = (a: Availability) =>
-  a === 'unknown' || a === 'deleted' || a === 'partial'
-
-/** Seerr has been asked for this and hasn't delivered all of it yet. */
-export const incoming = (a: Availability) =>
-  a === 'pending' || a === 'processing' || a === 'partial'
-
 export interface Title {
   type: MediaType
   tmdbId: number
@@ -54,29 +46,10 @@ export interface Title {
   jellyfinId: string | null
 }
 
-/** Where a download sits in Radarr/Sonarr's queue, in order of how alive it is. */
-export const DOWNLOAD_STATES = ['downloading', 'importing', 'queued', 'paused', 'stalled'] as const
-export type DownloadState = (typeof DOWNLOAD_STATES)[number]
-
-/** One download the connected Radarr/Sonarr is working on. */
-export interface Download {
-  /** Release name as the downloader shows it. */
-  title: string
-  state: DownloadState
-  size: number
-  sizeLeft: number
-  /** Downloader's estimate as `HH:MM:SS` (or `D.HH:MM:SS`); gone once it stops guessing. */
-  timeLeft: string | null
-  /** Episodes the release covers, as Sonarr matched them; empty for a film. */
-  episodes: { season: number; number: number }[]
-}
-
 export interface Season {
   number: number
   name: string
   episodeCount: number
-  availability: Availability
-  downloads: Download[]
 }
 
 /** An episode as TMDB lists it, for seasons the library doesn't have. */
@@ -88,20 +61,21 @@ export interface Episode {
   still: string | null
 }
 
-export interface TvDetails extends Title {
-  type: 'tv'
-  seasons: Season[]
-  /** Sonarr's id for the show once Seerr has sent it there. */
-  sonarrId: number | null
+/** Who has asked for a title, or some seasons of it, and what the admins said. */
+interface Asked {
+  requests: { status: RequestStatus; seasons: number[] }[]
 }
 
-/** Seasons nobody has asked for yet. */
-export const openSeasons = (t: TvDetails) => t.seasons.filter((s) => requestable(s.availability))
+export interface TvDetails extends Title, Asked {
+  type: 'tv'
+  /** The show's id in Sonarr's terms. */
+  tvdbId?: number
+  seasons: Season[]
+}
 
-export interface MovieDetails extends Title {
+export interface MovieDetails extends Title, Asked {
   type: 'movie'
   runtimeMinutes: number | null
-  downloads: Download[]
 }
 
 export interface SeerrUser {
@@ -174,16 +148,6 @@ export class SeerrError extends Error {
   }
 }
 
-interface RawDownload {
-  downloadId?: string
-  title: string
-  status: string
-  size: number
-  sizeLeft: number
-  timeLeft?: string
-  episode?: { seasonNumber: number; episodeNumber: number }
-}
-
 interface RawRequest {
   id: number
   status: number
@@ -196,10 +160,8 @@ interface RawRequest {
 interface RawMediaInfo {
   status?: number
   jellyfinMediaId?: string | null
-  externalServiceId?: number | null
-  seasons?: { seasonNumber: number; status: number }[]
+  tvdbId?: number | null
   requests?: { status: number; seasons?: { seasonNumber: number }[] }[]
-  downloadStatus?: RawDownload[]
 }
 
 interface RawEpisode {
@@ -225,6 +187,7 @@ interface RawTitle {
   backdropPath?: string | null
   runtime?: number | null
   seasons?: { seasonNumber: number; name: string; episodeCount: number }[]
+  externalIds?: { tvdbId?: number | null }
   mediaInfo?: RawMediaInfo
 }
 
@@ -257,37 +220,12 @@ const image = (path: string | null | undefined, size: string) =>
 const still = (url: string | null | undefined) =>
   image(url?.replace(/^.*\/t\/p\/\w+\/+/, '/'), 'w500')
 
-const DOWNLOAD_STATE: Record<string, DownloadState> = {
-  downloading: 'downloading',
-  completed: 'importing',
-  queued: 'queued',
-  delay: 'queued',
-  paused: 'paused',
-  warning: 'stalled',
-  failed: 'stalled',
-  downloadClientUnavailable: 'stalled',
-}
-
-/** Sonarr lists a season pack once per episode; one entry per actual download. */
-function toDownloads(raw: RawDownload[]): Download[] {
-  const out = new Map<string | RawDownload, Download>()
-  for (const d of raw) {
-    const key = d.downloadId ?? d
-    const download = out.get(key) ?? {
-      title: d.title,
-      state: DOWNLOAD_STATE[d.status] ?? 'queued',
-      size: d.size,
-      sizeLeft: d.sizeLeft,
-      timeLeft: d.timeLeft ?? null,
-      episodes: [],
-    }
-    if (d.episode) {
-      download.episodes.push({ season: d.episode.seasonNumber, number: d.episode.episodeNumber })
-    }
-    out.set(key, download)
-  }
-  return [...out.values()]
-}
+const toAsked = (raw: RawTitle): Asked => ({
+  requests: (raw.mediaInfo?.requests ?? []).map((r) => ({
+    status: REQUEST_STATUS[r.status] ?? 'pending',
+    seasons: r.seasons?.map((x) => x.seasonNumber) ?? [],
+  })),
+})
 
 function toTitle(raw: RawTitle): Title {
   return {
@@ -351,51 +289,19 @@ export async function search(query: string): Promise<Title[]> {
 
 export async function movie(tmdbId: number): Promise<MovieDetails> {
   const raw = await request<RawTitle>(`/movie/${tmdbId}`)
-  return {
-    ...toTitle(raw),
-    type: 'movie',
-    runtimeMinutes: raw.runtime || null,
-    downloads: toDownloads(raw.mediaInfo?.downloadStatus ?? []),
-  }
-}
-
-/**
- * Per-season availability. Seerr only lists a season under `mediaInfo.seasons` once the
- * downloader reports on it; until then an open request is the only sign it is spoken for.
- */
-function seasonAvailability(info: RawMediaInfo | undefined): Map<number, Availability> {
-  const out = new Map<number, Availability>()
-  for (const req of info?.requests ?? []) {
-    const status = REQUEST_STATUS[req.status]
-    if (status === 'declined' || status === 'failed') continue
-    for (const s of req.seasons ?? []) {
-      out.set(s.seasonNumber, status === 'pending' ? 'pending' : 'processing')
-    }
-  }
-  for (const s of info?.seasons ?? []) {
-    const a = AVAILABILITY[s.status]
-    if (a && a !== 'unknown') out.set(s.seasonNumber, a)
-  }
-  return out
+  return { ...toTitle(raw), ...toAsked(raw), type: 'movie', runtimeMinutes: raw.runtime || null }
 }
 
 export async function tv(tmdbId: number): Promise<TvDetails> {
   const raw = await request<RawTitle>(`/tv/${tmdbId}`)
-  const availability = seasonAvailability(raw.mediaInfo)
-  const downloads = raw.mediaInfo?.downloadStatus ?? []
   return {
     ...toTitle(raw),
+    ...toAsked(raw),
     type: 'tv',
-    sonarrId: raw.mediaInfo?.externalServiceId ?? null,
+    tvdbId: raw.mediaInfo?.tvdbId ?? raw.externalIds?.tvdbId ?? undefined,
     seasons: (raw.seasons ?? [])
       .filter((s) => s.seasonNumber > 0)
-      .map((s) => ({
-        number: s.seasonNumber,
-        name: s.name,
-        episodeCount: s.episodeCount,
-        availability: availability.get(s.seasonNumber) ?? 'unknown',
-        downloads: toDownloads(downloads.filter((d) => d.episode?.seasonNumber === s.seasonNumber)),
-      })),
+      .map((s) => ({ number: s.seasonNumber, name: s.name, episodeCount: s.episodeCount })),
   }
 }
 

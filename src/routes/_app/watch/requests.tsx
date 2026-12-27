@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import { seriesFor } from '@/arr/api'
 import { arrQueries } from '@/arr/queries'
-import { leading, movieStanding, showStanding, tracked, untrackedStanding } from '@/arr/state'
+import { leading, movieStanding, settled, showStanding, tracked } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { Card } from '@/components/Card'
 import { Notice } from '@/components/Notice'
@@ -101,17 +101,21 @@ function RequestList({ user }: { user: SeerrUser }) {
     )
     const show = r.type === 'tv' ? seriesFor(shows, r) : undefined
     const movie = r.type === 'movie' && movies.data?.find((m) => m.tmdbId === r.tmdbId)
-    const standing = show
-      ? showStanding(
-          show,
-          episodes.bySeries.get(show.id) ?? [],
-          sonarrQueue.data ?? [],
-          searches,
-          r.seasons,
-        )
-      : movie
-        ? movieStanding(movie, radarrQueue.data ?? [], searches)
-        : untrackedStanding(item !== undefined, r.statuses)
+    const standing = settled(
+      show
+        ? showStanding(
+            show,
+            episodes.bySeries.get(show.id) ?? [],
+            sonarrQueue.data ?? [],
+            searches,
+            r.seasons,
+          )
+        : movie
+          ? movieStanding(movie, radarrQueue.data ?? [], searches)
+          : undefined,
+      item !== undefined,
+      r.statuses,
+    )
     const link = item?.Id
       ? titleLink(item.Id, title?.name)
       : ({

@@ -2,11 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { seriesFor, type Episode, type Series } from './api'
 import {
   count,
+  downloaded,
   episodeState,
   leading,
   movieStanding,
+  open,
+  settled,
   showStanding,
   tracked,
+  untrackedStanding,
   untrackedState,
 } from './state'
 
@@ -105,6 +109,14 @@ describe('showStanding', () => {
     expect(s.nextAir).toBe('2027-01-03T00:00:00Z')
   })
 
+  it('keeps the search that found a download, and drops one for an episode that is here', () => {
+    const found = [
+      { ...search, episodeIds: [7] },
+      { ...search, episodeIds: [1] },
+    ]
+    expect(showStanding(series, episodes, queued, found, [1], NOW).searches).toEqual([found[0]])
+  })
+
   it('takes every season but the specials when none is named', () => {
     expect(tracked(showStanding(series, episodes, [], [], undefined, NOW))).toBe(5)
   })
@@ -130,9 +142,10 @@ describe('movieStanding', () => {
       { ...queued[0], episodeId: undefined, movieId: 3 },
       { ...queued[0], id: 2, episodeId: undefined, movieId: 4 },
     ]
-    const s = movieStanding(movie, queue, [])
+    const s = movieStanding(movie, queue, [search])
     expect(leading(s.counts)).toBe('downloading')
     expect(s.downloads).toEqual([queue[0]])
+    expect(s.searches).toEqual([search])
   })
 })
 
@@ -153,5 +166,56 @@ describe('seriesFor', () => {
   it('finds nothing without a match or a list', () => {
     expect(seriesFor(all, { tvdbId: 9, tmdbId: 60863 })).toBeUndefined()
     expect(seriesFor(undefined, { tvdbId: 5, tmdbId: 1 })).toBeUndefined()
+  })
+})
+
+describe('open', () => {
+  const standing = (...states: Parameters<typeof count>[0]) => ({
+    counts: count(states),
+    downloads: [],
+    searches: [],
+  })
+
+  it('is what nobody has asked for, was declined, or Sonarr was told to skip', () => {
+    expect(open(untrackedStanding(false, []))).toBe(true)
+    expect(open(untrackedStanding(false, ['declined']))).toBe(true)
+    expect(open(standing('unmonitored', 'unmonitored'))).toBe(true)
+  })
+
+  it('is nothing that is here, wanted or asked for', () => {
+    expect(open(untrackedStanding(true, []))).toBe(false)
+    expect(open(untrackedStanding(false, ['pending']))).toBe(false)
+    expect(open(standing('missing', 'unmonitored'))).toBe(false)
+    expect(open(standing('here', 'unmonitored'))).toBe(false)
+  })
+})
+
+describe('downloaded', () => {
+  it('is the share of the downloads that has arrived, and nothing without a size', () => {
+    const of = (downloads: typeof queued) =>
+      downloaded({ ...untrackedStanding(false, []), downloads })
+    expect(of([{ ...queued[0], size: 4, sizeleft: 1 }])).toBe(0.75)
+    expect(of([{ ...queued[0], size: 0, sizeleft: 0 }])).toBe(0)
+  })
+})
+
+describe('settled', () => {
+  const skipped = { counts: count(['unmonitored']), downloads: [], searches: [] }
+  const wanted = { counts: count(['missing']), downloads: [], searches: [] }
+
+  it('is what Sonarr says of what it tracks', () => {
+    expect(settled(wanted, false, ['pending'])).toBe(wanted)
+    expect(settled(skipped, false, ['approved'])).toBe(skipped)
+  })
+
+  it('is requested while a skipped season waits on an admin', () => {
+    expect(leading(settled(skipped, false, ['pending']).counts)).toBe('requested')
+    expect(leading(settled(skipped, true, ['pending']).counts)).toBe('requested')
+  })
+
+  it('falls to Jellyfin and the requests for what Sonarr has no episodes of', () => {
+    const none = { counts: count([]), downloads: [], searches: [] }
+    expect(leading(settled(none, true, []).counts)).toBe('here')
+    expect(leading(settled(undefined, false, ['declined']).counts)).toBe('declined')
   })
 })

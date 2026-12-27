@@ -89,12 +89,24 @@ export interface Standing {
   counts: Counts
   /** One row per download; Sonarr repeats a season pack for each episode in it. */
   downloads: QueueItem[]
-  /** What the latest searches for the missing ones found. */
+  /** What the latest searches for the missing and downloading ones found. */
   searches: Search[]
   /** When Sonarr or Radarr last looked for a missing one. */
   lastSearch?: string
   /** When the next unaired episode airs. */
   nextAir?: string
+}
+
+/** Whether none of it is here or on its way, so that asking for it is what's left to do. */
+export function open(s: Standing) {
+  const state = leading(s.counts)
+  return !s.counts.here && (state === 'unmonitored' || state === 'declined' || state === 'absent')
+}
+
+/** How much of the downloads' combined size has arrived. */
+export function downloaded(s: Standing) {
+  const size = s.downloads.reduce((sum, d) => sum + d.size, 0)
+  return size ? 1 - s.downloads.reduce((sum, d) => sum + d.sizeleft, 0) / size : 0
 }
 
 const latest = (times: (string | undefined)[]) =>
@@ -124,7 +136,7 @@ export function showStanding(
     counts: count(states.map((x) => x.state)),
     downloads: perDownload(queue.filter((q) => states.some((x) => x.e.id === q.episodeId))),
     searches: searchesFor(
-      missing.map((e) => e.id),
+      [...missing, ...inState('downloading')].map((e) => e.id),
       searches,
     ),
     lastSearch: latest(missing.map((e) => e.lastSearchTime)),
@@ -139,7 +151,10 @@ export function movieStanding(m: Movie, queue: QueueItem[], searches: Search[]):
   return {
     counts: count([state]),
     downloads: perDownload(queue.filter((q) => q.movieId === m.id)),
-    searches: state === 'missing' ? searches.filter((s) => s.movieId === m.id) : [],
+    searches:
+      state === 'missing' || state === 'downloading'
+        ? searches.filter((s) => s.movieId === m.id)
+        : [],
     lastSearch: m.lastSearchTime,
   }
 }
@@ -149,3 +164,13 @@ export const untrackedStanding = (inLibrary: boolean, requests: string[]): Stand
   downloads: [],
   searches: [],
 })
+
+/**
+ * A title's standing: what Sonarr or Radarr say (`known`) of what they track, else Jellyfin and
+ * Seerr's `requests`. A request still waiting on an admin speaks for what they've been told to
+ * skip, since Sonarr only starts wanting a season once it is approved.
+ */
+export function settled(known: Standing | undefined, inLibrary: boolean, requests: string[]) {
+  if (!known || !tracked(known)) return untrackedStanding(inLibrary, requests)
+  return open(known) && requests.includes('pending') ? untrackedStanding(false, requests) : known
+}
