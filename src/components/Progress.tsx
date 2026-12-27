@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
+import { Reason } from './Reason'
 
 export interface ProgressValue {
   /** What is moving, or `null` when nothing is. */
@@ -11,6 +12,8 @@ export interface ProgressValue {
   label: string
   /** How far along: `42% · 12m left`. */
   detail: string
+  /** Shown on hover or tap over `detail`. */
+  more?: string
 }
 
 /**
@@ -30,7 +33,9 @@ export function Progress({
   return (
     <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
       {value.label}
-      <span {...stylex.props(styles.detail)}>{value.detail}</span>
+      <span {...stylex.props(styles.detail)}>
+        <Reason text={value.detail} details={value.more} />
+      </span>
       <span {...stylex.props(styles.track)}>
         <span
           {...stylex.props(styles.bar, !value.state && styles.faint)}
@@ -64,9 +69,6 @@ const styles = stylex.create({
     fontSize: 15,
   },
   detail: {
-    maxWidth: { default: 480, '@media (max-width: 720px)': 'none' },
-    textAlign: { default: 'right', '@media (max-width: 720px)': 'left' },
-    whiteSpace: 'pre-line',
     marginBottom: space.xs,
   },
   track: {

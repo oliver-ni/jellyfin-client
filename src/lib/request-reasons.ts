@@ -37,6 +37,16 @@ export const requestReasonsQuery = () =>
     retry: false,
   })
 
+const NOT_FOUND = 'No copies found'
+
+/** A search's outcome in a line, with the apps' messages as its `details` when it found something. */
+export function outcome(reason: string): { text: string; details?: string } {
+  const lines = reason.split('\n').map((l) => l.replace(/^Season \d+: /, ''))
+  return lines.every((l) => l === NOT_FOUND)
+    ? { text: NOT_FOUND }
+    : { text: 'No suitable copies found', details: reason }
+}
+
 /** The reason the `seasons` share, or each one's own on a line of its season. */
 export function seasonReasons(seasons: number[], reasons: SeasonReasons): string | null {
   const distinct = [...new Set(seasons)].sort((a, b) => a - b)

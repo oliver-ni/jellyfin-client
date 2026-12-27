@@ -10,6 +10,7 @@ import {
   type Season,
 } from './api'
 import type { ProgressValue } from '@/components/Progress'
+import type { Holdup } from '@/sonarr/api'
 
 export const MEDIA_TYPE_LABEL: Record<MediaType, string> = { movie: 'Film', tv: 'Series' }
 
@@ -143,13 +144,13 @@ export function progress(
  * sits under already says where it stands. For a show with some of the requested episodes here
  * (`c` from `coverage`), the bar is how many, with the episodes on their way drawn fainter after
  * it: `3 of 12 episodes` over `Downloading 9 episodes · 42% · 12m left`, or when nothing is
- * over Sonarr's `holdup` (`No copies found`), failing that `9 missing`. Otherwise it's
+ * over Sonarr's `holdup` (`Last searched yesterday`), failing that `9 missing`. Otherwise it's
  * the download alone.
  */
 export function requestProgress(
   r: Request,
   c: Coverage | null,
-  holdup: string | null = null,
+  holdup: Pick<Holdup, 'text' | 'details'> | null = null,
 ): Progress | null {
   switch (r.status) {
     case 'pending':
@@ -170,6 +171,7 @@ export function requestProgress(
     label: `${c.owned} of ${episodes(c.total)}`,
     detail: download
       ? `${fetching(download.state)} · ${download.detail}`
-      : (holdup ?? `${missing} missing`),
+      : (holdup?.text ?? `${missing} missing`),
+    more: download ? undefined : holdup?.details,
   }
 }

@@ -9,6 +9,7 @@ import {
   seasonLabel,
 } from './labels'
 import { Progress } from '@/components/Progress'
+import { Reason } from '@/components/Reason'
 import { useHoldup } from '@/sonarr/queries'
 import { statusPill } from '@/theme/status'
 import { colors, space } from '@/theme/tokens.stylex'
@@ -40,7 +41,9 @@ export function SeasonHeader({
       {download ? (
         <Progress value={download} title={releaseNames(season.downloads)} />
       ) : holdup ? (
-        <p {...stylex.props(styles.holdup)}>{holdup}</p>
+        <p {...stylex.props(styles.holdup)}>
+          <Reason {...holdup} />
+        </p>
       ) : requestable(season.availability) ? (
         request
       ) : (
@@ -76,7 +79,6 @@ const styles = stylex.create({
     color: colors.textMuted,
   },
   holdup: {
-    whiteSpace: 'pre-line',
     fontSize: 13,
     fontWeight: 500,
     color: colors.textMuted,

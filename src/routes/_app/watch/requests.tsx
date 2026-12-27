@@ -9,7 +9,7 @@ import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
 import { titleLink } from '@/lib/item-link'
 import { queries } from '@/lib/queries'
-import { requestReasonsQuery } from '@/lib/request-reasons'
+import { outcome, requestReasonsQuery } from '@/lib/request-reasons'
 import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
@@ -26,8 +26,9 @@ import {
 import { Gate } from '@/seerr/Gate'
 import { MEDIA_TYPE_LABEL, episodes, releaseNames, requestProgress } from '@/seerr/labels'
 import { Progress } from '@/components/Progress'
+import { Reason } from '@/components/Reason'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
-import { holdup } from '@/sonarr/api'
+import { holdup, type Holdup } from '@/sonarr/api'
 import { sonarrQueries } from '@/sonarr/queries'
 import { list } from '@/theme/list'
 import { colors, space } from '@/theme/tokens.stylex'
@@ -130,7 +131,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           request={r}
           title={title}
           coverage={c}
-          holdup={why?.text ?? film ?? null}
+          holdup={why ?? (film ? outcome(film) : null)}
           requester={everyone ? r.requestedBy : null}
         />
       ),
@@ -200,7 +201,7 @@ interface RowProps {
   request: Request
   title: Pick<Title, 'name' | 'year' | 'poster'> | undefined
   coverage: Coverage | null
-  holdup: string | null
+  holdup: Pick<Holdup, 'text' | 'details'> | null
   requester: string | null
 }
 
@@ -224,9 +225,11 @@ function TitleRow({ request: r, title, coverage: c, holdup, requester }: RowProp
         <span {...stylex.props(styles.failed)}>Failed</span>
       ) : bar ? (
         <Progress value={bar} title={releaseNames(r.downloads)} />
-      ) : (
-        holdup
-      )}
+      ) : holdup ? (
+        <span {...stylex.props(styles.holdup)}>
+          <Reason {...holdup} />
+        </span>
+      ) : null}
     </RequestRow>
   )
 }
@@ -240,6 +243,10 @@ const styles = stylex.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: space.sm,
+  },
+  holdup: {
+    fontSize: 13,
+    color: colors.textMuted,
   },
   failed: {
     fontSize: 13,

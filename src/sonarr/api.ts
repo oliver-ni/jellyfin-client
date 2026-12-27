@@ -7,7 +7,7 @@
 
 import { formatDate, timeAgo } from '@/lib/format'
 import type { RequestGroup } from '@/lib/request-groups'
-import { seasonReasons, type SeasonReasons } from '@/lib/request-reasons'
+import { outcome, seasonReasons, type SeasonReasons } from '@/lib/request-reasons'
 
 const BASE = '/sonarr/api/v3'
 
@@ -113,6 +113,8 @@ export async function series(id: number): Promise<Series> {
 
 export interface Holdup {
   text: string
+  /** What the apps said about the releases they turned down, a line each. */
+  details?: string
   /**
    * Where Sonarr knows better than Seerr which group the request belongs in: it is fetching a
    * release Seerr's copy of the queue has not caught up to, or everything that has aired is here.
@@ -150,7 +152,7 @@ export function holdup(
       wanted.map((e) => e.season),
       reasons,
     )
-    if (why) return { text: why }
+    if (why) return outcome(why)
     const last = wanted
       .flatMap((e) => e.lastSearch ?? [])
       .sort()

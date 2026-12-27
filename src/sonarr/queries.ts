@@ -24,10 +24,10 @@ export const sonarrQueries = {
  * Why Sonarr isn't downloading a show's `seasons`, or `null` without a Sonarr, a Seerr session
  * (the proxy only answers signed-in users) or an answer yet.
  */
-export function useHoldup(sonarrId: number | null, seasons: number[]): string | null {
+export function useHoldup(sonarrId: number | null, seasons: number[]): sonarr.Holdup | null {
   const series = useSonarrSeries(sonarrId)
   const reasons = useQuery({ ...requestReasonsQuery(), enabled: series !== undefined })
-  return series ? sonarr.holdup(seasons, series, null, reasons.data?.tv[sonarrId ?? 0]).text : null
+  return series ? sonarr.holdup(seasons, series, null, reasons.data?.tv[sonarrId ?? 0]) : null
 }
 
 export function useSonarrSeries(sonarrId: number | null): sonarr.Series | undefined {
