@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { Clock } from '@phosphor-icons/react'
-import { motion as m } from 'motion/react'
 import type { ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
-import { springs } from '@/lib/motion'
+import { useSlidingPill } from '@/hooks/useSlidingPill'
 import { newsFor, type SeasonEntry } from '@/lib/seasons'
 import { progress } from '@/seerr/labels'
 import { focus } from '@/theme/focus'
@@ -66,6 +65,7 @@ export function SeasonTabs({
   onSelect: (number: number) => void
   children: (entry: SeasonEntry) => ReactNode
 }) {
+  const pill = useSlidingPill()
   // Dozens of wrapped pills push the episodes off screen, particularly on phones.
   if (entries.length > 8) {
     return (
@@ -103,14 +103,7 @@ export function SeasonTabs({
                 active && styles.tabActive,
               )}
             >
-              {active && (
-                <m.span
-                  layoutId="season-pill"
-                  layoutCrossfade={false}
-                  transition={springs.gentle}
-                  {...stylex.props(styles.pill)}
-                />
-              )}
+              {active && <span ref={pill} {...stylex.props(styles.pill)} />}
               <span {...stylex.props(styles.label)}>
                 {e.kind === 'library' ? e.item.Name : e.season.name}
                 <Hint entry={e} />

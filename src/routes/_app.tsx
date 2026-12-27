@@ -2,16 +2,15 @@ import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Devices, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
-import { motion as m } from 'motion/react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefCallback } from 'react'
 import { Menu, MenuItem, MenuTrigger, Popover, Button as AriaButton } from 'react-aria-components'
 import { BrandMark } from '@/components/BrandMark'
 import { QuickConnectDialog } from '@/components/QuickConnectDialog'
 import { SearchPalette } from '@/components/SearchPalette'
 import { useRouteGhost } from '@/hooks/useRouteGhost'
+import { useSlidingPill } from '@/hooks/useSlidingPill'
 import { logout } from '@/lib/auth'
 import { libraryLink } from '@/lib/item-link'
-import { springs } from '@/lib/motion'
 import { queries } from '@/lib/queries'
 import { requireSession, useSession, type Session } from '@/lib/session'
 import { signOut as seerrSignOut, useSeerr } from '@/seerr/queries'
@@ -57,6 +56,7 @@ function TopNav({ session }: { session: Session }) {
   const [searchOpen, setSearchOpen] = useState(false)
   const [quickConnectOpen, setQuickConnectOpen] = useState(false)
   const seerr = useSeerr()
+  const pill = useSlidingPill()
 
   useEffect(() => {
     if (searchOpen) return
@@ -86,13 +86,19 @@ function TopNav({ session }: { session: Session }) {
         <BrandMark />
       </Link>
       <nav aria-label="Libraries" {...stylex.props(glass.surface, styles.links)}>
-        <NavLink to="/watch">Home</NavLink>
+        <NavLink pill={pill} to="/watch">
+          Home
+        </NavLink>
         {libraries.map((lib) => (
-          <NavLink key={lib.Id} {...libraryLink(lib)}>
+          <NavLink key={lib.Id} pill={pill} {...libraryLink(lib)}>
             {lib.Name}
           </NavLink>
         ))}
-        {seerr?.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
+        {seerr?.state !== 'unavailable' && (
+          <NavLink pill={pill} to="/watch/requests">
+            Requests
+          </NavLink>
+        )}
       </nav>
       <div {...stylex.props(styles.right)}>
         <AriaButton
@@ -155,12 +161,12 @@ function TopNav({ session }: { session: Session }) {
   )
 }
 
-type NavLinkProps = { children: ReactNode } & (
+type NavLinkProps = { pill: RefCallback<HTMLElement>; children: ReactNode } & (
   | { to: '/watch' | '/watch/requests'; params?: undefined }
   | ReturnType<typeof libraryLink>
 )
 
-function NavLink({ children, ...target }: NavLinkProps) {
+function NavLink({ pill, children, ...target }: NavLinkProps) {
   const link = target.params
     ? target
     : ({ to: target.to, activeOptions: { exact: true, includeSearch: false } } as const)
@@ -168,13 +174,7 @@ function NavLink({ children, ...target }: NavLinkProps) {
     <Link {...link} {...stylex.props(focus.ring, styles.link)}>
       {({ isActive }) => (
         <>
-          {isActive && (
-            <m.span
-              layoutId="nav-active"
-              transition={springs.gentle}
-              {...stylex.props(styles.linkActive)}
-            />
-          )}
+          {isActive && <span ref={pill} {...stylex.props(styles.linkActive)} />}
           <span {...stylex.props(styles.linkLabel, isActive && styles.linkLabelActive)}>
             {children}
           </span>

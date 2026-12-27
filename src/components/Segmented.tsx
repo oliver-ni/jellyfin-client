@@ -1,8 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
-import { motion as m } from 'motion/react'
-import { useId } from 'react'
 import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
-import { springs } from '@/lib/motion'
+import { useSlidingPill } from '@/hooks/useSlidingPill'
 import { focus } from '@/theme/focus'
 import { glass } from '@/theme/glass'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
@@ -24,7 +22,7 @@ export function Segmented<K extends Key>({
   onChange,
   style,
 }: SegmentedProps<K>) {
-  const pill = useId()
+  const pill = useSlidingPill()
   return (
     <ToggleButtonGroup
       aria-label={label}
@@ -43,14 +41,7 @@ export function Segmented<K extends Key>({
           id={o.key}
           {...stylex.props(focus.ring, styles.option, o.key === selected && styles.selected)}
         >
-          {o.key === selected && (
-            <m.span
-              layoutId={pill}
-              layoutCrossfade={false}
-              transition={springs.gentle}
-              {...stylex.props(styles.pill)}
-            />
-          )}
+          {o.key === selected && <span ref={pill} {...stylex.props(styles.pill)} />}
           <span {...stylex.props(styles.label)}>{o.label}</span>
         </ToggleButton>
       ))}
