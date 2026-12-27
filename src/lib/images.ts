@@ -5,16 +5,14 @@ export interface ImageOptions {
   type?: ImageType
   width?: number
   tag?: string
-  index?: number
 }
 
 export function imageUrl(itemId: string, opts: ImageOptions = {}): string {
-  const { type = 'Primary', width, tag, index } = opts
+  const { type = 'Primary', width, tag } = opts
   const params = new URLSearchParams({ quality: '90' })
   if (width) params.set('fillWidth', String(Math.round(width)))
   if (tag) params.set('tag', tag)
-  const suffix = index === undefined ? '' : `/${index}`
-  return `${getSession()?.serverUrl ?? ''}/Items/${itemId}/Images/${type}${suffix}?${params}`
+  return `${getSession()?.serverUrl ?? ''}/Items/${itemId}/Images/${type}?${params}`
 }
 
 export interface ResolvedImage {
@@ -24,34 +22,42 @@ export interface ResolvedImage {
 
 /** Prefer the item's own image, then fall back to the parent's (episode → series, etc). */
 export function itemImage(item: BaseItemDto, type: ImageType, width: number): ResolvedImage | null {
-  const pick = (id?: string | null, tag?: string | null, index?: number) =>
+  const pick = (id?: string | null, tag?: string | null) =>
     id && tag
       ? {
-          url: imageUrl(id, { type, tag, index, width }),
+          url: imageUrl(id, { type, tag, width }),
           blurhash: item.ImageBlurHashes?.[type]?.[tag] ?? undefined,
         }
       : null
-  return (
-    pick(item.Id, item.ImageTags?.[type]) ??
-    (type === 'Primary' ? pick(item.SeriesId, item.SeriesPrimaryImageTag) : null) ??
-    (type === 'Thumb' ? pick(item.ParentThumbItemId, item.ParentThumbImageTag) : null) ??
-    (type === 'Backdrop'
-      ? (pick(item.Id, item.BackdropImageTags?.[0], 0) ??
-        pick(item.ParentBackdropItemId, item.ParentBackdropImageTags?.[0], 0))
-      : null)
-  )
+  switch (type) {
+    case 'Primary':
+      return (
+        pick(item.Id, item.ImageTags?.Primary) ?? pick(item.SeriesId, item.SeriesPrimaryImageTag)
+      )
+    case 'Thumb':
+      return (
+        pick(item.Id, item.ImageTags?.Thumb) ??
+        pick(item.ParentThumbItemId, item.ParentThumbImageTag)
+      )
+    case 'Logo':
+      return (
+        pick(item.Id, item.ImageTags?.Logo) ?? pick(item.ParentLogoItemId, item.ParentLogoImageTag)
+      )
+    case 'Backdrop':
+      return (
+        pick(item.Id, item.BackdropImageTags?.[0]) ??
+        pick(item.ParentBackdropItemId, item.ParentBackdropImageTags?.[0])
+      )
+    default:
+      return pick(item.Id, item.ImageTags?.[type])
+  }
 }
 
 /** Landscape art: episode still → Thumb → Backdrop, with parent fallbacks. */
 export function landscapeImage(item: BaseItemDto, width: number): ResolvedImage | null {
-  const still = item.Type === 'Episode' ? item.ImageTags?.Primary : undefined
+  const still = item.Type === 'Episode' && item.ImageTags?.Primary
   return (
-    (still && item.Id
-      ? {
-          url: imageUrl(item.Id, { tag: still, width }),
-          blurhash: item.ImageBlurHashes?.Primary?.[still] ?? undefined,
-        }
-      : null) ??
+    (still ? itemImage(item, 'Primary', width) : null) ??
     itemImage(item, 'Thumb', width) ??
     itemImage(item, 'Backdrop', width)
   )
@@ -69,12 +75,5 @@ export function backdropImage(item: BaseItemDto, width: number): ResolvedImage |
 const LOGO_WIDTH = 1600
 
 /** Title-treatment logo (Logo image), own or inherited from the series. */
-export function logoImage(item: BaseItemDto): string | null {
-  const width = LOGO_WIDTH
-  return (
-    itemImage(item, 'Logo', width)?.url ??
-    (item.ParentLogoItemId && item.ParentLogoImageTag
-      ? imageUrl(item.ParentLogoItemId, { type: 'Logo', tag: item.ParentLogoImageTag, width })
-      : null)
-  )
-}
+export const logoImage = (item: BaseItemDto): string | null =>
+  itemImage(item, 'Logo', LOGO_WIDTH)?.url ?? null
