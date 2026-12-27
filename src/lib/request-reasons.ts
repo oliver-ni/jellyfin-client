@@ -51,10 +51,10 @@ export interface NamedSearch extends Search {
 export function outcome(searches: NamedSearch[]): { text: string; searches?: NamedSearch[] } {
   const releases = searches.flatMap((s) => s.releases)
   const found = new Set(releases.map((r) => r.title)).size
-  if (found === 0) return { text: 'No releases found' }
+  if (found === 0) return { text: 'No torrents found' }
   const accepted = new Set(releases.filter((r) => !r.rejections.length).map((r) => r.title)).size
   const verdict = accepted ? `${accepted} accepted` : found === 1 ? 'rejected' : 'all rejected'
-  return { text: `${found} ${found === 1 ? 'release' : 'releases'} found, ${verdict}`, searches }
+  return { text: `${found} ${found === 1 ? 'torrent' : 'torrents'} found, ${verdict}`, searches }
 }
 
 /** The searches that covered any of `episodes` (Sonarr's ids), in season order. */

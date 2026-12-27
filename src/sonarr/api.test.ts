@@ -81,12 +81,12 @@ describe('holdup', () => {
     })
     const all = { S01: search([101, 102]), 'S01E01 (1)': search([101]), S02: search([201], []) }
     expect(holdup([1, 2], s, null, all, NOW)).toMatchObject({
-      text: '1 release found, rejected',
+      text: '1 torrent found, rejected',
       searches: [{ name: 'Season 1' }, { name: 'Season 2' }],
     })
-    expect(holdup([2], s, null, all, NOW)).toEqual({ text: 'No releases found' })
+    expect(holdup([2], s, null, all, NOW)).toEqual({ text: 'No torrents found' })
     const more = { S01: search([102], [rejected, { title: 'b', rejections: [] }]) }
-    expect(holdup([1], s, null, more, NOW).text).toBe('2 releases found, 1 accepted')
+    expect(holdup([1], s, null, more, NOW).text).toBe('2 torrents found, 1 accepted')
     expect(holdup([1], s, null, {}, NOW).text).toBe('Not searched yet')
   })
 })

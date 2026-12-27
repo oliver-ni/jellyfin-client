@@ -1,3 +1,4 @@
+import { Check, FileVideo, MagnifyingGlass, X } from '@phosphor-icons/react'
 import * as stylex from '@stylexjs/stylex'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Popover, PreviewTrigger } from 'react-aria-components'
@@ -45,16 +46,32 @@ export function Reason({ text, searches }: { text: string; searches?: NamedSearc
         >
           {searches.map((s) => (
             <section key={s.name ?? ''} {...stylex.props(styles.search)}>
-              <h3 {...stylex.props(styles.heading)}>
+              <h3 {...stylex.props(styles.line, styles.heading)}>
+                <MagnifyingGlass size={14} aria-hidden {...stylex.props(styles.icon)} />
                 {[s.name, `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
               </h3>
-              {s.releases.length === 0 && <p>No releases found</p>}
+              {s.releases.length === 0 && <p {...stylex.props(styles.none)}>No torrents found</p>}
               {s.releases.map((r, i) => (
                 <div key={i}>
-                  <p {...stylex.props(styles.release)}>{r.title}</p>
-                  {r.rejections.length === 0 && <p>Accepted</p>}
+                  <p {...stylex.props(styles.line, styles.release)}>
+                    <FileVideo size={14} aria-hidden {...stylex.props(styles.icon)} />
+                    {r.title}
+                  </p>
+                  {r.rejections.length === 0 && (
+                    <p {...stylex.props(styles.line)}>
+                      <Check
+                        size={14}
+                        aria-hidden
+                        {...stylex.props(styles.icon, styles.accepted)}
+                      />
+                      Accepted
+                    </p>
+                  )}
                   {r.rejections.map((message) => (
-                    <p key={message}>{message}</p>
+                    <p key={message} {...stylex.props(styles.line)}>
+                      <X size={14} aria-hidden {...stylex.props(styles.icon, styles.rejected)} />
+                      {message}
+                    </p>
                   ))}
                 </div>
               ))}
@@ -98,6 +115,25 @@ const styles = stylex.create({
     display: 'flex',
     flexDirection: 'column',
     gap: space.sm,
+  },
+  line: {
+    display: 'flex',
+    gap: space.sm,
+  },
+  // Centred on the first line of text, which may wrap.
+  icon: {
+    flexShrink: 0,
+    marginTop: 3,
+  },
+  // In line with the text beside the icons.
+  none: {
+    paddingLeft: `calc(14px + ${space.sm})`,
+  },
+  accepted: {
+    color: colors.success,
+  },
+  rejected: {
+    color: colors.danger,
   },
   heading: {
     fontSize: 13,
