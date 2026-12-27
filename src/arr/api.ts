@@ -41,6 +41,13 @@ export interface Movie {
   lastSearchTime?: string
 }
 
+/**
+ * Sonarr's series for a show request: by TVDB id, the one id Sonarr has for every show, or by
+ * TMDB id for a request Seerr recorded without one.
+ */
+export const seriesFor = (all: Series[] | undefined, r: { tvdbId?: number; tmdbId: number }) =>
+  all?.find((s) => (r.tvdbId ? s.tvdbId === r.tvdbId : s.tmdbId === r.tmdbId))
+
 /** One download; Sonarr lists a season pack once per episode, sharing a `downloadId`. */
 export interface QueueItem {
   id: number

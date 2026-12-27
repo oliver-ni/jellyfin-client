@@ -134,6 +134,8 @@ export interface Request {
   id: number
   type: MediaType
   tmdbId: number
+  /** A show's id in Sonarr's terms. */
+  tvdbId?: number
   status: RequestStatus
   seasons: number[]
   requestedBy: string
@@ -145,6 +147,7 @@ export const titleKey = (t: { type: MediaType; tmdbId: number }) => `${t.type}/$
 export interface TitleRequests {
   type: MediaType
   tmdbId: number
+  tvdbId?: number
   statuses: RequestStatus[]
   seasons: number[]
   requestedBy: string
@@ -156,6 +159,7 @@ export function byTitle(requests: Request[]): TitleRequests[] {
   return [...groups.values()].map((rs) => ({
     type: rs[0].type,
     tmdbId: rs[0].tmdbId,
+    tvdbId: rs[0].tvdbId,
     statuses: rs.map((r) => r.status),
     seasons: [...new Set(rs.flatMap((r) => r.seasons))].sort((a, b) => a - b),
     requestedBy: [...new Set(rs.map((r) => r.requestedBy))].join(', '),
@@ -184,7 +188,7 @@ interface RawRequest {
   id: number
   status: number
   type: string
-  media: { tmdbId: number }
+  media: { tmdbId: number; tvdbId?: number | null }
   seasons: { seasonNumber: number }[]
   requestedBy: { displayName: string }
 }
@@ -421,6 +425,7 @@ export async function requests(
     id: r.id,
     type: r.type === 'tv' ? 'tv' : 'movie',
     tmdbId: r.media.tmdbId,
+    tvdbId: r.media.tvdbId ?? undefined,
     status: REQUEST_STATUS[r.status] ?? 'pending',
     seasons: r.seasons.map((s) => s.seasonNumber),
     requestedBy: r.requestedBy.displayName,

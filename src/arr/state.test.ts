@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Episode, Series } from './api'
+import { seriesFor, type Episode, type Series } from './api'
 import {
   count,
   episodeState,
@@ -133,5 +133,25 @@ describe('movieStanding', () => {
     const s = movieStanding(movie, queue, [])
     expect(leading(s.counts)).toBe('downloading')
     expect(s.downloads).toEqual([queue[0]])
+  })
+})
+
+describe('seriesFor', () => {
+  const all = [
+    { ...series, id: 1, tvdbId: 278157, tmdbId: 0 },
+    { ...series, id: 2, tvdbId: 5, tmdbId: 60863 },
+  ]
+
+  it('finds a show by its TVDB id, whatever Sonarr has for TMDB', () => {
+    expect(seriesFor(all, { tvdbId: 278157, tmdbId: 60863 })?.id).toBe(1)
+  })
+
+  it('falls back to the TMDB id for a request without a TVDB id', () => {
+    expect(seriesFor(all, { tmdbId: 60863 })?.id).toBe(2)
+  })
+
+  it('finds nothing without a match or a list', () => {
+    expect(seriesFor(all, { tvdbId: 9, tmdbId: 60863 })).toBeUndefined()
+    expect(seriesFor(undefined, { tvdbId: 5, tmdbId: 1 })).toBeUndefined()
   })
 })

@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { seriesFor } from '@/arr/api'
 import { arrQueries } from '@/arr/queries'
 import { leading, movieStanding, showStanding, tracked, untrackedStanding } from '@/arr/state'
 import { titleHead } from '@/brand'
@@ -73,7 +74,7 @@ function RequestList({ user }: { user: SeerrUser }) {
   const radarrQueue = useQuery(arrQueries.radarrQueue())
   const searches = useQuery(requestReasonsQuery()).data ?? []
   const shows = shown.flatMap((r) => {
-    const show = r.type === 'tv' && series.data?.find((s) => s.tmdbId === r.tmdbId)
+    const show = r.type === 'tv' && seriesFor(series.data, r)
     return show ? [show] : []
   })
   const episodes = useQueries({
@@ -94,7 +95,7 @@ function RequestList({ user }: { user: SeerrUser }) {
         i.Type === (r.type === 'tv' ? 'Series' : 'Movie') &&
         Number(i.ProviderIds?.Tmdb) === r.tmdbId,
     )
-    const show = r.type === 'tv' ? shows.find((s) => s.tmdbId === r.tmdbId) : undefined
+    const show = r.type === 'tv' ? seriesFor(shows, r) : undefined
     const movie = r.type === 'movie' && movies.data?.find((m) => m.tmdbId === r.tmdbId)
     const standing = show
       ? showStanding(
