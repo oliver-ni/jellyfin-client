@@ -6,7 +6,7 @@
 
 import { queryOptions } from '@tanstack/react-query'
 
-export interface Release {
+interface Release {
   title: string
   /** The app's own messages; empty when it accepted the release. */
   rejections: string[]
@@ -42,14 +42,14 @@ export const requestReasonsQuery = () =>
     retry: false,
   })
 
-/** What `searches` came to in a line, with the searches themselves when they found something. */
-export function outcome(searches: Search[]): { text: string; searches?: Search[] } {
+/** What `searches` came to, in a line. */
+export function outcome(searches: Search[]): string {
   const releases = searches.flatMap((s) => s.releases)
   const found = new Set(releases.map((r) => r.title)).size
-  if (found === 0) return { text: 'No torrents found' }
+  if (found === 0) return 'No torrents found'
   const accepted = new Set(releases.filter((r) => !r.rejections.length).map((r) => r.title)).size
   const verdict = accepted ? `${accepted} accepted` : found === 1 ? 'rejected' : 'all rejected'
-  return { text: `${found} ${found === 1 ? 'torrent' : 'torrents'} found, ${verdict}`, searches }
+  return `${found} ${found === 1 ? 'torrent' : 'torrents'} found, ${verdict}`
 }
 
 /** `searches` with the releases among `downloads` marked, when the client kept their names. */

@@ -17,7 +17,6 @@ import { useRequiredSession } from '@/lib/session'
 import * as seerr from '@/seerr/api'
 import { Ask } from '@/seerr/Ask'
 import { Gate } from '@/seerr/Gate'
-import { MEDIA_TYPE_LABEL } from '@/seerr/labels'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { Standing } from '@/components/Standing'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
@@ -86,7 +85,7 @@ function RequestPage() {
         title={t.name}
         tagline={t.tagline}
         meta={[
-          MEDIA_TYPE_LABEL[t.type],
+          seerr.MEDIA_TYPE_LABEL[t.type],
           t.year,
           t.type === 'movie'
             ? t.runtimeMinutes && `${t.runtimeMinutes} min`

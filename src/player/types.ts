@@ -20,7 +20,6 @@ export interface SubtitleTrack {
   url?: string
   /** Extra font files to load for ASS rendering (embedded MKV attachments, etc). */
   fonts?: string[]
-  default?: boolean
   forced?: boolean
 }
 

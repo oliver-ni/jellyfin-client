@@ -4,7 +4,7 @@ import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/reac
 import { useState } from 'react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { useSonarrSeries, useStanding } from '@/arr/queries'
+import { useAbsoluteNumbers, useStanding } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
 import { EpisodeList } from '@/components/EpisodeList'
@@ -18,7 +18,7 @@ import { Rail } from '@/components/Rail'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { useSettled } from '@/hooks/useSettled'
 import { plainText } from '@/lib/format'
-import { absoluteNumbers, isContinuousAnime, numberEpisodes } from '@/lib/episode-numbering'
+import { numberEpisodes } from '@/lib/episode-numbering'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
@@ -156,8 +156,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const navigate = useNavigate()
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
-  const tvdbId = Number(series.ProviderIds?.Tvdb)
-  const numbers = absoluteNumbers(useSonarrSeries(isContinuousAnime(tvdbId) ? { tvdbId } : null))
+  const numbers = useAbsoluteNumbers(Number(series.ProviderIds?.Tvdb))
   const allEpisodes = useQuery({
     ...queries.episodes(userId, series.Id ?? ''),
     enabled: numbers !== null,

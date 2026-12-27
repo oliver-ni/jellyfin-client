@@ -30,18 +30,15 @@ const series: Series = {
 
 const episode = (over: Partial<Episode> = {}): Episode => ({
   id: 7,
-  seriesId: 1,
   tvdbId: 0,
   seasonNumber: 1,
-  episodeNumber: 1,
-  title: '',
   hasFile: false,
   monitored: true,
   airDateUtc: '2026-12-20T00:00:00Z',
   ...over,
 })
 
-const queued = [{ id: 1, episodeId: 7, title: 'a', size: 1, sizeleft: 1, status: 'downloading' }]
+const queued = [{ id: 1, episodeId: 7, title: 'a', size: 1, sizeleft: 1 }]
 const state = (over?: Partial<Episode>, queue = queued.slice(0, 0), s = series) =>
   episodeState(episode(over), s, queue, NOW)
 
@@ -87,9 +84,9 @@ describe('leading', () => {
 describe('showStanding', () => {
   const episodes = [
     episode({ id: 1, hasFile: true }),
-    episode({ id: 7, episodeNumber: 2 }),
-    episode({ id: 8, episodeNumber: 3, lastSearchTime: '2026-12-26T00:00:00Z' }),
-    episode({ id: 9, episodeNumber: 4, airDateUtc: '2027-01-03T00:00:00Z' }),
+    episode({ id: 7 }),
+    episode({ id: 8, lastSearchTime: '2026-12-26T00:00:00Z' }),
+    episode({ id: 9, airDateUtc: '2027-01-03T00:00:00Z' }),
     episode({ id: 10, seasonNumber: 2 }),
     episode({ id: 11, seasonNumber: 0 }),
   ]

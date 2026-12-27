@@ -19,12 +19,12 @@ import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
   canViewAllRequests,
+  MEDIA_TYPE_LABEL,
   titleKey,
   type RequestSort,
   type SeerrUser,
 } from '@/seerr/api'
 import { Gate } from '@/seerr/Gate'
-import { MEDIA_TYPE_LABEL } from '@/seerr/labels'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
 import { list } from '@/theme/list'
 import { space } from '@/theme/tokens.stylex'
