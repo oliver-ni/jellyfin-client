@@ -38,6 +38,9 @@ const proxies = (env: Record<string, string>) => ({
   ...(env.SEERR_URL && {
     '/seerr': { target: env.SEERR_URL, changeOrigin: true, rewrite: (p: string) => p.slice(6) },
   }),
+  ...(env.WATCH_PROGRESS_URL && {
+    '/watch-progress': { target: env.WATCH_PROGRESS_URL, rewrite: (p: string) => p.slice(15) },
+  }),
   ...(env.SONARR_URL && arrProxy('sonarr', env.SONARR_URL, env.SONARR_API_KEY)),
   ...(env.RADARR_URL && arrProxy('radarr', env.RADARR_URL, env.RADARR_API_KEY)),
 })
