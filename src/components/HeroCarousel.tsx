@@ -120,7 +120,10 @@ const styles = stylex.create({
     animationTimingFunction: 'linear',
     animationPlayState: {
       default: 'running',
-      [stylex.when.ancestor(':hover', carouselMarker)]: 'paused',
+      '@media (hover: hover)': {
+        default: null,
+        [stylex.when.ancestor(':hover', carouselMarker)]: 'paused',
+      },
       [stylex.when.ancestor(':focus-within', carouselMarker)]: 'paused',
     },
   },
