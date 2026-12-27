@@ -169,11 +169,7 @@ function NavLink({ children, ...target }: NavLinkProps) {
       activeProps={stylex.props(pill.selected)}
       {...stylex.props(focus.ring, styles.link)}
     >
-      {({ isActive }) => (
-        <span {...stylex.props(styles.linkLabel, isActive && styles.linkLabelActive)}>
-          {children}
-        </span>
-      )}
+      {children}
     </Link>
   )
 }
@@ -256,21 +252,16 @@ const styles = stylex.create({
     borderRadius: radii.full,
     whiteSpace: 'nowrap',
     outlineOffset: -2,
-  },
-  linkLabel: {
-    position: 'relative',
     fontSize: 14,
     fontWeight: 500,
     color: {
       default: colors.textMuted,
       ':hover': colors.text,
+      '[data-status="active"]': colors.text,
     },
     transitionProperty: 'color',
     transitionDuration: motion.fast,
     transitionTimingFunction: motion.ease,
-  },
-  linkLabelActive: {
-    color: colors.text,
   },
   right: {
     pointerEvents: 'auto',
