@@ -1,9 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { seriesFor } from '@/arr/api'
-import { arrQueries } from '@/arr/queries'
-import { leading, movieStanding, settled, showStanding, tracked } from '@/arr/state'
+import { useStandings } from '@/arr/queries'
+import { leading } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { Card } from '@/components/Card'
 import { Notice } from '@/components/Notice'
@@ -12,9 +11,8 @@ import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
 import { Standing } from '@/components/Standing'
 import { episodes as episodeCount } from '@/lib/format'
-import { titleLink } from '@/lib/item-link'
-import { queries } from '@/lib/queries'
-import { requestReasonsQuery } from '@/lib/request-reasons'
+import { requestLink, titleLink } from '@/lib/item-link'
+import { itemFor, queries } from '@/lib/queries'
 import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
@@ -72,56 +70,14 @@ function RequestList({ user }: { user: SeerrUser }) {
     staleTime: 60_000,
     refetchInterval: 60_000,
   })
-  const series = useQuery(arrQueries.series())
-  const movies = useQuery(arrQueries.movies())
-  const sonarrQueue = useQuery(arrQueries.sonarrQueue())
-  const radarrQueue = useQuery(arrQueries.radarrQueue())
-  const searches = useQuery(requestReasonsQuery()).data ?? []
-  const shows = shown.flatMap((r) => {
-    const show = r.type === 'tv' && seriesFor(series.data, r)
-    return show ? [show] : []
-  })
-  const episodes = useQueries({
-    queries: shows.map((s) => arrQueries.episodes(s.id)),
-    combine: (results) => ({
-      pending: results.some((e) => e.isPending),
-      bySeries: new Map(results.map((e, i) => [shows[i].id, e.data ?? []])),
-    }),
-  })
-  const waiting = [titles, library, series, movies, sonarrQueue, radarrQueue, episodes].some((q) =>
-    'pending' in q ? q.pending : q.isPending,
-  )
+  const standings = useStandings(shown)
   // Seerr hands requests back in the chosen order, which holds within each group.
-  const entries = shown.map((r) => {
+  const entries = shown.flatMap((r) => {
     const title = titles.byKey.get(titleKey(r))
-    const item = library.data?.Items?.find(
-      (i) =>
-        i.Type === (r.type === 'tv' ? 'Series' : 'Movie') &&
-        Number(i.ProviderIds?.Tmdb) === r.tmdbId,
-    )
-    const show = r.type === 'tv' ? seriesFor(shows, r) : undefined
-    const movie = r.type === 'movie' && movies.data?.find((m) => m.tmdbId === r.tmdbId)
-    const standing = settled(
-      show
-        ? showStanding(
-            show,
-            episodes.bySeries.get(show.id) ?? [],
-            sonarrQueue.data ?? [],
-            searches,
-            r.seasons,
-          )
-        : movie
-          ? movieStanding(movie, radarrQueue.data ?? [], searches)
-          : undefined,
-      item !== undefined,
-      r.statuses,
-    )
-    const link = item?.Id
-      ? titleLink(item.Id, title?.name)
-      : ({
-          to: '/watch/request/$type/$tmdbId',
-          params: { type: r.type, tmdbId: r.tmdbId },
-        } as const)
+    const item = itemFor(library.data, r)
+    const standing = standings?.(r, item !== undefined, r.seasons)
+    if (!standing) return []
+    const link = item?.Id ? titleLink(item.Id, title?.name) : requestLink(r)
     const name = title?.name ?? 'Unknown title'
     return {
       key: titleKey(r),
@@ -131,7 +87,9 @@ function RequestList({ user }: { user: SeerrUser }) {
           link={link}
           image={{ url: title?.poster }}
           name={name}
-          subtitle={show ? episodeCount(tracked(standing)) : title?.year}
+          subtitle={
+            r.type === 'tv' && standing.tracked ? episodeCount(standing.tracked) : title?.year
+          }
         />
       ),
       row: (
@@ -190,7 +148,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           title="Nothing requested yet"
           text="Search with / for something the library is missing and request it."
         />
-      ) : requests.data && !waiting ? (
+      ) : requests.data && standings && !titles.pending && !library.isPending ? (
         <RequestGroups entries={entries} animateKey={`${everyone}/${sort}`} />
       ) : null}
     </div>

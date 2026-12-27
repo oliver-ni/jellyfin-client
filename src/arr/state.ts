@@ -86,19 +86,14 @@ export function count(states: State[]): Counts {
   return counts
 }
 
-/** The states Sonarr and Radarr give what they track, which together make up a whole. */
-const TRACKED: State[] = ['downloading', 'missing', 'unaired', 'unmonitored', 'here']
-
-/** How many episodes (or films) of a standing Sonarr and Radarr track. */
-export const tracked = (s: { counts: Counts }) =>
-  TRACKED.reduce((n, state) => n + s.counts[state], 0)
-
 /** The state that speaks for a set, or `undefined` for an empty one. */
 export const leading = (counts: Counts) => STATES.find((s) => counts[s] > 0)
 
 /** Where a film, a show or some of its seasons stands, with what the page says about it. */
 export interface Standing {
   counts: Counts
+  /** How many episodes (or films) of it Sonarr or Radarr track. */
+  tracked: number
   /** One row per download; Sonarr repeats a season pack for each episode in it. */
   downloads: QueueItem[]
   /** What the latest searches for the missing and downloading ones found. */
@@ -130,22 +125,23 @@ const perDownload = (queue: QueueItem[]) => [
   ...new Map(queue.map((q) => [q.downloadId ?? q.id, q])).values(),
 ]
 
-/** A show's `seasons`, or all of them but the specials. */
+/** A show's `seasons`, or all of them but the specials when none is named. */
 export function showStanding(
   s: Series,
   episodes: Episode[],
   queue: QueueItem[],
   searches: Search[],
-  seasons?: number[],
+  seasons: number[] = [],
   now = new Date(),
 ): Standing {
   const states = episodes
-    .filter((e) => (seasons ? seasons.includes(e.seasonNumber) : e.seasonNumber > 0))
+    .filter((e) => (seasons.length ? seasons.includes(e.seasonNumber) : e.seasonNumber > 0))
     .map((e) => ({ e, state: episodeState(e, s, queue, now) }))
   const inState = (state: State) => states.filter((x) => x.state === state).map((x) => x.e)
   const missing = inState('missing')
   return {
     counts: count(states.map((x) => x.state)),
+    tracked: states.length,
     downloads: perDownload(queue.filter((q) => states.some((x) => x.e.id === q.episodeId))),
     searches: searchesFor(
       [...missing, ...inState('downloading')].map((e) => e.id),
@@ -162,6 +158,7 @@ export function movieStanding(m: Movie, queue: QueueItem[], searches: Search[]):
   const state = movieState(m, queue)
   return {
     counts: count([state]),
+    tracked: 1,
     downloads: perDownload(queue.filter((q) => q.movieId === m.id)),
     searches:
       state === 'missing' || state === 'downloading'
@@ -173,6 +170,7 @@ export function movieStanding(m: Movie, queue: QueueItem[], searches: Search[]):
 
 export const untrackedStanding = (inLibrary: boolean, requests: string[]): Standing => ({
   counts: count([untrackedState(inLibrary, requests)]),
+  tracked: 0,
   downloads: [],
   searches: [],
 })
@@ -183,6 +181,6 @@ export const untrackedStanding = (inLibrary: boolean, requests: string[]): Stand
  * skip, since Sonarr only starts wanting a season once it is approved.
  */
 export function settled(known: Standing | undefined, inLibrary: boolean, requests: string[]) {
-  if (!known || !tracked(known)) return untrackedStanding(inLibrary, requests)
+  if (!known?.tracked) return untrackedStanding(inLibrary, requests)
   return open(known) && requests.includes('pending') ? untrackedStanding(false, requests) : known
 }

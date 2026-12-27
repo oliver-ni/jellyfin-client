@@ -1,9 +1,9 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { radarr, seriesFor, sonarr } from './api'
 import { movieStanding, settled, showStanding, type Standing } from './state'
 import { absoluteNumbers, isContinuousAnime } from '@/lib/episode-numbering'
 import { requestReasonsQuery } from '@/lib/request-reasons'
-import type { Asked, Title } from '@/seerr/api'
+import type { MediaType, Requested } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
 
 // The lists double as the check for whether the app is there at all, so they are not retried.
@@ -59,34 +59,41 @@ export function useAbsoluteNumbers(tvdbId: number): Map<string, number> | null {
 }
 
 /**
- * Where a title stands, for a film or for some `seasons` of a show, given whether Jellyfin has
- * them. `undefined` without a Seerr session or until Sonarr or Radarr has answered.
+ * Where titles stand: a film, a show or some `seasons` of it, given whether Jellyfin has them.
+ * `undefined` without a Seerr session or until Sonarr and Radarr have answered for all `titles`.
  */
-export function useStanding(
-  title: (Title & Asked) | null | undefined,
-): ((inLibrary: boolean, seasons?: number[]) => Standing) | undefined {
-  const on = useSeerr()?.state === 'signedIn' && !!title
-  const tv = on && title.type === 'tv'
-  const series = useQuery({ ...arrQueries.series(), enabled: tv })
-  const movies = useQuery({ ...arrQueries.movies(), enabled: on && !tv })
-  const show = tv ? seriesFor(series.data, title) : undefined
-  const movie = on && !tv ? movies.data?.find((m) => m.tmdbId === title.tmdbId) : undefined
-  const episodes = useQuery({ ...arrQueries.episodes(show?.id ?? 0), enabled: !!show })
-  const sonarrQueue = useQuery({ ...arrQueries.sonarrQueue(), enabled: !!show })
-  const radarrQueue = useQuery({ ...arrQueries.radarrQueue(), enabled: !!movie })
-  const searches = useQuery({ ...requestReasonsQuery(), enabled: !!show || !!movie }).data ?? []
-  if (!on || (tv ? series : movies).isPending) return undefined
-  if (show && !(episodes.data && sonarrQueue.data)) return undefined
-  if (movie && !radarrQueue.data) return undefined
-  return (inLibrary, seasons) => {
+export function useStandings(titles: Requested[]) {
+  const on = useSeerr()?.state === 'signedIn'
+  const lists = (type: MediaType) => on && titles.some((t) => t.type === type)
+  const series = useQuery({ ...arrQueries.series(), enabled: lists('tv') })
+  const movies = useQuery({ ...arrQueries.movies(), enabled: lists('movie') })
+  const showOf = (t: Requested) => (t.type === 'tv' ? seriesFor(series.data, t) : undefined)
+  const movieOf = (t: Requested) =>
+    t.type === 'movie' ? movies.data?.find((m) => m.tmdbId === t.tmdbId) : undefined
+  const shows = on ? titles.flatMap((t) => showOf(t) ?? []) : []
+  const episodes = useQueries({ queries: shows.map((s) => arrQueries.episodes(s.id)) })
+  const sonarrQueue = useQuery({ ...arrQueries.sonarrQueue(), enabled: shows.length > 0 })
+  const radarrQueue = useQuery({ ...arrQueries.radarrQueue(), enabled: on && titles.some(movieOf) })
+  const searches = useQuery({ ...requestReasonsQuery(), enabled: on }).data ?? []
+  const answers = [series, movies, sonarrQueue, radarrQueue, ...episodes]
+  if (!on || answers.some((q) => q.isEnabled && q.isPending)) return undefined
+  return (title: Requested, inLibrary: boolean, seasons: number[] = []): Standing => {
+    const show = showOf(title)
+    const movie = movieOf(title)
     const known = show
-      ? showStanding(show, episodes.data ?? [], sonarrQueue.data ?? [], searches, seasons)
+      ? showStanding(
+          show,
+          episodes[shows.indexOf(show)]?.data ?? [],
+          sonarrQueue.data ?? [],
+          searches,
+          seasons,
+        )
       : movie && movieStanding(movie, radarrQueue.data ?? [], searches)
     const asked = title.requests.filter(
-      (r) => !seasons || r.seasons.some((n) => seasons.includes(n)),
+      (r) => !seasons.length || r.seasons.some((n) => seasons.includes(n)),
     )
     return settled(
-      known || undefined,
+      known,
       inLibrary,
       asked.map((r) => r.status),
     )

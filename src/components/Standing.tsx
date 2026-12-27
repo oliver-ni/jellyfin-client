@@ -1,6 +1,6 @@
 import type { StyleXStyles } from '@stylexjs/stylex'
 import type { QueueItem } from '@/arr/api'
-import { downloaded, leading, tracked, type Standing as StandingValue } from '@/arr/state'
+import { downloaded, leading, type Standing as StandingValue } from '@/arr/state'
 import { episodes, formatDate, timeAgo, timeLeft } from '@/lib/format'
 import { markDownloading, outcome } from '@/lib/request-reasons'
 import { Progress } from './Progress'
@@ -53,7 +53,7 @@ export function Standing({
   const status = text(s)
   if (!status) return null
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
-  const [total, here] = [tracked(s), s.counts.here]
+  const [total, here] = [s.tracked, s.counts.here]
   const arrived = downloaded(s)
   if (!here && s.downloads.length === 0) return <Reason text={status} searches={searches} />
   return (

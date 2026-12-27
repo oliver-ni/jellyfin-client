@@ -4,7 +4,7 @@ import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/reac
 import { useState } from 'react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { useAbsoluteNumbers, useStanding } from '@/arr/queries'
+import { useAbsoluteNumbers, useStandings } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
 import { EpisodeList } from '@/components/EpisodeList'
@@ -179,7 +179,8 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
       replace: true,
       resetScroll: false,
     })
-  const entries = seasonEntries(seasons.data?.Items ?? [], title, useStanding(title))
+  const standings = useStandings(title ? [title] : [])
+  const entries = seasonEntries(seasons.data?.Items ?? [], title, standings)
   const active = defaultSeason(entries, selected)
 
   if (seasons.isPending) return <div {...stylex.props(ep.skeleton)} />

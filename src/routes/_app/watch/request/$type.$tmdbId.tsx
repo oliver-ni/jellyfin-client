@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Navigate, createFileRoute, notFound } from '@tanstack/react-router'
 import { motion as m } from 'motion/react'
 import { useState } from 'react'
-import { useStanding } from '@/arr/queries'
+import { useStandings } from '@/arr/queries'
 import { open } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { DetailHero } from '@/components/DetailHero'
@@ -11,7 +11,7 @@ import { Notice } from '@/components/Notice'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { titleLink } from '@/lib/item-link'
 import { fadeUp, stagger } from '@/lib/motion'
-import { queries } from '@/lib/queries'
+import { itemFor, queries } from '@/lib/queries'
 import { defaultSeason, seasonEntries } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import * as seerr from '@/seerr/api'
@@ -71,10 +71,7 @@ function RequestPage() {
   }
   if (!title.data) return <div {...stylex.props(detail.heroSkeleton)} />
   const t = title.data
-  const item = library.data?.Items?.find(
-    (i) =>
-      i.Type === (type === 'tv' ? 'Series' : 'Movie') && Number(i.ProviderIds?.Tmdb) === tmdbId,
-  )
+  const item = itemFor(library.data, { type, tmdbId })
   if (item?.Id) return <Navigate {...titleLink(item.Id, t.name)} replace />
 
   return (
@@ -123,13 +120,15 @@ function RequestPage() {
  * every open season, which each season's tab also offers on its own.
  */
 function HeroAction({ title }: { title: seerr.MovieDetails | seerr.TvDetails }) {
-  const standing = useStanding(title)
-  if (!standing) return null
+  const standings = useStandings([title])
+  if (!standings) return null
   if (title.type === 'movie') {
-    const film = standing(false)
+    const film = standings(title, false)
     return open(film) ? <Ask title={title} size="lg" /> : <Standing standing={film} size="lg" />
   }
-  const asking = title.seasons.map((s) => s.number).filter((n) => open(standing(false, [n])))
+  const asking = title.seasons
+    .map((s) => s.number)
+    .filter((n) => open(standings(title, false, [n])))
   if (asking.length === 0) return null
   return (
     <Ask title={title} seasons={asking} size="lg">
@@ -144,7 +143,7 @@ function HeroAction({ title }: { title: seerr.MovieDetails | seerr.TvDetails }) 
 
 /** Every season as a tab, each with where it stands and a request where one is left to make. */
 function Seasons({ title }: { title: seerr.TvDetails }) {
-  const entries = seasonEntries([], title, useStanding(title))
+  const entries = seasonEntries([], title, useStandings([title]))
   const [selected, setSelected] = useState<number>()
   const active = defaultSeason(entries, selected)
   if (!active) return null

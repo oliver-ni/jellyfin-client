@@ -10,7 +10,8 @@ import {
   getSimilarItemsOptions,
   getUserViewsOptions,
 } from '@/api/gen/@tanstack/react-query.gen'
-import type { ImageType, ItemFields } from '@/api/gen/types.gen'
+import type { BaseItemDto, ImageType, ItemFields } from '@/api/gen/types.gen'
+import type { Title } from '@/seerr/api'
 
 export const CARD_FIELDS: ItemFields[] = [
   'PrimaryImageAspectRatio',
@@ -44,6 +45,16 @@ export function invalidateUserData(queryClient: QueryClient) {
       isQuery(q.queryKey, /^get(Item|ResumeItems|NextUp|LatestMedia|Episodes|Seasons|Items)$/),
   })
 }
+
+/** The library's item for a TMDB title, from what `titleIds` answers. */
+export const itemFor = (
+  library: { Items?: BaseItemDto[] | null } | undefined,
+  { type, tmdbId }: Pick<Title, 'type' | 'tmdbId'>,
+) =>
+  library?.Items?.find(
+    (i) =>
+      i.Type === (type === 'tv' ? 'Series' : 'Movie') && Number(i.ProviderIds?.Tmdb) === tmdbId,
+  )
 
 export const queries = {
   views: (userId: string) => getUserViewsOptions({ query: { userId } }),
