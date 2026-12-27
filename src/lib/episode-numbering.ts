@@ -5,13 +5,6 @@ import continuousAnime from './continuous-anime.json'
 const candidates = new Set(continuousAnime.tvdbIds)
 export const isContinuousAnime = (tvdbId: number) => candidates.has(tvdbId)
 
-export const EPISODE_PAGE_SIZE = 50
-
-export interface NumberedEpisode {
-  item: BaseItemDto
-  number: number
-}
-
 const positive = (n: number | null | undefined): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n > 0
 
@@ -37,36 +30,6 @@ export function absoluteNumbers(
   return numbers.size ? numbers : null
 }
 
-/** Never silently drop library episodes if either server has incomplete/different metadata. */
-export function numberEpisodes(
-  episodes: readonly BaseItemDto[],
-  absolute?: Map<string, number> | null,
-  season?: number,
-): NumberedEpisode[] | null {
-  const result: NumberedEpisode[] = []
-  const coordinates = new Set<string>()
-  for (const item of episodes) {
-    if (absolute && item.LocationType === 'Virtual') continue
-    if (absolute && item.ParentIndexNumber === 0) continue
-    // Tile selection is URL-backed and cannot identify an episode without its season.
-    if (item.ParentIndexNumber == null) return null
-    // TMDB/DVD and TVDB can give different episodes the same season/episode coordinates.
-    const inlineSpecial =
-      !absolute && season !== undefined && season !== 0 && item.ParentIndexNumber === 0
-    const number = inlineSpecial
-      ? (result.at(-1)?.number ?? 1)
-      : absolute
-        ? absolute.get(item.ProviderIds?.Tvdb ?? '')
-        : item.IndexNumber
-    if (!positive(number)) return null
-    // URL selection is S/E-based, so two versions at the same coordinates are ambiguous.
-    const coordinate = `${item.ParentIndexNumber}:${item.IndexNumber}`
-    if (coordinates.has(coordinate)) return null
-    coordinates.add(coordinate)
-    result.push({ item, number })
-  }
-  return result.sort((a, b) => a.number - b.number)
-}
-
-export const episodeRangeStart = (number: number) =>
-  Math.floor((number - 1) / EPISODE_PAGE_SIZE) * EPISODE_PAGE_SIZE + 1
+/** What an episode is called: its absolute number where the show has them, else its number in its season. */
+export const episodeNumber = (item: BaseItemDto, absolute: Map<string, number> | null) =>
+  absolute?.get(item.ProviderIds?.Tvdb ?? '') ?? item.IndexNumber

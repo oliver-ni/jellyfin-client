@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import { GridFour, ListBullets } from '@phosphor-icons/react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -8,23 +9,22 @@ import { useAbsoluteNumbers, useStandings } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
 import { EpisodeList } from '@/components/EpisodeList'
-import { EpisodeBrowser } from '@/components/EpisodeBrowser'
-import { Select } from '@/components/Select'
+import { EpisodeGrid } from '@/components/EpisodeGrid'
 import { FactSheet } from '@/components/FactSheet'
 import { ItemCard } from '@/components/ItemCard'
 import { ItemHero } from '@/components/ItemHero'
 import { Notice } from '@/components/Notice'
 import { Rail } from '@/components/Rail'
 import { SeasonTabs } from '@/components/SeasonTabs'
+import { Segmented } from '@/components/Segmented'
 import { useSettled } from '@/hooks/useSettled'
 import { plainText } from '@/lib/format'
-import { numberEpisodes } from '@/lib/episode-numbering'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
 import { fadeUp, stagger } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { defaultSeason, seasonEntries } from '@/lib/seasons'
+import { defaultSeason, seasonEntries, type SeasonEntry } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
@@ -37,8 +37,6 @@ import { sizes, space } from '@/theme/tokens.stylex'
 export interface ItemSearch {
   season?: number
   episode?: number
-  start?: number
-  browse?: 'seasons'
   view?: 'grid'
 }
 
@@ -48,8 +46,6 @@ export const Route = createFileRoute('/_app/watch/$title')({
   validateSearch: (raw: Record<string, unknown>): ItemSearch => ({
     season: num(raw.season),
     episode: num(raw.episode),
-    start: num(raw.start) !== undefined && Number(raw.start) > 0 ? num(raw.start) : undefined,
-    browse: raw.browse === 'seasons' ? 'seasons' : undefined,
     view: raw.view === 'grid' ? 'grid' : undefined,
   }),
   loaderDeps: ({ search }) => search,
@@ -149,7 +145,7 @@ function ItemDetail({ item, userId }: { item: BaseItemDto; userId: string }) {
 /** The library's seasons plus, with Seerr connected, the ones it could still fetch. */
 function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string }) {
   const search = Route.useSearch()
-  const { season: selected, episode } = search
+  const { season: selected, episode, view } = search
   const [arrival] = useState(search)
   const [navigated, setNavigated] = useState(false)
   if (!navigated && search !== arrival) setNavigated(true)
@@ -157,21 +153,6 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
   const numbers = useAbsoluteNumbers(Number(series.ProviderIds?.Tvdb))
-  const allEpisodes = useQuery({
-    ...queries.episodes(userId, series.Id ?? ''),
-    enabled: numbers !== null,
-  })
-  const numbered =
-    numbers && allEpisodes.data?.Items ? numberEpisodes(allEpisodes.data.Items, numbers) : null
-  const continuous = !!numbered?.length
-  const byEpisode =
-    continuous &&
-    search.browse !== 'seasons' &&
-    selected !== 0 &&
-    (episode === undefined ||
-      numbered?.some(
-        (e) => e.item.ParentIndexNumber === selected && e.item.IndexNumber === episode,
-      ))
   const go = (search: ItemSearch) =>
     void navigate({
       ...itemLink(series),
@@ -186,66 +167,94 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   if (seasons.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (!active) return null
 
-  const seasonal = (
-    <SeasonTabs
-      entries={entries}
-      selected={active}
-      onSelect={(season) =>
-        go({ season, browse: continuous ? 'seasons' : search.browse, view: search.view })
-      }
-    >
-      {(entry) => {
-        if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
-        return (
-          <div {...stylex.props(styles.season)}>
-            <SeasonHeader entry={entry} />
-            <Episodes
-              userId={userId}
-              season={entry.item}
-              expanded={episode}
-              search={search}
-              revealOnMount={navigated}
-              onNavigate={go}
-            />
-          </div>
-        )
-      }}
-    </SeasonTabs>
-  )
-
   return (
     <div {...stylex.props(styles.season)}>
-      {continuous && (
-        <Select
-          aria-label="Browse episodes by"
-          label="Browse"
-          value={byEpisode ? 'episodes' : 'seasons'}
-          options={[
-            { key: 'episodes', label: 'Episode number' },
-            { key: 'seasons', label: 'Seasons & specials' },
-          ]}
-          onChange={(view) =>
-            go(
-              view === 'seasons'
-                ? { browse: 'seasons', season: active.number, view: search.view }
-                : { view: search.view },
-            )
-          }
-        />
-      )}
-      {byEpisode && numbered ? (
-        <EpisodeBrowser
-          episodes={numbered}
+      <Segmented
+        label="Episode view"
+        options={[
+          { key: 'list', label: 'List', icon: <ListBullets size={18} /> },
+          { key: 'grid', label: 'Grid', icon: <GridFour size={18} /> },
+        ]}
+        selected={view ?? 'list'}
+        onChange={(view) => go({ ...search, view: view === 'grid' ? view : undefined })}
+        style={styles.view}
+      />
+      {view === 'grid' ? (
+        <AllSeasons
           userId={userId}
-          absolute
+          seriesId={series.Id ?? ''}
+          entries={entries}
           search={search}
-          revealOnMount={navigated}
+          absoluteNumbers={numbers}
           onNavigate={go}
         />
       ) : (
-        seasonal
+        <SeasonTabs entries={entries} selected={active} onSelect={(season) => go({ season })}>
+          {(entry) => {
+            if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
+            return (
+              <div {...stylex.props(styles.season)}>
+                <SeasonHeader entry={entry} />
+                <Episodes
+                  userId={userId}
+                  season={entry.item}
+                  expanded={episode}
+                  expandedSeason={selected}
+                  revealOnMount={navigated}
+                  absoluteNumbers={numbers}
+                />
+              </div>
+            )
+          }}
+        </SeasonTabs>
       )}
     </div>
+  )
+}
+
+/** The library's episodes as a grid, season by season. */
+function AllSeasons({
+  userId,
+  seriesId,
+  entries,
+  search,
+  absoluteNumbers,
+  onNavigate,
+}: {
+  userId: string
+  seriesId: string
+  entries: SeasonEntry[]
+  search: ItemSearch
+  absoluteNumbers: Map<string, number> | null
+  onNavigate: (search: ItemSearch) => void
+}) {
+  const episodes = useQuery(queries.episodes(userId, seriesId))
+  const list = episodes.data?.Items ?? []
+
+  if (episodes.isPending) return <div {...stylex.props(ep.skeleton)} />
+  if (episodes.isError) return <Notice title="Couldn’t load episodes" />
+  if (list.length === 0) return <Notice title="No episodes" />
+  return (
+    <EpisodeGrid
+      seasons={entries
+        .map(({ number, name, item }) => ({
+          number,
+          name,
+          episodes: item ? list.filter((e) => e.SeasonId === item.Id) : [],
+        }))
+        .filter((s) => s.episodes.length > 0)}
+      userId={userId}
+      target={
+        search.episode === undefined
+          ? undefined
+          : list.find(
+              (e) => e.IndexNumber === search.episode && e.ParentIndexNumber === search.season,
+            )
+      }
+      absoluteNumbers={absoluteNumbers}
+      onSelect={(e) => onNavigate({ ...itemLink(e).search, view: 'grid' })}
+      onClose={() => onNavigate({ season: search.season, view: 'grid' })}
+    />
   )
 }
 
@@ -253,16 +262,16 @@ function Episodes({
   userId,
   season,
   expanded,
-  search,
+  expandedSeason,
   revealOnMount,
-  onNavigate,
+  absoluteNumbers,
 }: {
   userId: string
   season: BaseItemDto
   expanded?: number
-  search: ItemSearch
+  expandedSeason?: number
   revealOnMount: boolean
-  onNavigate: (search: ItemSearch) => void
+  absoluteNumbers: Map<string, number> | null
 }) {
   // Switching seasons keeps the current rows on screen until the new season arrives.
   const episodes = useQuery({
@@ -275,21 +284,6 @@ function Episodes({
   if (episodes.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (episodes.isError) return <Notice title="Couldn’t load episodes" />
   if (list.length === 0) return <Notice title="No episodes" />
-  const numbered = numberEpisodes(list, null, season.IndexNumber ?? undefined)
-  // Keep the chosen view when navigating to a short season or an inline special.
-  if (numbered) {
-    return (
-      <EpisodeBrowser
-        key={shown}
-        episodes={numbered}
-        userId={userId}
-        absolute={false}
-        search={{ ...search, season: season.IndexNumber ?? undefined }}
-        revealOnMount={revealOnMount}
-        onNavigate={onNavigate}
-      />
-    )
-  }
   return (
     <AnimatePresence mode="popLayout">
       <EpisodeList
@@ -297,15 +291,17 @@ function Episodes({
         episodes={list}
         userId={userId}
         expanded={expanded}
-        expandedSeason={search.season}
+        expandedSeason={expandedSeason}
         revealOnMount={revealOnMount}
-        search={{ browse: search.browse, view: search.view }}
+        absoluteNumbers={absoluteNumbers}
       />
     </AnimatePresence>
   )
 }
 
 const styles = stylex.create({
+  /** Above the background the grid's season names spread over what's behind them. */
+  view: { alignSelf: 'flex-start', position: 'relative', zIndex: 1 },
   season: {
     display: 'flex',
     flexDirection: 'column',

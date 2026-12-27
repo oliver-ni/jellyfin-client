@@ -71,22 +71,17 @@ Who else is on each episode of a show, and how far in, shows when the host serve
 their own progress, so it has to be read with an admin's API key, which stays on the server. Point the
 dev proxy at one with `WATCH_PROGRESS_URL`.
 
-Long shows use a compact season selector. List keeps 50-episode ranges; Grid shows every episode
-at once, with no range picker. Both support number jumps. Grid uses plain number tiles with faded
-watched states and real progress indicators; episode details appear on hover or keyboard focus,
-and tapping opens a detail sheet. Full metadata is fetched only for the open episode, not every
-tile. The view, List range and selection survive reloads.
-Continuous anime can also be browsed across seasons by absolute episode number, which home, search
-and the player show too; the episode list keeps the original season/episode coordinates, and
-**Seasons & specials** keeps specials and missing-season requests accessible. Jumps only open
-episodes already in the library.
+Episodes show as a list, one season at a time, or as a grid of every season at once, which opens at
+the episode you're on. Grid tiles show details on hover or keyboard focus, and tapping opens a detail
+sheet; full metadata is fetched only for the open episode, not every tile. The view and selection
+survive reloads. Continuous anime is numbered by absolute episode number, as in home, search and the
+player; the list keeps the original season/episode coordinates beside it.
 
 Absolute numbering needs Sonarr, and a Seerr session to reach it. It is not enabled just because a show is anime:
 the bundled [Anime-Lists](https://github.com/Anime-Lists/anime-lists) snapshot must explicitly mark it
 absolute, or map it to a single regular AniDB run, and Sonarr must have multiple regular seasons
 and unique absolute numbers covering the library, joined by TVDB **episode ids** rather than
-potentially different season orders. Episodes without matching provider ids, ambiguous mappings, unavailable integrations,
-or mismatched library metadata keep the usual season view. No media files or server settings change.
+potentially different season orders. Episodes without a match keep their number in the season. No media files or server settings change.
 To update the snapshot, change `REVISION` in `dev/update-episode-numbering.py` to the desired upstream
 commit, then run `python3 dev/update-episode-numbering.py` and `npm run fmt`.
 

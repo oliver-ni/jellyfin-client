@@ -11,7 +11,8 @@ import {
   Popover,
   PreviewTrigger,
 } from 'react-aria-components'
-import type { NumberedEpisode } from '@/lib/episode-numbering'
+import type { BaseItemDto } from '@/api/gen/types.gen'
+import { episodeNumber } from '@/lib/episode-numbering'
 import { episodeCode, formatDate, formatRuntime, plainText } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
 import { queries } from '@/lib/queries'
@@ -19,105 +20,151 @@ import { useWatchers, type Watcher } from '@/lib/watch-progress'
 import { focus } from '@/theme/focus'
 import { overlay } from '@/theme/glass'
 import { media } from '@/theme/media'
-import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
+import { colors, radii, shadows, sizes, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 import { Button } from './Button'
 import { EpisodeDetails } from './EpisodeList'
 import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 
+/** Every season of a show at once, opened at the episode the user is on. */
 export function EpisodeGrid({
-  episodes,
+  seasons,
   userId,
   target,
+  absoluteNumbers,
   onSelect,
   onClose,
 }: {
-  episodes: NumberedEpisode[]
+  seasons: { number: number; name: string; episodes: BaseItemDto[] }[]
   userId: string
-  target?: NumberedEpisode
-  onSelect: (episode: NumberedEpisode) => void
+  target?: BaseItemDto
+  /** By TVDB episode id. */
+  absoluteNumbers: Map<string, number> | null
+  onSelect: (episode: BaseItemDto) => void
   onClose: () => void
 }) {
-  const watchers = useWatchers(userId, episodes[0]?.item.SeriesId)
+  const watchers = useWatchers(userId, seasons[0]?.episodes[0]?.SeriesId)
   const [previewId, setPreviewId] = useState<string | null>(null)
-  const [selection, setSelection] = useState(target?.item.Id)
+  const [selection, setSelection] = useState(target?.Id)
   // URL/history changes must also discard the old preview before anything is rendered.
-  if (selection !== target?.item.Id) {
-    setSelection(target?.item.Id)
+  if (selection !== target?.Id) {
+    setSelection(target?.Id)
     setPreviewId(null)
   }
+  const regular = seasons
+    .filter((s) => s.number !== 0)
+    .flatMap((s) => s.episodes)
+    .filter((e) => e.LocationType !== 'Virtual')
+  const current = regular[regular.findLastIndex((e) => e.UserData?.Played) + 1]
+  const currentRef = useRef<HTMLLIElement>(null)
+  useEffect(() => {
+    currentRef.current?.scrollIntoView({ block: 'center' })
+  }, [])
   const selectedRef = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     selectedRef.current?.scrollIntoView({ block: 'nearest' })
-  }, [target?.item.Id])
+  }, [target?.Id])
 
   return (
     <>
-      <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
-        {episodes.map((episode) => {
-          const { item, number } = episode
-          const selected = item.Id === target?.item.Id
-          const previewing = !target && previewId !== null && previewId === item.Id
-          const played = item.UserData?.Played
-          const progress = item.UserData?.PlayedPercentage ?? 0
-          const special = item.ParentIndexNumber === 0
-          const people = watchers.get(item.Id ?? '')
-          const missing = item.LocationType === 'Virtual'
-          const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}${people ? ` · ${people.map((p) => p.name).join(', ')}` : ''}`
-          return (
-            <li key={item.Id}>
-              <PreviewTrigger
-                delay={300}
-                isDisabled={!!target}
-                isOpen={previewing}
-                onOpenChange={(open) => {
-                  if (open && !target) setPreviewId(item.Id ?? null)
-                  else setPreviewId((current) => (current === item.Id ? null : current))
-                }}
-              >
-                <AriaButton
-                  ref={selected ? selectedRef : undefined}
-                  onPress={() => {
-                    setPreviewId(null)
-                    onSelect(episode)
-                  }}
-                  aria-label={label}
-                  {...stylex.props(
-                    focus.ring,
-                    styles.tile,
-                    played && styles.watched,
-                    missing && styles.missing,
-                    selected && styles.selected,
-                  )}
-                >
-                  {special ? `SP${item.IndexNumber}` : number}
-                  {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
-                  <EpisodeWatcherAvatars people={people} size={22} max={2} />
-                  {!played && progress > 0 && (
-                    <span
-                      aria-hidden
-                      {...stylex.props(styles.progress)}
-                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                    />
-                  )}
-                </AriaButton>
-                {/* Unmount immediately: a delayed/animated close must not overlap the next card. */}
-                {previewing && (
-                  <Popover
-                    aria-label={label}
-                    placement="bottom start"
-                    maxHeight={560}
-                    {...stylex.props(styles.preview)}
-                  >
-                    <EpisodePreview episode={episode} userId={userId} people={people} />
-                  </Popover>
-                )}
-              </PreviewTrigger>
-            </li>
-          )
-        })}
-      </ol>
+      <div {...stylex.props(styles.seasons)}>
+        {seasons.map(({ number, name, episodes }, i) => (
+          <section key={number} {...stylex.props(styles.season(seasons.length - i))}>
+            <h3 {...stylex.props(styles.seasonName)}>{name}</h3>
+            <ol aria-label={name} {...stylex.props(styles.grid)}>
+              {episodes.map((item) => {
+                const number = episodeNumber(item, absoluteNumbers)
+                const selected = item.Id === target?.Id
+                const previewing = !target && previewId !== null && previewId === item.Id
+                const played = item.UserData?.Played
+                const progress = item.UserData?.PlayedPercentage ?? 0
+                const still = landscapeImage(item, 400)
+                const special = item.ParentIndexNumber === 0
+                const people = watchers.get(item.Id ?? '')
+                const missing = item.LocationType === 'Virtual'
+                const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}${people ? ` · ${people.map((p) => p.name).join(', ')}` : ''}`
+                return (
+                  <li key={item.Id} ref={item === current ? currentRef : undefined}>
+                    <PreviewTrigger
+                      delay={300}
+                      isDisabled={!!target}
+                      isOpen={previewing}
+                      onOpenChange={(open) => {
+                        if (open && !target) setPreviewId(item.Id ?? null)
+                        else setPreviewId((current) => (current === item.Id ? null : current))
+                      }}
+                    >
+                      <AriaButton
+                        ref={selected ? selectedRef : undefined}
+                        onPress={() => {
+                          setPreviewId(null)
+                          onSelect(item)
+                        }}
+                        aria-label={label}
+                        {...stylex.props(
+                          focus.ring,
+                          styles.tile,
+                          missing && styles.missing,
+                          selected && styles.selected,
+                        )}
+                      >
+                        <BlurImage
+                          src={still?.url}
+                          alt=""
+                          loading="lazy"
+                          style={[media.fill, played && styles.stillWatched]}
+                        />
+                        <span {...stylex.props(media.fill, styles.shade)} />
+                        <span {...stylex.props(styles.front)}>
+                          {special ? `SP${item.IndexNumber}` : number}
+                        </span>
+                        {played && (
+                          <Check
+                            size={14}
+                            weight="bold"
+                            aria-hidden
+                            {...stylex.props(styles.check)}
+                          />
+                        )}
+                        <EpisodeWatcherAvatars
+                          people={people}
+                          size={22}
+                          max={3}
+                          style={styles.front}
+                        />
+                        {!played && progress > 0 && (
+                          <span
+                            aria-hidden
+                            {...stylex.props(styles.progress)}
+                            style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                          />
+                        )}
+                      </AriaButton>
+                      {/* Unmount immediately: a delayed/animated close must not overlap the next card. */}
+                      {previewing && (
+                        <Popover
+                          aria-label={label}
+                          placement="bottom start"
+                          maxHeight={560}
+                          {...stylex.props(styles.preview)}
+                        >
+                          <EpisodePreview
+                            episode={item}
+                            userId={userId}
+                            people={people}
+                            absoluteNumbers={absoluteNumbers}
+                          />
+                        </Popover>
+                      )}
+                    </PreviewTrigger>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        ))}
+      </div>
       <ModalOverlay
         isOpen={!!target}
         onOpenChange={(open) => !open && onClose()}
@@ -133,7 +180,8 @@ export function EpisodeGrid({
               <EpisodePreview
                 episode={target}
                 userId={userId}
-                people={watchers.get(target.item.Id ?? '')}
+                people={watchers.get(target.Id ?? '')}
+                absoluteNumbers={absoluteNumbers}
                 interactive
               />
             )}
@@ -146,14 +194,16 @@ export function EpisodeGrid({
 
 /** Fetch full metadata only for an open preview; never 1,224 individual item requests. */
 function EpisodePreview({
-  episode: { item, number },
+  episode: item,
   userId,
   people,
+  absoluteNumbers,
   interactive = false,
 }: {
-  episode: NumberedEpisode
+  episode: BaseItemDto
   userId: string
   people?: readonly Watcher[]
+  absoluteNumbers: Map<string, number> | null
   interactive?: boolean
 }) {
   const details = useQuery({ ...queries.item(userId, item.Id ?? ''), staleTime: 60_000 })
@@ -166,7 +216,9 @@ function EpisodePreview({
         <div {...stylex.props(styles.picture)}>
           <BlurImage src={still.url} blurhash={still.blurhash} alt="" style={media.fill} />
           <span {...stylex.props(styles.badge)}>
-            {episode.ParentIndexNumber === 0 ? `SP${episode.IndexNumber}` : number}
+            {episode.ParentIndexNumber === 0
+              ? `SP${episode.IndexNumber}`
+              : episodeNumber(item, absoluteNumbers)}
           </span>
         </div>
       )}
@@ -203,15 +255,30 @@ function EpisodePreview({
 }
 
 const styles = stylex.create({
+  seasons: { display: 'flex', flexDirection: 'column', gap: space.lg, isolation: 'isolate' },
+  /** Earlier seasons stack higher, so a later one's tiles pass under the pinned name. */
+  season: (zIndex: number) => ({ position: 'relative', zIndex }),
+  seasonName: {
+    position: 'sticky',
+    top: sizes.navHeight,
+    zIndex: 1,
+    paddingBlock: space.sm,
+    fontSize: 15,
+    fontWeight: 600,
+    backgroundColor: colors.bg,
+    // Covers the tiles that would show around the floating nav.
+    boxShadow: `0 calc(-0.5 * ${sizes.navHeight}) 0 ${colors.bg}, 0 calc(-1 * ${sizes.navHeight}) 0 ${colors.bg}`,
+  },
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
+    gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))',
     gap: space.sm,
     listStyle: 'none',
     margin: 0,
     padding: 0,
   },
   tile: {
+    scrollMarginTop: `calc(${sizes.navHeight} + ${space.xxxl})`,
     position: 'relative',
     display: 'grid',
     placeItems: 'start',
@@ -227,20 +294,21 @@ const styles = stylex.create({
     borderRadius: radii.md,
     backgroundColor: { default: colors.bgElevated, ':hover': colors.bgHover },
     color: colors.text,
-    fontSize: 14,
-    fontWeight: 600,
+    fontSize: 15,
+    fontWeight: 700,
     fontVariantNumeric: 'tabular-nums',
     cursor: 'pointer',
   },
-  watched: {
-    color: colors.textMuted,
-    fontWeight: 500,
-    backgroundColor: { default: colors.bg, ':hover': colors.bg },
-    borderColor: { default: colors.surface, ':hover': colors.borderStrong },
+  stillWatched: { opacity: 0.35 },
+  /** Darkest where the number, check and people sit. */
+  shade: {
+    backgroundImage:
+      'linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.3) 50%, rgba(0, 0, 0, 0.75))',
   },
+  front: { position: 'relative' },
   missing: { borderStyle: 'dashed', color: colors.textMuted },
   selected: { borderColor: colors.focusRing },
-  check: { position: 'absolute', top: 9, right: 8, color: colors.textMuted },
+  check: { position: 'absolute', top: 8, right: 8 },
   watchers: { marginTop: space.sm },
   progress: {
     position: 'absolute',
