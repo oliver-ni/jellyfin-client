@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
@@ -71,7 +71,7 @@ const titleKey = (t: Title) => `${t.type}/${t.tmdbId}`
  * Global search, opened with `/` or the header's search capsule, over the library and then what
  * it lacks. Jellyfin results navigate to the item; with Seerr signed in, titles the library lacks
  * follow in a second section and open their request page. Seerr titles already matched to a
- * library item are left to the library results, whose series page carries the missing seasons.
+ * library item join the library results, whose series page carries the missing seasons.
  */
 export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPaletteProps) {
   const navigate = useNavigate()
@@ -93,14 +93,31 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
     placeholderData: keepPreviousData,
   })
 
-  const items = query ? rank(library.data?.Items ?? [], query) : []
+  // Seerr also knows titles by their other names, which Jellyfin's search misses. Each is loaded on
+  // its own because Jellyfin's list endpoint skips library access for explicit ids.
+  const found = library.data?.Items ?? []
+  const otherIds = new Set((discover.data ?? []).flatMap((t) => t.jellyfinId ?? []))
+  for (const it of found) otherIds.delete(it.Id ?? '')
+  const others = useQueries({
+    queries: [...otherIds].map((id) => ({
+      ...queries.item(userId, id),
+      enabled: enabled && signedIn && library.isSuccess,
+      retry: false,
+    })),
+    combine: (results) => ({
+      items: results.flatMap((r) => (r.isSuccess ? [r.data] : [])),
+      isFetching: results.some((r) => r.isFetching),
+    }),
+  })
+
+  const items = query ? rank([...found, ...others.items], query) : []
   const titles = query
     ? (discover.data ?? [])
         .filter((t) => !t.jellyfinId && t.availability !== 'available')
         .slice(0, MAX_TITLES)
     : []
   const empty = items.length === 0 && titles.length === 0
-  const fetching = library.isFetching || discover.isFetching
+  const fetching = library.isFetching || discover.isFetching || others.isFetching
 
   const open = (next: boolean) => {
     onOpenChange(next)

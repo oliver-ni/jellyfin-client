@@ -68,7 +68,8 @@ jf() { # jf <method> <path> [json]
 }
 
 jellyfin() {
-  wait_for "$JF/System/Info/Public"
+  # While it starts, Jellyfin already answers /System/Info/Public but nothing else.
+  wait_for "$JF/Branding/Configuration"
   if [ "$(curl -sf "$JF/System/Info/Public" | jq .StartupWizardCompleted)" != true ]; then
     jf POST /Startup/Configuration '{"UICulture":"en-US","MetadataCountryCode":"US","PreferredMetadataLanguage":"en"}'
     jf GET /Startup/User >/dev/null
