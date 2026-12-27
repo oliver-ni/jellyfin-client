@@ -32,10 +32,11 @@ export function rememberTracks(seriesId: string, { audio, subtitle }: TrackChoic
   localStorage.setItem(KEY, JSON.stringify(choices))
 }
 
-/** Stream indexes for the series' remembered tracks; `null` leaves the pick to the server. */
+/** Stream indexes an item opens with: the series' remembered tracks, else the server's picks. */
 export function rememberedTracks(item: BaseItemDto) {
   const choice = item.SeriesId ? readChoices()[item.SeriesId] : undefined
-  const streams = item.MediaSources?.[0]?.MediaStreams ?? []
+  const source = item.MediaSources?.[0]
+  const streams = source?.MediaStreams ?? []
   const find = (type: MediaStream['Type'], track: Track | null | undefined) => {
     if (!track) return null
     const { label, language, forced } = track
@@ -50,6 +51,9 @@ export function rememberedTracks(item: BaseItemDto) {
   }
   return {
     audioIndex: find('Audio', choice?.audio),
-    subtitleIndex: choice?.subtitle === null ? -1 : find('Subtitle', choice?.subtitle),
+    subtitleIndex:
+      choice?.subtitle === null
+        ? -1
+        : (find('Subtitle', choice?.subtitle) ?? source?.DefaultSubtitleStreamIndex ?? -1),
   }
 }

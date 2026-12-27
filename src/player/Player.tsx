@@ -22,6 +22,7 @@ import type {
   NextItem,
   PlaybackSnapshot,
   PlayerSource,
+  PlayerTracks,
   ProgressReason,
   Segment,
   Thumbnail,
@@ -29,6 +30,7 @@ import type {
 
 export interface PlayerProps {
   source: PlayerSource
+  tracks: PlayerTracks
   title?: ReactNode
   subtitle?: ReactNode
   segments?: Segment[]
@@ -52,6 +54,7 @@ export interface PlayerProps {
 
 export function Player({
   source,
+  tracks,
   title,
   subtitle,
   segments,
@@ -89,16 +92,10 @@ export function Player({
     return () => engine.destroy()
   }, [engine])
 
-  // Only a new media URL reloads the element; track/metadata changes are adopted in place.
-  const sourceRef = useRef(source)
   useEffect(() => {
-    sourceRef.current = source
-    engine.updateSource(source)
-  }, [engine, source])
-  useEffect(() => {
-    void engine.load(sourceRef.current)
+    void engine.load(source)
     return () => engine.unload()
-  }, [engine, source.id, source.url])
+  }, [engine, source])
 
   // Persist volume/mute/rate as they change.
   useEffect(
@@ -123,8 +120,8 @@ export function Player({
   })
 
   const ctx = useMemo<PlayerContextValue>(
-    () => ({ store, engine, time, source, container }),
-    [store, engine, time, source],
+    () => ({ store, engine, time, source, tracks, container }),
+    [store, engine, time, source, tracks],
   )
 
   return (
