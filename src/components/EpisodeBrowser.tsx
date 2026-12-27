@@ -91,7 +91,7 @@ export function EpisodeBrowser({
           </div>
         )}
         <div {...stylex.props(styles.actions)}>
-          {controls && (
+          {controls && (absolute || !grid) && (
             <form
               {...stylex.props(styles.group)}
               onSubmit={(event) => {

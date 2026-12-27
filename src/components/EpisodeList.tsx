@@ -189,15 +189,11 @@ function EpisodeRow({
               {episode.Name}
             </span>
           </Link>
-          <EpisodeWatchers episode={episode.IndexNumber} style={styles.watchers} />
+          <EpisodeWatchers episode={episode} style={styles.watchers} />
         </div>
         <div {...stylex.props(styles.subLine)}>
           {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
-          <EpisodeWatcherAvatars
-            episode={episode.IndexNumber}
-            size={22}
-            style={styles.watcherAvatars}
-          />
+          <EpisodeWatcherAvatars episode={episode} size={22} style={styles.watcherAvatars} />
         </div>
         {overview && (
           <p {...stylex.props(ep.overview, expanded ? styles.overviewFull : text.clamp2)}>

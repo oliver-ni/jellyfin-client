@@ -24,7 +24,7 @@ import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
 import { fadeUp, stagger } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { defaultSeason, seasonEntries } from '@/lib/seasons'
+import { defaultSeason, seasonAnchor, seasonEntries } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
@@ -159,7 +159,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const numbers = useAbsoluteNumbers(Number(series.ProviderIds?.Tvdb))
   const allEpisodes = useQuery({
     ...queries.episodes(userId, series.Id ?? ''),
-    enabled: numbers !== null,
+    enabled: numbers !== null || search.view === 'grid',
   })
   const numbered =
     numbers && allEpisodes.data?.Items ? numberEpisodes(allEpisodes.data.Items, numbers) : null
@@ -172,6 +172,18 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
       numbered?.some(
         (e) => e.item.ParentIndexNumber === selected && e.item.IndexNumber === episode,
       ))
+  // The grid draws every season at once, counting across them where the show does.
+  const grid = search.view === 'grid'
+  const wholeShow =
+    grid && allEpisodes.data?.Items
+      ? continuous
+        ? [
+            ...(numbered ?? []),
+            ...(numberEpisodes(allEpisodes.data.Items.filter((e) => e.ParentIndexNumber === 0)) ??
+              []),
+          ]
+        : numberEpisodes(allEpisodes.data.Items)
+      : null
   const go = (search: ItemSearch) =>
     void navigate({
       ...itemLink(series),
@@ -190,12 +202,25 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
     <SeasonTabs
       entries={entries}
       selected={active}
-      onSelect={(season) =>
-        go({ season, browse: continuous ? 'seasons' : search.browse, view: search.view })
-      }
+      onSelect={(season) => {
+        go({ season, browse: continuous && !grid ? 'seasons' : search.browse, view: search.view })
+        if (wholeShow) document.getElementById(seasonAnchor(season))?.scrollIntoView()
+      }}
     >
       {(entry) => {
         if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
+        if (wholeShow?.length) {
+          return (
+            <EpisodeBrowser
+              episodes={wholeShow}
+              userId={userId}
+              absolute={continuous}
+              search={search}
+              revealOnMount={navigated}
+              onNavigate={go}
+            />
+          )
+        }
         return (
           <div {...stylex.props(styles.season)}>
             <SeasonHeader entry={entry} />
@@ -215,7 +240,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
 
   return (
     <div {...stylex.props(styles.season)}>
-      {continuous && (
+      {continuous && !grid && (
         <Select
           aria-label="Browse episodes by"
           label="Browse"
@@ -233,7 +258,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
           }
         />
       )}
-      {byEpisode && numbered ? (
+      {byEpisode && numbered && !grid ? (
         <EpisodeBrowser
           episodes={numbered}
           userId={userId}

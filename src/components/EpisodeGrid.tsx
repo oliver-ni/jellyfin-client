@@ -15,10 +15,11 @@ import type { NumberedEpisode } from '@/lib/episode-numbering'
 import { episodeCode, formatDate, formatRuntime, plainText } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
 import { queries } from '@/lib/queries'
+import { seasonAnchor } from '@/lib/seasons'
 import { focus } from '@/theme/focus'
 import { overlay } from '@/theme/glass'
 import { media } from '@/theme/media'
-import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
+import { colors, radii, shadows, sizes, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 import { Button } from './Button'
 import { EpisodeDetails } from './EpisodeList'
@@ -50,71 +51,86 @@ export function EpisodeGrid({
     selectedRef.current?.scrollIntoView({ block: 'nearest' })
   }, [target?.item.Id])
 
+  // Specials last, as on the season tabs.
+  const numberOf = ({ item }: NumberedEpisode) => item.ParentIndexNumber ?? 0
+  const seasons = [...new Set(episodes.map(numberOf))]
+    .sort((a, b) => (a || Infinity) - (b || Infinity))
+    .map((season) => ({ season, episodes: episodes.filter((e) => numberOf(e) === season) }))
+
   return (
     <>
-      <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
-        {episodes.map((episode) => {
-          const { item, number } = episode
-          const selected = item.Id === target?.item.Id
-          const previewing = !target && previewId !== null && previewId === item.Id
-          const played = item.UserData?.Played
-          const progress = item.UserData?.PlayedPercentage ?? 0
-          const special = item.ParentIndexNumber === 0
-          const missing = item.LocationType === 'Virtual'
-          const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
-          return (
-            <li key={item.Id}>
-              <PreviewTrigger
-                delay={300}
-                isDisabled={!!target}
-                isOpen={previewing}
-                onOpenChange={(open) => {
-                  if (open && !target) setPreviewId(item.Id ?? null)
-                  else setPreviewId((current) => (current === item.Id ? null : current))
-                }}
-              >
-                <AriaButton
-                  ref={selected ? selectedRef : undefined}
-                  onPress={() => {
-                    setPreviewId(null)
-                    onSelect(episode)
-                  }}
-                  aria-label={label}
-                  {...stylex.props(
-                    focus.ring,
-                    styles.tile,
-                    played && styles.watched,
-                    missing && styles.missing,
-                    selected && styles.selected,
-                  )}
-                >
-                  {special ? `SP${item.IndexNumber}` : number}
-                  {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
-                  <EpisodeWatcherAvatars episode={item.IndexNumber} size={22} max={2} />
-                  {!played && progress > 0 && (
-                    <span
-                      aria-hidden
-                      {...stylex.props(styles.progress)}
-                      style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                    />
-                  )}
-                </AriaButton>
-                {/* Unmount immediately: a delayed/animated close must not overlap the next card. */}
-                {previewing && (
-                  <Popover
-                    aria-label={label}
-                    placement="bottom start"
-                    maxHeight={560}
-                    {...stylex.props(styles.preview)}
+      {seasons.map(({ season, episodes }) => (
+        <section key={season} id={seasonAnchor(season)} {...stylex.props(styles.season)}>
+          {seasons.length > 1 && (
+            <h3 {...stylex.props(styles.seasonName)}>
+              {episodes[0].item.SeasonName ?? `Season ${season}`}
+            </h3>
+          )}
+          <ol aria-label="Episode grid" {...stylex.props(styles.grid)}>
+            {episodes.map((episode) => {
+              const { item, number } = episode
+              const selected = item.Id === target?.item.Id
+              const previewing = !target && previewId !== null && previewId === item.Id
+              const played = item.UserData?.Played
+              const progress = item.UserData?.PlayedPercentage ?? 0
+              const special = item.ParentIndexNumber === 0
+              const missing = item.LocationType === 'Virtual'
+              const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
+              return (
+                <li key={item.Id}>
+                  <PreviewTrigger
+                    delay={300}
+                    isDisabled={!!target}
+                    isOpen={previewing}
+                    onOpenChange={(open) => {
+                      if (open && !target) setPreviewId(item.Id ?? null)
+                      else setPreviewId((current) => (current === item.Id ? null : current))
+                    }}
                   >
-                    <EpisodePreview episode={episode} userId={userId} />
-                  </Popover>
-                )}
-              </PreviewTrigger>
-            </li>
-          )
-        })}
-      </ol>
+                    <AriaButton
+                      ref={selected ? selectedRef : undefined}
+                      onPress={() => {
+                        setPreviewId(null)
+                        onSelect(episode)
+                      }}
+                      aria-label={label}
+                      {...stylex.props(
+                        focus.ring,
+                        styles.tile,
+                        played && styles.watched,
+                        missing && styles.missing,
+                        selected && styles.selected,
+                      )}
+                    >
+                      {special ? `SP${item.IndexNumber}` : number}
+                      {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
+                      <EpisodeWatcherAvatars episode={item} size={22} max={2} />
+                      {!played && progress > 0 && (
+                        <span
+                          aria-hidden
+                          {...stylex.props(styles.progress)}
+                          style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+                        />
+                      )}
+                    </AriaButton>
+                    {/* Unmount immediately: a delayed/animated close must not overlap the next card. */}
+                    {previewing && (
+                      <Popover
+                        aria-label={label}
+                        placement="bottom start"
+                        maxHeight={560}
+                        {...stylex.props(styles.preview)}
+                      >
+                        <EpisodePreview episode={episode} userId={userId} />
+                      </Popover>
+                    )}
+                  </PreviewTrigger>
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ))}
       <ModalOverlay
         isOpen={!!target}
         onOpenChange={(open) => !open && onClose()}
@@ -173,7 +189,7 @@ function EpisodePreview({
           ]}
           style={styles.meta}
         />
-        <EpisodeWatchers episode={episode.IndexNumber} style={styles.watchers} />
+        <EpisodeWatchers episode={episode} style={styles.watchers} />
         {overview && <p {...stylex.props(styles.overview)}>{overview}</p>}
         <EpisodeDetails
           episode={episode}
@@ -191,6 +207,11 @@ function EpisodePreview({
 }
 
 const styles = stylex.create({
+  season: {
+    scrollMarginTop: `calc(${sizes.navHeight} + ${space.lg})`,
+    marginTop: { default: space.lg, ':first-of-type': 0 },
+  },
+  seasonName: { marginBottom: space.sm, fontSize: 15, fontWeight: 600 },
   grid: {
     display: 'grid',
     gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
