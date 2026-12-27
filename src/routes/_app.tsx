@@ -2,7 +2,6 @@ import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Devices, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
-import { motion as m } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Menu, MenuItem, MenuTrigger, Popover, Button as AriaButton } from 'react-aria-components'
 import { BrandMark } from '@/components/BrandMark'
@@ -11,13 +10,13 @@ import { SearchPalette } from '@/components/SearchPalette'
 import { useRouteGhost } from '@/hooks/useRouteGhost'
 import { logout } from '@/lib/auth'
 import { libraryLink } from '@/lib/item-link'
-import { springs } from '@/lib/motion'
 import { queries } from '@/lib/queries'
 import { requireSession, useSession, type Session } from '@/lib/session'
 import { signOut as seerrSignOut, useSeerr } from '@/seerr/queries'
 import { glass, overlay } from '@/theme/glass'
 import { menu } from '@/theme/menu'
 import { focus } from '@/theme/focus'
+import { pill } from '@/theme/pill'
 import { colors, motion, radii, sizes, space } from '@/theme/tokens.stylex'
 
 export const Route = createFileRoute('/_app')({
@@ -85,7 +84,7 @@ function TopNav({ session }: { session: Session }) {
       >
         <BrandMark />
       </Link>
-      <nav aria-label="Libraries" {...stylex.props(glass.surface, styles.links)}>
+      <nav aria-label="Libraries" {...stylex.props(glass.surface, pill.group, styles.links)}>
         <NavLink to="/watch">Home</NavLink>
         {libraries.map((lib) => (
           <NavLink key={lib.Id} {...libraryLink(lib)}>
@@ -165,21 +164,12 @@ function NavLink({ children, ...target }: NavLinkProps) {
     ? target
     : ({ to: target.to, activeOptions: { exact: true, includeSearch: false } } as const)
   return (
-    <Link {...link} {...stylex.props(focus.ring, styles.link)}>
-      {({ isActive }) => (
-        <>
-          {isActive && (
-            <m.span
-              layoutId="nav-active"
-              transition={springs.gentle}
-              {...stylex.props(styles.linkActive)}
-            />
-          )}
-          <span {...stylex.props(styles.linkLabel, isActive && styles.linkLabelActive)}>
-            {children}
-          </span>
-        </>
-      )}
+    <Link
+      {...link}
+      activeProps={stylex.props(pill.selected)}
+      {...stylex.props(focus.ring, styles.link)}
+    >
+      {children}
     </Link>
   )
 }
@@ -227,7 +217,7 @@ const styles = stylex.create({
     padding: space.xs,
     borderRadius: radii.full,
     position: {
-      default: 'static',
+      default: 'relative',
       '@media (max-width: 720px)': 'fixed',
     },
     bottom: {
@@ -248,6 +238,10 @@ const styles = stylex.create({
     },
     overflowX: 'auto',
     scrollbarWidth: 'none',
+    '--pill-color': colors.surfaceHover,
+    '::before': {
+      boxShadow: `inset 0 1px 0 ${colors.glassHighlight}`,
+    },
   },
   link: {
     position: 'relative',
@@ -258,28 +252,16 @@ const styles = stylex.create({
     borderRadius: radii.full,
     whiteSpace: 'nowrap',
     outlineOffset: -2,
-  },
-  linkActive: {
-    position: 'absolute',
-    inset: 0,
-    borderRadius: radii.full,
-    backgroundColor: colors.surfaceHover,
-    boxShadow: `inset 0 1px 0 ${colors.glassHighlight}`,
-  },
-  linkLabel: {
-    position: 'relative',
     fontSize: 14,
     fontWeight: 500,
     color: {
       default: colors.textMuted,
       ':hover': colors.text,
+      '[data-status="active"]': colors.text,
     },
     transitionProperty: 'color',
     transitionDuration: motion.fast,
     transitionTimingFunction: motion.ease,
-  },
-  linkLabelActive: {
-    color: colors.text,
   },
   right: {
     pointerEvents: 'auto',

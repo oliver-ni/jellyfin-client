@@ -7,23 +7,23 @@ import { Reason } from './Reason'
 export interface ProgressValue {
   /** What is moving, or `null` when nothing is. */
   state: string | null
-  /** What `label` or `detail` starts with while something is moving: `Downloading 9 episodes`. */
-  activity?: string
   fraction: number
   /** Share of the bar drawn fainter after `fraction`, for what is on its way but not here. */
   coming?: number
-  /** What's happening to what: `Downloading episodes 3–5`. */
-  label: string
-  /** How far along: `42% · 12m left`. */
-  detail: string
-  /** What was found for the rest, shown from `activity`, or from `detail` when nothing is moving. */
+  /** How much is here already: `16 of 24 episodes`. */
+  label?: string
+  /** What's happening to the rest, or why nothing is: `Downloading episodes 3–5`. */
+  status: string
+  /** How far along that is: `42% · 12m left`. */
+  detail?: string
+  /** What was found for the rest, shown from `status`. */
   searches?: NamedSearch[]
 }
 
 /**
- * A state over a thin bar: `Downloading episodes 3–5` over `42% · 12m left`, or `16 of 24
- * episodes` over what's coming for the rest. The bar is solid while something is moving and
- * faint when nothing is. `title` is the tooltip, for release names.
+ * Two lines over a thin bar: `Downloading episodes 3–5` over `42% · 12m left`, or with a `label`,
+ * `16 of 24 episodes` over the other two. The bar is solid while something is moving and faint
+ * when nothing is. `title` is the tooltip, for release names.
  */
 export function Progress({
   value,
@@ -37,27 +37,26 @@ export function Progress({
   style?: stylex.StyleXStyles
 }) {
   const root = useRef<HTMLSpanElement>(null)
-  const hint = value.activity ?? value.detail
-  const line = (text: string) =>
-    value.searches && text.startsWith(hint) ? (
-      <>
-        {/* An empty title keeps the tooltip from covering the searches. */}
-        <span title="">
-          <Reason text={hint} searches={value.searches} anchor={root} />
-        </span>
-        {text.slice(hint.length)}
-      </>
-    ) : (
-      text
-    )
+  const status = value.searches ? (
+    // An empty title keeps the tooltip from covering the searches.
+    <span title="">
+      <Reason text={value.status} searches={value.searches} anchor={root} />
+    </span>
+  ) : (
+    value.status
+  )
   return (
     <span
       ref={root}
       title={title}
       {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}
     >
-      <span>{line(value.label)}</span>
-      <span {...stylex.props(styles.detail)}>{line(value.detail)}</span>
+      <span>{value.label ?? status}</span>
+      <span {...stylex.props(styles.detail)}>
+        {value.label && status}
+        {value.label && value.detail && ' · '}
+        {value.detail}
+      </span>
       <span {...stylex.props(styles.track)}>
         <span
           {...stylex.props(styles.bar, !value.state && styles.faint)}
