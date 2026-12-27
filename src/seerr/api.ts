@@ -354,11 +354,12 @@ function toTitle(raw: RawTitle): Title {
 }
 
 /**
- * `false` when nothing proxies `/seerr`, so the SPA fallback answers instead. Rejects when the
- * answer is unknown: the network dropped or Seerr is down.
+ * `false` when nothing proxies `/seerr`, so the SPA fallback (or Vite's 404) answers instead.
+ * Rejects when the answer is unknown: the network dropped or Seerr is down.
  */
 export async function isConfigured(): Promise<boolean> {
   const res = await fetch(`${BASE}/status`, { headers: { Accept: 'application/json' } })
+  if (res.status === 404) return false
   if (!res.ok) throw new SeerrError(res.status, `Seerr responded with ${res.status}`)
   return res.headers.get('content-type')?.includes('application/json') ?? false
 }
