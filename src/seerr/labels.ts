@@ -131,7 +131,7 @@ export function progress(
   return {
     state,
     fraction,
-    label: [verb(state), part(downloads, episodeCount)].filter(Boolean).join(' '),
+    status: [verb(state), part(downloads, episodeCount)].filter(Boolean).join(' '),
     detail: [`${Math.round(fraction * 100)}%`, DOWNLOAD_STATE_NOTE[state] ?? eta]
       .filter(Boolean)
       .join(' · '),
@@ -157,19 +157,20 @@ export function requestProgress(
     case 'failed':
       return null
   }
-  if (!c?.total) return progress(r.downloads)
-  const missing = c.total - c.owned
-  const coming = Math.min(missing, named(r.downloads) ?? missing)
   const download = progress(r.downloads)
-  const fetching = (state: DownloadState) => `${verb(state)} ${episodes(coming)}`
-  if (!c.owned) return download && { ...download, label: fetching(download.state) }
+  if (!c?.total) return download
+  const missing = c.total - c.owned
+  const coming = download ? Math.min(missing, named(r.downloads) ?? missing) : 0
+  const status = download
+    ? `${verb(download.state)} ${episodes(coming)}`
+    : (holdup ?? `${missing} missing`)
+  if (!c.owned) return download && { ...download, status }
   return {
     state: download?.state ?? null,
     fraction: c.owned / c.total,
-    coming: download ? coming / c.total : 0,
+    coming: coming / c.total,
     label: `${c.owned} of ${episodes(c.total)}`,
-    detail: download
-      ? `${fetching(download.state)} · ${download.detail}`
-      : (holdup ?? `${missing} missing`),
+    status,
+    detail: download?.detail,
   }
 }

@@ -9,7 +9,9 @@ import {
   seasonLabel,
 } from './labels'
 import { Progress } from '@/components/Progress'
-import { useHoldup } from '@/sonarr/queries'
+import { Reason } from '@/components/Reason'
+import { markDownloading } from '@/lib/request-reasons'
+import { useHoldup } from '@/arr/queries'
 import { statusPill } from '@/theme/status'
 import { colors, space } from '@/theme/tokens.stylex'
 
@@ -34,13 +36,16 @@ export function SeasonHeader({
     season.availability === 'processing' || season.availability === 'partial' ? sonarrId : null,
     [season.number],
   )
+  const searches = holdup?.searches && markDownloading(holdup.searches, season.downloads)
   return (
     <div {...stylex.props(styles.root)}>
       <p {...stylex.props(styles.meta)}>{seasonLabel(season, owned)}</p>
       {download ? (
-        <Progress value={download} title={releaseNames(season.downloads)} />
+        <Progress value={{ ...download, searches }} title={releaseNames(season.downloads)} />
       ) : holdup ? (
-        <p {...stylex.props(styles.holdup)}>{holdup}</p>
+        <p {...stylex.props(styles.holdup)}>
+          <Reason {...holdup} />
+        </p>
       ) : requestable(season.availability) ? (
         request
       ) : (

@@ -1,5 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
+import { useRef } from 'react'
+import type { NamedSearch } from '@/lib/request-reasons'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
+import { Reason } from './Reason'
 
 export interface ProgressValue {
   /** What is moving, or `null` when nothing is. */
@@ -7,16 +10,20 @@ export interface ProgressValue {
   fraction: number
   /** Share of the bar drawn fainter after `fraction`, for what is on its way but not here. */
   coming?: number
-  /** What's happening to what: `Downloading episodes 3–5`. */
-  label: string
-  /** How far along: `42% · 12m left`. */
-  detail: string
+  /** How much is here already: `16 of 24 episodes`. */
+  label?: string
+  /** What's happening to the rest, or why nothing is: `Downloading episodes 3–5`. */
+  status: string
+  /** How far along that is: `42% · 12m left`. */
+  detail?: string
+  /** What was found for the rest, shown from `status`. */
+  searches?: NamedSearch[]
 }
 
 /**
- * A state over a thin bar: `Downloading episodes 3–5` over `42% · 12m left`, or `16 of 24
- * episodes` over what's coming for the rest. The bar is solid while something is moving and
- * faint when nothing is. `title` is the tooltip, for release names.
+ * Two lines over a thin bar: `Downloading episodes 3–5` over `42% · 12m left`, or with a `label`,
+ * `16 of 24 episodes` over the other two. The bar is solid while something is moving and faint
+ * when nothing is. `title` is the tooltip, for release names.
  */
 export function Progress({
   value,
@@ -27,10 +34,23 @@ export function Progress({
   title?: string
   size?: 'lg'
 }) {
+  const root = useRef<HTMLSpanElement>(null)
+  const status = value.searches ? (
+    // An empty title keeps the tooltip from covering the searches.
+    <span title="">
+      <Reason text={value.status} searches={value.searches} anchor={root} />
+    </span>
+  ) : (
+    value.status
+  )
   return (
-    <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
-      {value.label}
-      <span {...stylex.props(styles.detail)}>{value.detail}</span>
+    <span ref={root} title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
+      <span>{value.label ?? status}</span>
+      <span {...stylex.props(styles.detail)}>
+        {value.label && status}
+        {value.label && value.detail && ' · '}
+        {value.detail}
+      </span>
       <span {...stylex.props(styles.track)}>
         <span
           {...stylex.props(styles.bar, !value.state && styles.faint)}

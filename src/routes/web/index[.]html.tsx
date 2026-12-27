@@ -14,8 +14,7 @@ export const Route = createFileRoute('/web/index.html')({
       seedWebCredentials()
       return
     }
-    const to = await finishSso()
-    throw to ? redirect({ href: to, replace: true }) : redirect({ to: '/', replace: true })
+    throw redirect({ href: (await finishSso()) ?? '/', replace: true })
   },
   head: () => titleHead('Signing in'),
   component: () => null,
