@@ -44,9 +44,8 @@ export function useMorphHandoff(
  * Receives the handoff for `itemId`, if the page that navigated here offered one: `ref` is
  * kept invisible while a stand-in flies from the origin's rect to its own, then revealed in
  * place. Visibility is set on the element directly so it can't fight an entrance animation
- * on the same node. Measuring waits a frame so the router's scroll reset has landed, and one
- * more if the target is still off screen (a deep-linked episode row scrolls itself into view
- * on mount); a target that stays off screen just appears.
+ * on the same node. Measuring waits a frame so the router's scroll reset has landed; a target
+ * that is off screen just appears.
  */
 export function useMorphTarget(
   itemId: string | undefined,
@@ -61,19 +60,15 @@ export function useMorphTarget(
     el.style.visibility = 'hidden'
     const reveal = () => (el.style.visibility = '')
     let stop: (() => void) | undefined
-    let retry = true
     const measure = () => {
       if (inViewport(layoutRect(el))) {
         concealMorphOrigin(source)
         stop = flyMorph(source, el, reveal)
-      } else if (retry) {
-        retry = false
-        frame = requestAnimationFrame(measure)
       } else {
         reveal()
       }
     }
-    let frame = requestAnimationFrame(measure)
+    const frame = requestAnimationFrame(measure)
     return () => {
       cancelAnimationFrame(frame)
       stop?.()

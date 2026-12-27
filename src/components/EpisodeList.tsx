@@ -36,6 +36,8 @@ export interface EpisodeListProps {
   /** Number of the episode whose details are open in place. */
   expanded?: number
   expandedSeason?: number
+  /** Scroll to the expanded episode when the list mounts with it already open. */
+  revealOnMount?: boolean
   absoluteNumbers?: ReadonlyMap<string, number>
   search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
   /** Root element; needed by `AnimatePresence mode="popLayout"` to take an exiting list out of flow. */
@@ -49,6 +51,7 @@ export function EpisodeList({
   userId,
   expanded,
   expandedSeason,
+  revealOnMount = false,
   absoluteNumbers,
   search,
   ref,
@@ -72,6 +75,7 @@ export function EpisodeList({
             e.IndexNumber === expanded &&
             (expandedSeason === undefined || e.ParentIndexNumber === expandedSeason)
           }
+          revealOnMount={revealOnMount}
           absoluteNumber={absoluteNumbers?.get(e.Id ?? '')}
           search={search}
         />
@@ -84,11 +88,19 @@ interface EpisodeRowProps {
   episode: BaseItemDto
   userId: string
   expanded: boolean
+  revealOnMount: boolean
   absoluteNumber?: number
   search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
 }
 
-function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: EpisodeRowProps) {
+function EpisodeRow({
+  episode,
+  userId,
+  expanded,
+  revealOnMount,
+  absoluteNumber,
+  search,
+}: EpisodeRowProps) {
   const details = useQuery({ ...queries.item(userId, episode.Id ?? ''), enabled: expanded })
   const id = episode.Id ?? ''
   const link = itemLink(episode)
@@ -116,16 +128,16 @@ function EpisodeRow({ episode, userId, expanded, absoluteNumber, search }: Episo
     row.scrollIntoView({ block: 'center', behavior: far ? 'instant' : behavior })
   }, [])
 
-  // Deep links jump after the router reset, before the morph target measures its destination.
+  // A list mounted by a jump scrolls after layout; opening the page leaves it at the top.
   // In-place expansion glides after its height animation; Motion's measurements cancel earlier glides.
   const lastExpanded = useRef(expanded)
   useLayoutEffect(() => {
     const arriving = lastExpanded.current === expanded
     lastExpanded.current = expanded
-    if (!expanded || !arriving) return
+    if (!expanded || !arriving || !revealOnMount) return
     const frame = requestAnimationFrame(() => scrollIntoView('instant'))
     return () => cancelAnimationFrame(frame)
-  }, [expanded, scrollIntoView])
+  }, [expanded, revealOnMount, scrollIntoView])
 
   const source = useMorphTarget(id, 'landscape', stillRef)
   useMorphHandoff(stillRef, id, 'landscape', still?.url, (to) => !onPage(to, link))

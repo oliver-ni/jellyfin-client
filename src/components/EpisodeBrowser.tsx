@@ -27,6 +27,7 @@ export function EpisodeBrowser({
 }) {
   const [jump, setJump] = useState('')
   const [error, setError] = useState('')
+  const [jumped, setJumped] = useState(false)
   const [initial] = useState(
     episodes.find((e) => e.item.LocationType !== 'Virtual' && !e.item.UserData?.Played)?.number ??
       episodes[0]?.number ??
@@ -107,6 +108,7 @@ export function EpisodeBrowser({
                   setError(`Episode ${number} is not in your library.`)
                 } else {
                   setError('')
+                  setJumped(true)
                   onNavigate({
                     ...pageSearch,
                     start: episodeRangeStart(number),
@@ -176,6 +178,7 @@ export function EpisodeBrowser({
           userId={userId}
           expanded={search.episode}
           expandedSeason={search.season}
+          revealOnMount={jumped}
           absoluteNumbers={
             absolute ? new Map(shown.map((e) => [e.item.Id ?? '', e.number])) : undefined
           }
