@@ -1,38 +1,33 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { seriesFor } from '@/arr/api'
+import { arrQueries } from '@/arr/queries'
+import { leading, movieStanding, showStanding, tracked, untrackedStanding } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { Card } from '@/components/Card'
 import { Notice } from '@/components/Notice'
 import { RequestGroups, RequestRow } from '@/components/RequestGroups'
 import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
+import { Standing } from '@/components/Standing'
+import { episodes as episodeCount } from '@/lib/format'
 import { titleLink } from '@/lib/item-link'
-import type { RequestGroup } from '@/lib/request-groups'
 import { queries } from '@/lib/queries'
-import { markDownloading, outcome, requestReasonsQuery } from '@/lib/request-reasons'
+import { requestReasonsQuery } from '@/lib/request-reasons'
 import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
   canViewAllRequests,
-  coverage,
-  requestGroup,
   titleKey,
-  type Coverage,
-  type Request,
   type RequestSort,
   type SeerrUser,
-  type Title,
 } from '@/seerr/api'
 import { Gate } from '@/seerr/Gate'
-import { MEDIA_TYPE_LABEL, episodes, releaseNames, requestProgress } from '@/seerr/labels'
-import { Progress } from '@/components/Progress'
-import { Reason } from '@/components/Reason'
+import { MEDIA_TYPE_LABEL } from '@/seerr/labels'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
-import { holdup, type Holdup } from '@/sonarr/api'
-import { sonarrQueries } from '@/sonarr/queries'
 import { list } from '@/theme/list'
-import { colors, space } from '@/theme/tokens.stylex'
+import { space } from '@/theme/tokens.stylex'
 
 export const Route = createFileRoute('/_app/watch/requests')({
   validateSearch: (raw: Record<string, unknown>) => ({
@@ -62,79 +57,96 @@ function RequestList({ user }: { user: SeerrUser }) {
     ...seerrQueries.requests(everyone ? undefined : user.id, sort),
     select: byTitle,
   })
-  // Requests only carry ids; the titles behind them come from Seerr.
+  const shown = requests.data ?? []
+  // Requests only carry ids; the names and posters behind them come from TMDB, through Seerr.
   const titles = useQueries({
-    queries: (requests.data ?? []).map((r) => seerrQueries.title(r.type, r.tmdbId)),
+    queries: shown.map((r) => seerrQueries.title(r.type, r.tmdbId)),
     combine: (results) => ({
       pending: results.some((t) => t.isPending),
       byKey: new Map(results.flatMap((t) => (t.data ? [[titleKey(t.data), t.data] as const] : []))),
     }),
   })
-  // How many episodes of each show are actually here comes from Jellyfin's seasons.
-  const series = (requests.data ?? []).flatMap((r) =>
-    r.type === 'tv' && r.jellyfinId ? [r.jellyfinId] : [],
-  )
-  const owned = useQueries({
-    queries: series.map((id) => queries.seasons(userId, id)),
+  // Checked as often as Sonarr and Radarr, so a film that just arrived opens to play.
+  const library = useQuery({
+    ...queries.titleIds(userId),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
+  })
+  const series = useQuery(arrQueries.series())
+  const movies = useQuery(arrQueries.movies())
+  const sonarrQueue = useQuery(arrQueries.sonarrQueue())
+  const radarrQueue = useQuery(arrQueries.radarrQueue())
+  const searches = useQuery(requestReasonsQuery()).data ?? []
+  const shows = shown.flatMap((r) => {
+    const show = r.type === 'tv' && seriesFor(series.data, r)
+    return show ? [show] : []
+  })
+  const episodes = useQueries({
+    queries: shows.map((s) => arrQueries.episodes(s.id)),
     combine: (results) => ({
-      pending: results.some((s) => s.isPending),
-      bySeries: new Map(
-        results.map((s, i) => [
-          series[i],
-          new Map(s.data?.Items?.map((item) => [item.IndexNumber ?? 0, item.ChildCount ?? 0])),
-        ]),
-      ),
+      pending: results.some((e) => e.isPending),
+      bySeries: new Map(results.map((e, i) => [shows[i].id, e.data ?? []])),
     }),
   })
-  // Seerr hands requests back in the chosen order, which holds within each group.
-  const idle = (requests.data ?? []).map((r) => {
-    const title = titles.byKey.get(titleKey(r))
-    const c =
-      title?.type === 'tv'
-        ? coverage(r.seasons, title, owned.bySeries.get(r.jellyfinId ?? ''))
-        : null
-    return { r, title, c, group: requestGroup(r, c) }
-  })
-  // Why a show isn't here yet is Sonarr's to say, when there is one to ask.
-  const sonarr = useQuery(sonarrQueries.configured())
-  const coming = idle.flatMap(({ r, group }) =>
-    sonarr.data && r.sonarrId !== null && isComing(group) ? [r] : [],
+  const waiting = [titles, library, series, movies, sonarrQueue, radarrQueue, episodes].some((q) =>
+    'pending' in q ? q.pending : q.isPending,
   )
-  const reasons = useQuery(requestReasonsQuery()).data
-  const holdups = useQueries({
-    queries: coming.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
-    combine: (results) =>
-      new Map(
-        results.flatMap((s, i) => {
-          const r = coming[i]
-          const here = owned.bySeries.get(r.jellyfinId ?? '') ?? new Map()
-          const why = reasons?.tv[r.sonarrId ?? 0]
-          return s.data ? [[titleKey(r), holdup(r.seasons, s.data, here, why)] as const] : []
-        }),
-      ),
-  })
-  const entries = idle.map(({ r, title, c, group }) => {
-    const why = holdups.get(titleKey(r))
-    const film = isComing(group) ? reasons?.movie[r.radarrId ?? 0] : null
+  // Seerr hands requests back in the chosen order, which holds within each group.
+  const entries = shown.map((r) => {
+    const title = titles.byKey.get(titleKey(r))
+    const item = library.data?.Items?.find(
+      (i) =>
+        i.Type === (r.type === 'tv' ? 'Series' : 'Movie') &&
+        Number(i.ProviderIds?.Tmdb) === r.tmdbId,
+    )
+    const show = r.type === 'tv' ? seriesFor(shows, r) : undefined
+    const movie = r.type === 'movie' && movies.data?.find((m) => m.tmdbId === r.tmdbId)
+    const standing = show
+      ? showStanding(
+          show,
+          episodes.bySeries.get(show.id) ?? [],
+          sonarrQueue.data ?? [],
+          searches,
+          r.seasons,
+        )
+      : movie
+        ? movieStanding(movie, radarrQueue.data ?? [], searches)
+        : untrackedStanding(item !== undefined, r.statuses)
+    const link = item?.Id
+      ? titleLink(item.Id, title?.name)
+      : ({
+          to: '/watch/request/$type/$tmdbId',
+          params: { type: r.type, tmdbId: r.tmdbId },
+        } as const)
+    const name = title?.name ?? 'Unknown title'
     return {
       key: titleKey(r),
-      group: group === 'missing' ? (why?.group ?? group) : group,
+      group: leading(standing.counts) ?? 'absent',
       card: (
         <Card
-          link={requestLink(r, title)}
+          link={link}
           image={{ url: title?.poster }}
-          name={title?.name ?? 'Unknown title'}
-          subtitle={c?.total ? episodes(c.total) : title?.year}
+          name={name}
+          subtitle={show ? episodeCount(tracked(standing)) : title?.year}
         />
       ),
       row: (
-        <TitleRow
-          request={r}
-          title={title}
-          coverage={c}
-          holdup={why ?? (film ? outcome([film]) : null)}
-          requester={everyone ? r.requestedBy : null}
-        />
+        <RequestRow
+          link={link}
+          poster={title?.poster}
+          name={name}
+          meta={[
+            everyone && r.requestedBy,
+            MEDIA_TYPE_LABEL[r.type],
+            title?.year,
+            seasonList(r.seasons),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          title={standing.downloads.map((d) => d.title).join('\n') || undefined}
+        >
+          <Standing standing={standing} style={styles.standing} />
+        </RequestRow>
       ),
     }
   })
@@ -174,14 +186,12 @@ function RequestList({ user }: { user: SeerrUser }) {
           title="Nothing requested yet"
           text="Search with / for something the library is missing and request it."
         />
-      ) : requests.data && !titles.pending && !owned.pending ? (
+      ) : requests.data && !waiting ? (
         <RequestGroups entries={entries} animateKey={`${everyone}/${sort}`} />
       ) : null}
     </div>
   )
 }
-
-const isComing = (group: RequestGroup) => group === 'missing' || group === 'downloading'
 
 const FROM_OPTIONS = [
   { key: 'everyone', label: 'All requests' },
@@ -200,48 +210,6 @@ const seasonList = (seasons: number[]) =>
       ? `Season ${seasons[0]}`
       : `Seasons ${seasons.join(', ')}`
 
-interface RowProps {
-  request: Request
-  title: Pick<Title, 'name' | 'year' | 'poster'> | undefined
-  coverage: Coverage | null
-  holdup: Pick<Holdup, 'text' | 'searches'> | null
-  requester: string | null
-}
-
-const requestLink = (r: Request, title: RowProps['title']) =>
-  r.jellyfinId
-    ? titleLink(r.jellyfinId, title?.name)
-    : ({ to: '/watch/request/$type/$tmdbId', params: { type: r.type, tmdbId: r.tmdbId } } as const)
-
-function TitleRow({ request: r, title, coverage: c, holdup: why, requester }: RowProps) {
-  const progress = requestProgress(r, c, why?.text)
-  const searches = why?.searches && markDownloading(why.searches, r.downloads)
-  const bar = progress && { ...progress, searches }
-  const holdup = why && (
-    <span {...stylex.props(styles.holdup)}>
-      <Reason {...why} />
-    </span>
-  )
-  return (
-    <RequestRow
-      link={requestLink(r, title)}
-      poster={title?.poster}
-      name={title?.name ?? 'Unknown title'}
-      meta={[requester, MEDIA_TYPE_LABEL[r.type], title?.year, seasonList(r.seasons)]
-        .filter(Boolean)
-        .join(' · ')}
-    >
-      {r.status === 'failed' ? (
-        <span {...stylex.props(styles.failed)}>Failed</span>
-      ) : bar ? (
-        <Progress value={bar} title={releaseNames(r.downloads)} style={styles.progress} />
-      ) : (
-        holdup
-      )}
-    </RequestRow>
-  )
-}
-
 const styles = stylex.create({
   page: {
     maxWidth: 960,
@@ -252,16 +220,7 @@ const styles = stylex.create({
     flexWrap: 'wrap',
     gap: space.sm,
   },
-  progress: {
+  standing: {
     alignItems: { default: 'flex-end', '@media (max-width: 720px)': 'flex-start' },
-  },
-  failed: {
-    fontSize: 13,
-    fontWeight: 500,
-    color: colors.danger,
-  },
-  holdup: {
-    fontSize: 13,
-    color: colors.textMuted,
   },
 })

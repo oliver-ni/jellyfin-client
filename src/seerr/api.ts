@@ -1,5 +1,3 @@
-import { REQUEST_GROUPS, type RequestGroup } from '@/lib/request-groups'
-
 /**
  * Seerr (formerly Jellyseerr), reached through the same-origin `/seerr` proxy (vite in
  * development, nginx in the container) so its cookie session works without CORS. Responses
@@ -131,81 +129,41 @@ const REQUEST_STATUS: Record<number, RequestStatus> = {
   5: 'completed',
 }
 
+/** Who asked for what, and what the admins said. Where it stands since is Sonarr's and Radarr's. */
 export interface Request {
   id: number
   type: MediaType
   tmdbId: number
+  /** A show's id in Sonarr's terms. */
+  tvdbId?: number
   status: RequestStatus
-  /** Where the title stands in the library, by Seerr's last scan. */
-  availability: Availability
   seasons: number[]
   requestedBy: string
-  jellyfinId: string | null
-  /** Sonarr's id for a show Seerr has sent there; `null` for a film. */
-  sonarrId: number | null
-  /** Radarr's id for a film Seerr has sent there; `null` for a show. */
-  radarrId: number | null
-  downloads: Download[]
 }
 
 export const titleKey = (t: { type: MediaType; tmdbId: number }) => `${t.type}/${t.tmdbId}`
 
-/**
- * One request per title. Seerr keeps a failed request beside its retry, and later seasons come
- * as requests of their own; the liveliest one speaks for the title, with everyone's seasons and
- * downloads.
- */
-export function byTitle(requests: Request[]): Request[] {
+/** A title's requests as one: later seasons and retries come as requests of their own. */
+export interface TitleRequests {
+  type: MediaType
+  tmdbId: number
+  tvdbId?: number
+  statuses: RequestStatus[]
+  seasons: number[]
+  requestedBy: string
+}
+
+export function byTitle(requests: Request[]): TitleRequests[] {
   const groups = new Map<string, Request[]>()
   for (const r of requests) groups.set(titleKey(r), [...(groups.get(titleKey(r)) ?? []), r])
-  const rank = (r: Request) => REQUEST_GROUPS.indexOf(requestGroup(r))
   return [...groups.values()].map((rs) => ({
-    ...rs.reduce((a, b) => (rank(b) < rank(a) ? b : a)),
+    type: rs[0].type,
+    tmdbId: rs[0].tmdbId,
+    tvdbId: rs[0].tvdbId,
+    statuses: rs.map((r) => r.status),
     seasons: [...new Set(rs.flatMap((r) => r.seasons))].sort((a, b) => a - b),
     requestedBy: [...new Set(rs.map((r) => r.requestedBy))].join(', '),
-    downloads: [...new Map(rs.flatMap((r) => r.downloads).map((d) => [d.title, d])).values()],
   }))
-}
-
-/**
- * How much of a show request the library holds: episodes of the requested seasons that Jellyfin
- * has (`owned`, per season number) against how many TMDB lists for them.
- */
-export interface Coverage {
-  owned: number
-  total: number
-}
-
-export function coverage(
-  seasons: number[],
-  title: TvDetails,
-  owned: ReadonlyMap<number, number> = new Map(),
-): Coverage {
-  const wanted = title.seasons.filter((s) => seasons.includes(s.number))
-  return {
-    owned: wanted.reduce((n, s) => n + Math.min(owned.get(s.number) ?? 0, s.episodeCount), 0),
-    total: wanted.reduce((n, s) => n + s.episodeCount, 0),
-  }
-}
-
-const covered = (c: Coverage) => c.total > 0 && c.owned >= c.total
-
-/**
- * Which group a request falls in. Approved with nothing in the downloader's queue is `missing`; a
- * show whose requested episodes are all there (`c` from `coverage`) is `done` whatever Seerr's
- * scan last said.
- */
-export function requestGroup(r: Request, c: Coverage | null = null): RequestGroup {
-  switch (r.status) {
-    case 'pending':
-      return 'pending'
-    case 'declined':
-    case 'failed':
-      return 'closed'
-  }
-  if (r.availability === 'available' || (c && covered(c))) return 'done'
-  if (r.downloads.length > 0) return 'downloading'
-  return 'missing'
 }
 
 export class SeerrError extends Error {
@@ -230,13 +188,7 @@ interface RawRequest {
   id: number
   status: number
   type: string
-  media: {
-    tmdbId: number
-    status: number
-    jellyfinMediaId: string | null
-    externalServiceId?: number | null
-    downloadStatus?: RawDownload[]
-  }
+  media: { tmdbId: number; tvdbId?: number | null }
   seasons: { seasonNumber: number }[]
   requestedBy: { displayName: string }
 }
@@ -469,27 +421,15 @@ export async function requests(
   const page = await request<{ results: RawRequest[] }>(
     `/request?take=100&sort=${sort}${userId === undefined ? '' : `&requestedBy=${userId}`}`,
   )
-  return page.results.map((r) => {
-    const seasons = r.seasons.map((s) => s.seasonNumber).sort((a, b) => a - b)
-    const type = r.type === 'tv' ? 'tv' : 'movie'
-    return {
-      id: r.id,
-      type,
-      tmdbId: r.media.tmdbId,
-      status: REQUEST_STATUS[r.status] ?? 'pending',
-      availability: AVAILABILITY[r.media.status] ?? 'unknown',
-      seasons,
-      requestedBy: r.requestedBy.displayName,
-      jellyfinId: r.media.jellyfinMediaId,
-      sonarrId: type === 'tv' ? (r.media.externalServiceId ?? null) : null,
-      radarrId: type === 'movie' ? (r.media.externalServiceId ?? null) : null,
-      downloads: toDownloads(
-        (r.media.downloadStatus ?? []).filter(
-          (d) => !d.episode || seasons.includes(d.episode.seasonNumber),
-        ),
-      ),
-    }
-  })
+  return page.results.map((r) => ({
+    id: r.id,
+    type: r.type === 'tv' ? 'tv' : 'movie',
+    tmdbId: r.media.tmdbId,
+    tvdbId: r.media.tvdbId ?? undefined,
+    status: REQUEST_STATUS[r.status] ?? 'pending',
+    seasons: r.seasons.map((s) => s.seasonNumber),
+    requestedBy: r.requestedBy.displayName,
+  }))
 }
 
 export function requestMovie(tmdbId: number) {

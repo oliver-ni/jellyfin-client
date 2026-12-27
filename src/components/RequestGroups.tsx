@@ -3,20 +3,32 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 import { motion as m } from 'motion/react'
 import type { ReactNode } from 'react'
 import { fadeUp } from '@/lib/motion'
-import { REQUEST_GROUPS, REQUEST_GROUP_LABEL, type RequestGroup } from '@/lib/request-groups'
+import { STATES, type State } from '@/arr/state'
 import { focus } from '@/theme/focus'
 import { list } from '@/theme/list'
+import { media } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 
 export interface RequestEntry {
   key: string
-  group: RequestGroup
-  /** The entry as a row, in every group but `done`. */
+  group: State
+  /** The entry as a row, in every group but `here`. */
   row: ReactNode
-  /** The entry as a poster card, in the `done` grid. */
+  /** The entry as a poster card, in the `here` grid. */
   card: ReactNode
+}
+
+const LABEL: Record<State, string> = {
+  downloading: 'Downloading now',
+  missing: 'Missing',
+  unaired: 'Waiting for next episode',
+  unmonitored: 'Not monitored',
+  requested: 'Requested',
+  here: 'In your library',
+  declined: 'Declined',
+  absent: 'No longer in the library',
 }
 
 /** Requests sorted into the groups that say where each stands, with a count on each group. */
@@ -35,18 +47,18 @@ export function RequestGroups({
       variants={fadeUp}
       {...stylex.props(styles.groups)}
     >
-      {REQUEST_GROUPS.map((g) => {
+      {STATES.map((g) => {
         const members = entries.filter((e) => e.group === g)
         if (members.length === 0) return null
         return (
           <section key={g} {...stylex.props(styles.group)}>
             <h2 {...stylex.props(list.faint)}>
-              {REQUEST_GROUP_LABEL[g]}
+              {LABEL[g]}
               <span {...stylex.props(styles.count)}>{members.length}</span>
             </h2>
-            <ul {...stylex.props(styles.list, g === 'done' && styles.grid)}>
+            <ul {...stylex.props(styles.list, g === 'here' && styles.grid)}>
               {members.map((e) => (
-                <li key={e.key}>{g === 'done' ? e.card : e.row}</li>
+                <li key={e.key}>{g === 'here' ? e.card : e.row}</li>
               ))}
             </ul>
           </section>
@@ -61,24 +73,29 @@ export interface RequestRowProps {
   poster: string | null | undefined
   name: string
   meta: string
+  /** The link's tooltip, for release names. */
+  title?: string
   /** Trailing status: a progress bar, or a word on why there is none. */
   children?: ReactNode
 }
 
-export function RequestRow({ link, poster, name, meta, children }: RequestRowProps) {
+export function RequestRow({ link, poster, name, meta, title, children }: RequestRowProps) {
   return (
-    <Link {...link} {...stylex.props(focus.ring, styles.row)}>
+    <div {...stylex.props(styles.row)}>
       <BlurImage src={poster} alt="" style={styles.poster} />
       <span {...stylex.props(styles.copy)}>
         <span {...stylex.props(text.ellipsis, styles.name)}>{name}</span>
-        <span {...stylex.props(text.ellipsis, styles.meta)}>{meta}</span>
+        <span {...stylex.props(text.ellipsis)}>{meta}</span>
       </span>
-      {typeof children === 'string' ? (
-        <span {...stylex.props(styles.meta)}>{children}</span>
-      ) : (
-        children
-      )}
-    </Link>
+      {/* Over the row rather than around it, so the status can hold a button of its own. */}
+      <Link
+        {...link}
+        aria-label={name}
+        title={title}
+        {...stylex.props(focus.ring, media.fill, styles.link)}
+      />
+      {children}
+    </div>
   )
 }
 
@@ -112,6 +129,7 @@ const styles = stylex.create({
     paddingTop: space.xs,
   },
   row: {
+    position: 'relative',
     display: 'grid',
     // On a phone the status sits under the name, which needs the full width.
     gridTemplateColumns: {
@@ -125,12 +143,17 @@ const styles = stylex.create({
     paddingInline: space.md,
     marginInline: `calc(-1 * ${space.md})`,
     borderRadius: radii.md,
+    fontSize: 13,
+    color: colors.textMuted,
     backgroundColor: {
       default: 'transparent',
       ':hover': colors.surface,
     },
     transitionProperty: 'background-color',
     transitionDuration: motion.fast,
+  },
+  link: {
+    borderRadius: 'inherit',
   },
   poster: {
     gridRow: { default: null, '@media (max-width: 720px)': 'span 2' },
@@ -149,9 +172,6 @@ const styles = stylex.create({
   name: {
     fontSize: 15,
     fontWeight: 600,
-  },
-  meta: {
-    fontSize: 13,
-    color: colors.textMuted,
+    color: colors.text,
   },
 })

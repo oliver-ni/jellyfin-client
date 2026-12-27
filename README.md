@@ -55,10 +55,12 @@ Jellyfin one through Quick Connect, so nobody types a password twice; turn Quick
 server's settings.
 
 With Sonarr reachable too, the request pages say why a show isn't downloading (unmonitored, not
-aired, last searched, import blocked). It's read through a same-origin `/sonarr` proxy that adds the
-API key on the way and admits only a handful of GETs, so the key never reaches the browser:
-`SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`. The Docker image does the same
-from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
+aired, last searched, import blocked). It and Radarr are read through same-origin `/sonarr` and
+`/radarr` proxies that add the API key on the way and admit only a handful of GETs, so the keys
+never reach the browser: `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`, and
+`RADARR_URL` with `RADARR_API_KEY` the same way. The Docker image does the same from the same
+variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` and `/radarr/`
+blocks.
 
 What Sonarr's and Radarr's searches found, and why they rejected it, shows when the host serves a
 `/request-reasons.json` in the shape of `src/lib/request-reasons.ts`. Neither app keeps that, so it
@@ -74,7 +76,7 @@ and the player show too; the episode list keeps the original season/episode coor
 **Seasons & specials** keeps specials and missing-season requests accessible. Jumps only open
 episodes already in the library.
 
-Absolute numbering needs both Seerr and Sonarr. It is not enabled just because a show is anime:
+Absolute numbering needs Sonarr, and a Seerr session to reach it. It is not enabled just because a show is anime:
 the bundled [Anime-Lists](https://github.com/Anime-Lists/anime-lists) snapshot must explicitly mark it
 absolute, or map it to a single regular AniDB run, and Sonarr must have multiple regular seasons
 and unique absolute numbers covering the library, joined by TVDB **episode ids** rather than
@@ -83,17 +85,19 @@ or mismatched library metadata keep the usual season view. No media files or ser
 To update the snapshot, change `REVISION` in `dev/update-episode-numbering.py` to the desired upstream
 commit, then run `python3 dev/update-episode-numbering.py` and `npm run fmt`.
 
-### Throwaway Jellyfin + Seerr + Sonarr
+### Throwaway Jellyfin + Seerr + Sonarr + Radarr
 
-`dev/seed.sh` brings up all three in Docker (needs `docker compose`, `ffmpeg`, `jq`), generates a
+`dev/seed.sh` brings up all four in Docker (needs `docker compose`, `ffmpeg`, `jq`), generates a
 small library of test-pattern clips filed under real titles so metadata and artwork resolve, and
-completes the setup wizards. Sonarr has no indexer, so requests stay stuck at "not searched yet".
+completes the setup wizards. Sonarr and Radarr have no indexer, so requests stay stuck at "not searched yet".
 Re-running it is a no-op for everything already done; data lives in `dev/data`.
 
 ```sh
 ./dev/seed.sh
-SEERR_URL=http://localhost:5055 SONARR_URL=http://localhost:8989 \
-  SONARR_API_KEY=$(sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' dev/data/sonarr/config.xml) npm run dev
+key() { sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' "dev/data/$1/config.xml"; }
+SEERR_URL=http://localhost:5055 \
+  SONARR_URL=http://localhost:8989 SONARR_API_KEY=$(key sonarr) \
+  RADARR_URL=http://localhost:7878 RADARR_API_KEY=$(key radarr) npm run dev
 ```
 
 Sign in with server `http://localhost:8096`, user `devin`, password `devin`. Haikyu!! and Mob Psycho

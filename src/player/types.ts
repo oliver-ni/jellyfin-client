@@ -58,8 +58,8 @@ export interface Thumbnail {
   height: number
 }
 
+/** What the media element loads; a new one reloads it. */
 export interface PlayerSource {
-  /** Changing this reloads the media element. */
   id: string
   url: string
   protocol: 'native' | 'hls'
@@ -67,16 +67,21 @@ export interface PlayerSource {
   startTime?: number
   /** Known duration, for transcodes where the element doesn't report one up front. */
   duration?: number
-  audioTracks: AudioTrack[]
-  subtitleTracks: SubtitleTrack[]
-  audioTrackId: string | null
-  subtitleTrackId: string | null
-  qualityOptions?: QualityOption[]
-  qualityId?: string | null
   /** Short description of how the media is being delivered, shown in the settings menu. */
   deliveryLabel?: string
   /** CORS mode for the media element; required for canvas/VideoFrame access to cross-origin media. */
   crossOrigin?: 'anonymous' | 'use-credentials'
+}
+
+/** The tracks and qualities on offer and the selected one of each, which the host owns. */
+export interface PlayerTracks {
+  audioTracks: AudioTrack[]
+  audioTrackId: string | null
+  subtitleTracks: SubtitleTrack[]
+  /** `null` when subtitles are off. */
+  subtitleTrackId: string | null
+  qualityOptions: QualityOption[]
+  qualityId: string | null
 }
 
 export interface PlaybackSnapshot {
@@ -84,8 +89,6 @@ export interface PlaybackSnapshot {
   paused: boolean
   muted: boolean
   volume: number
-  audioTrackId: string | null
-  subtitleTrackId: string | null
 }
 
 export type ProgressReason = 'start' | 'tick' | 'play' | 'pause' | 'seek' | 'unload'
