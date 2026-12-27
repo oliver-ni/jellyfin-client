@@ -83,7 +83,7 @@ function LibraryPage() {
 
   const update = (patch: Partial<LibrarySearch>) =>
     void navigate({
-      search: (prev) => ({ ...prev, ...patch }),
+      search: (prev) => validateLibrarySearch({ ...prev, ...patch }),
       replace: true,
       resetScroll: true,
     })
