@@ -105,10 +105,16 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
     placeholderData: keepPreviousData,
   })
   const session = negotiation.data ?? null
-  // A track the server won't play must not make the episode unplayable: back to its own picks.
+  // A track the server won't play must not make the episode unplayable: back to its own picks,
+  // the audio first.
   const rejected =
     negotiation.isError && (selection.audioIndex !== null || selection.subtitleIndex !== -1)
-  if (rejected) setSelection({ ...selection, audioIndex: null, subtitleIndex: -1 })
+  if (rejected) {
+    setSelection({
+      ...selection,
+      ...(selection.audioIndex === null ? { subtitleIndex: -1 } : { audioIndex: null }),
+    })
+  }
   const error = rejected ? null : (negotiation.error?.message ?? null)
 
   const tracks = useMemo<PlayerTracks | null>(
