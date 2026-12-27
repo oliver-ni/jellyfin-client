@@ -217,7 +217,7 @@ function TitleRow({ request: r, title, coverage: c, holdup, requester }: RowProp
       {r.status === 'failed' ? (
         <span {...stylex.props(styles.failed)}>Failed</span>
       ) : bar ? (
-        <Progress value={bar} title={releaseNames(r.downloads)} />
+        <Progress value={bar} title={releaseNames(r.downloads)} style={styles.progress} />
       ) : (
         holdup
       )}
@@ -234,6 +234,9 @@ const styles = stylex.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: space.sm,
+  },
+  progress: {
+    alignItems: { default: 'flex-end', '@media (max-width: 720px)': 'flex-start' },
   },
   failed: {
     fontSize: 13,

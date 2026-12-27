@@ -22,13 +22,15 @@ export function Progress({
   value,
   title,
   size,
+  style,
 }: {
   value: ProgressValue
   title?: string
   size?: 'lg'
+  style?: stylex.StyleXStyles
 }) {
   return (
-    <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
+    <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
       {value.label}
       <span {...stylex.props(styles.detail)}>{value.detail}</span>
       <span {...stylex.props(styles.track)}>

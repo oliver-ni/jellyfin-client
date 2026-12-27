@@ -113,9 +113,14 @@ const styles = stylex.create({
   },
   row: {
     display: 'grid',
-    gridTemplateColumns: 'auto minmax(0, 1fr) auto',
+    // On a phone the status sits under the name, which needs the full width.
+    gridTemplateColumns: {
+      default: 'auto minmax(0, 1fr) auto',
+      '@media (max-width: 720px)': 'auto minmax(0, 1fr)',
+    },
     alignItems: 'center',
-    gap: space.md,
+    columnGap: space.md,
+    rowGap: space.xs,
     paddingBlock: space.sm,
     paddingInline: space.md,
     marginInline: `calc(-1 * ${space.md})`,
@@ -128,6 +133,7 @@ const styles = stylex.create({
     transitionDuration: motion.fast,
   },
   poster: {
+    gridRow: { default: null, '@media (max-width: 720px)': 'span 2' },
     width: 44,
     aspectRatio: '2 / 3',
     borderRadius: radii.xs,
