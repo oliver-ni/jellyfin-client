@@ -1,3 +1,4 @@
+import type { StyleXStyles } from '@stylexjs/stylex'
 import type { QueueItem } from '@/arr/api'
 import { leading, tracked, type Standing as StandingValue } from '@/arr/state'
 import { episodes, formatDate, timeAgo, timeLeft } from '@/lib/format'
@@ -40,7 +41,15 @@ function text(s: StandingValue): string | null {
  * Where something stands, drawn the same wherever it shows: a line, under how much is here when
  * part of it is, over a bar while there is a part or a download to measure.
  */
-export function Standing({ standing: s, size }: { standing: StandingValue; size?: 'lg' }) {
+export function Standing({
+  standing: s,
+  size,
+  style,
+}: {
+  standing: StandingValue
+  size?: 'lg'
+  style?: StyleXStyles
+}) {
   const status = text(s)
   if (!status) return null
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
@@ -52,6 +61,7 @@ export function Standing({ standing: s, size }: { standing: StandingValue; size?
   return (
     <Progress
       size={size}
+      style={style}
       value={{
         state: s.downloads.length ? 'downloading' : null,
         fraction: here ? here / total : downloaded,

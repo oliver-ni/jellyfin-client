@@ -29,10 +29,12 @@ export function Progress({
   value,
   title,
   size,
+  style,
 }: {
   value: ProgressValue
   title?: string
   size?: 'lg'
+  style?: stylex.StyleXStyles
 }) {
   const root = useRef<HTMLSpanElement>(null)
   const status = value.searches ? (
@@ -44,7 +46,11 @@ export function Progress({
     value.status
   )
   return (
-    <span ref={root} title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
+    <span
+      ref={root}
+      title={title}
+      {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}
+    >
       <span>{value.label ?? status}</span>
       <span {...stylex.props(styles.detail)}>
         {value.label && status}
