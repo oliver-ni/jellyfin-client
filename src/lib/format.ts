@@ -163,7 +163,7 @@ export function plainText(html: string | null | undefined): string | null {
   const { body } = new DOMParser().parseFromString(html, 'text/html')
   for (const br of body.querySelectorAll('br')) br.replaceWith('\n')
   for (const p of body.querySelectorAll('p + p')) p.prepend('\n\n')
-  const text = body.textContent.trim()
+  const text = body.textContent.replace(/\n\s*\n/g, '\n\n').trim()
   return text || null
 }
 
