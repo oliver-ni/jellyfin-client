@@ -23,11 +23,15 @@ import { colors, motion, radii, sizes, space } from '@/theme/tokens.stylex'
 export const Route = createFileRoute('/_app')({
   beforeLoad: requireSession,
   // The nav's width depends on both, so painting it before they are in makes it jump. Neither is
-  // worth an error page: the nav still works without them.
+  // worth an error page: the nav still works without them, so going offline mustn't pause the wait.
   loader: ({ context: { queryClient } }) => {
     const session = getSession()
     return Promise.allSettled([
-      session && queryClient.ensureQueryData(queries.views(session.userId)),
+      session &&
+        queryClient.ensureQueryData({
+          ...queries.views(session.userId),
+          networkMode: 'always',
+        }),
       document.fonts.load('500 14px "Inter Variable"'),
     ]).then(() => null)
   },
