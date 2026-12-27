@@ -149,8 +149,8 @@ const styles = stylex.create({
     color: colors.textMuted,
   },
   status: {
-    maxWidth: { default: 320, '@media (max-width: 720px)': 180 },
-    textAlign: 'right',
+    maxWidth: { default: 320, '@media (max-width: 720px)': 'none' },
+    textAlign: { default: 'right', '@media (max-width: 720px)': 'left' },
     whiteSpace: 'pre-line',
   },
 })
