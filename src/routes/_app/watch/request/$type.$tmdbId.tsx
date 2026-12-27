@@ -7,7 +7,6 @@ import { useStanding } from '@/arr/queries'
 import { open } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { DetailHero } from '@/components/DetailHero'
-import { RequestButton } from '@/components/RequestButton'
 import { Notice } from '@/components/Notice'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { titleLink } from '@/lib/item-link'
@@ -16,11 +15,12 @@ import { queries } from '@/lib/queries'
 import { defaultSeason, seasonEntries } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import * as seerr from '@/seerr/api'
+import { Ask } from '@/seerr/Ask'
 import { Gate } from '@/seerr/Gate'
 import { MEDIA_TYPE_LABEL } from '@/seerr/labels'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { Standing } from '@/components/Standing'
-import { requestTitle, seerrQueries, useSeerr } from '@/seerr/queries'
+import { seerrQueries, useSeerr } from '@/seerr/queries'
 import { detail } from '@/theme/detail'
 import { space } from '@/theme/tokens.stylex'
 
@@ -128,24 +128,18 @@ function HeroAction({ title }: { title: seerr.MovieDetails | seerr.TvDetails }) 
   if (!standing) return null
   if (title.type === 'movie') {
     const film = standing(false)
-    return open(film) ? (
-      <RequestButton request={() => requestTitle(title, [])} size="lg">
-        Request
-      </RequestButton>
-    ) : (
-      <Standing standing={film} size="lg" />
-    )
+    return open(film) ? <Ask title={title} size="lg" /> : <Standing standing={film} size="lg" />
   }
   const asking = title.seasons.map((s) => s.number).filter((n) => open(standing(false, [n])))
   if (asking.length === 0) return null
   return (
-    <RequestButton request={() => requestTitle(title, asking)} size="lg">
+    <Ask title={title} seasons={asking} size="lg">
       {asking.length > 1
         ? `Request all ${asking.length} seasons`
         : title.seasons.length > 1
           ? `Request season ${asking[0]}`
           : 'Request'}
-    </RequestButton>
+    </Ask>
   )
 }
 

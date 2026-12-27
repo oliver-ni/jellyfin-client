@@ -2,13 +2,13 @@ import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { motion as m } from 'motion/react'
 import { BlurImage } from '@/components/BlurImage'
-import { RequestButton } from '@/components/RequestButton'
 import { Notice } from '@/components/Notice'
 import { formatDate } from '@/lib/format'
 import { fadeUp, stagger } from '@/lib/motion'
 import type { SeasonEntry } from '@/lib/seasons'
 import type { Episode, TvDetails } from './api'
-import { requestTitle, seerrQueries } from './queries'
+import { Ask } from './Ask'
+import { seerrQueries } from './queries'
 import { SeasonHeader } from './SeasonHeader'
 import { episode as ep } from '@/theme/episode'
 import { media } from '@/theme/media'
@@ -25,11 +25,7 @@ export function MissingSeason({ title, entry }: { title: TvDetails; entry: Seaso
     <div {...stylex.props(styles.root)}>
       <SeasonHeader
         entry={entry}
-        request={
-          <RequestButton request={() => requestTitle(title, [entry.number])} size="sm">
-            Request
-          </RequestButton>
-        }
+        request={<Ask title={title} seasons={[entry.number]} size="sm" />}
       />
       {episodes.isPending ? (
         <div {...stylex.props(ep.skeleton)} />
