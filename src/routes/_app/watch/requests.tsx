@@ -94,16 +94,17 @@ function RequestList({ user }: { user: SeerrUser }) {
   })
   // Why a show isn't downloading is Sonarr's to say, when there is one to ask.
   const sonarr = useQuery(sonarrQueries.configured())
-  const stuck = idle.flatMap(({ r, group }) =>
-    sonarr.data && r.sonarrId !== null && group === 'missing' ? [r] : [],
+  const stuck = idle.flatMap(({ r, c, group }) =>
+    sonarr.data && r.sonarrId !== null && group === 'missing' ? [{ r, c }] : [],
   )
   const holdups = useQueries({
-    queries: stuck.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
+    queries: stuck.map(({ r }) => sonarrQueries.series(r.sonarrId ?? 0)),
     combine: (results) =>
       new Map(
-        results.flatMap((s, i) =>
-          s.data ? [[titleKey(stuck[i]), holdup(stuck[i].seasons, s.data)] as const] : [],
-        ),
+        results.flatMap((s, i) => {
+          const { r, c } = stuck[i]
+          return s.data ? [[titleKey(r), holdup(r.seasons, s.data, c?.owned)] as const] : []
+        }),
       ),
   })
   const entries = idle.map(({ r, title, c, group }) => {
