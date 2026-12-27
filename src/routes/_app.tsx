@@ -186,8 +186,6 @@ const styles = stylex.create({
     backgroundColor: colors.bg,
   },
   nav: {
-    // Its own transition group, so it stays put while pages cross-fade beneath it.
-    viewTransitionName: 'nav',
     position: 'fixed',
     top: 0,
     left: 0,
