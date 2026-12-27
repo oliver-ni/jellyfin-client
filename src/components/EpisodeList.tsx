@@ -26,6 +26,7 @@ import { media, playPill } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
+import { EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 import { UserDataToggles } from './UserDataToggles'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
@@ -193,6 +194,7 @@ function EpisodeRow({
             {overview}
           </p>
         )}
+        <EpisodeWatchers episode={episode.IndexNumber} />
         <AnimatePresence initial={false}>
           {expanded && (
             <m.div
