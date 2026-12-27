@@ -271,6 +271,8 @@ const styles = stylex.create({
   watchers: {
     display: { default: 'flex', '@media (max-width: 720px)': 'none' },
     flexShrink: 0,
+    justifyContent: 'flex-end',
+    maxWidth: '60%',
   },
   subLine: {
     display: 'flex',
