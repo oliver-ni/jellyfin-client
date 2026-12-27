@@ -14,43 +14,36 @@ export interface Release {
   downloading?: boolean
 }
 
+/** A film's search has Radarr's `movieId`, a show's the rest: Sonarr's ids and what it searched for. */
 export interface Search {
   at: string
   releases: Release[]
-}
-
-/** By what Sonarr searched for: `S02`, or `S02E05 (17)` with the absolute number. */
-export type SeriesSearches = Record<string, Search & { episodes: number[] }>
-
-export interface Reasons {
-  /** By Sonarr's series id. */
-  tv: Record<string, SeriesSearches>
-  /** By Radarr's movie id. */
-  movie: Record<string, Search>
+  movieId?: number
+  seriesId?: number
+  episodeIds?: number[]
+  seasonNumber?: number
+  /** `null` when it searched for the whole season. */
+  episodeNumber?: number | null
+  absoluteEpisodeNumber?: number | null
 }
 
 export const requestReasonsQuery = () =>
   queryOptions({
     queryKey: ['request-reasons'],
-    queryFn: async (): Promise<Reasons> => {
+    queryFn: async (): Promise<Search[]> => {
       const res = await fetch('/request-reasons.json')
       // Without the file the SPA fallback answers with index.html.
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) {
-        return { tv: {}, movie: {} }
+        return []
       }
-      return res.json() as Promise<Reasons>
+      return res.json() as Promise<Search[]>
     },
     staleTime: 60_000,
     retry: false,
   })
 
-export interface NamedSearch extends Search {
-  /** What was searched for, unless it's the film itself. */
-  name?: string
-}
-
 /** What `searches` came to in a line, with the searches themselves when they found something. */
-export function outcome(searches: NamedSearch[]): { text: string; searches?: NamedSearch[] } {
+export function outcome(searches: Search[]): { text: string; searches?: Search[] } {
   const releases = searches.flatMap((s) => s.releases)
   const found = new Set(releases.map((r) => r.title)).size
   if (found === 0) return { text: 'No torrents found' }
@@ -60,7 +53,7 @@ export function outcome(searches: NamedSearch[]): { text: string; searches?: Nam
 }
 
 /** `searches` with the releases among `downloads` marked, when the client kept their names. */
-export function markDownloading(searches: NamedSearch[], downloads: { title: string }[]) {
+export function markDownloading(searches: Search[], downloads: { title: string }[]) {
   const names = new Set(downloads.map((d) => d.title))
   return searches.map((s) => ({
     ...s,
@@ -68,10 +61,11 @@ export function markDownloading(searches: NamedSearch[], downloads: { title: str
   }))
 }
 
+const order = (s: Search) => (s.seasonNumber ?? 0) * 10_000 + (s.episodeNumber ?? 0)
+
 /** The searches that covered any of `episodes` (Sonarr's ids), in season order. */
-export function searchesFor(episodes: number[], searches: SeriesSearches): NamedSearch[] {
-  return Object.entries(searches)
-    .filter(([, s]) => s.episodes.some((id) => episodes.includes(id)))
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, s]) => ({ ...s, name: name.replace(/^S0*(\d+)$/, 'Season $1') }))
+export function searchesFor(episodes: number[], searches: Search[]): Search[] {
+  return searches
+    .filter((s) => s.episodeIds?.some((id) => episodes.includes(id)))
+    .sort((a, b) => order(a) - order(b))
 }

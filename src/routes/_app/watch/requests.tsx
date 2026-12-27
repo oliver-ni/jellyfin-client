@@ -111,16 +111,15 @@ function RequestList({ user }: { user: SeerrUser }) {
           const { r, series } = coming[i]
           if (!episodes.data || !queue) return []
           const here = owned.bySeries.get(r.jellyfinId ?? '') ?? new Map()
-          const why = reasons?.tv[series.id]
           return [
-            [titleKey(r), holdup(r.seasons, series, episodes.data, queue, here, why)] as const,
+            [titleKey(r), holdup(r.seasons, series, episodes.data, queue, here, reasons)] as const,
           ]
         }),
       ),
   })
   const entries = idle.map(({ r, title, c, group }) => {
     const why = holdups.get(titleKey(r))
-    const film = isComing(group) ? reasons?.movie[r.radarrId ?? 0] : null
+    const film = isComing(group) ? reasons?.find((s) => s.movieId === r.radarrId) : null
     return {
       key: titleKey(r),
       group: group === 'missing' ? (why?.group ?? group) : group,

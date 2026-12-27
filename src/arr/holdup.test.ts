@@ -43,7 +43,7 @@ const unaired = episode(1, 3, { airDateUtc: UNAIRED })
 
 describe('holdup', () => {
   it('is upcoming when every aired episode is here', () => {
-    expect(holdup([1], series(), [here, unaired], [], null, {}, NOW)).toEqual({
+    expect(holdup([1], series(), [here, unaired], [], null, [], NOW)).toEqual({
       text: 'Next episode Jan 2, 2027',
       group: 'upcoming',
     })
@@ -51,15 +51,15 @@ describe('holdup', () => {
 
   it('is not upcoming while Jellyfin lacks an episode Sonarr has', () => {
     const s = [here, unaired]
-    expect(holdup([1], series(), s, [], new Map(), {}, NOW)).toEqual({
+    expect(holdup([1], series(), s, [], new Map(), [], NOW)).toEqual({
       text: 'Downloaded, not in the library yet',
     })
-    expect(holdup([1], series(), s, [], new Map([[1, 1]]), {}, NOW).group).toBe('upcoming')
+    expect(holdup([1], series(), s, [], new Map([[1, 1]]), [], NOW).group).toBe('upcoming')
   })
 
   it('is upcoming when nothing has aired or has a date', () => {
     const s = [episode(1, 1, { airDateUtc: undefined })]
-    expect(holdup([1], series(), s, [], null, {}, NOW)).toEqual({
+    expect(holdup([1], series(), s, [], null, [], NOW)).toEqual({
       text: 'Not aired yet',
       group: 'upcoming',
     })
@@ -67,52 +67,53 @@ describe('holdup', () => {
 
   it('is not upcoming while an aired episode is missing', () => {
     const s = [here, episode(1, 2), unaired]
-    expect(holdup([1], series(), s, [], null, {}, NOW)).toEqual({ text: 'Not searched yet' })
+    expect(holdup([1], series(), s, [], null, [], NOW)).toEqual({ text: 'Not searched yet' })
   })
 
   it('is not upcoming while an unmonitored requested season is missing aired episodes', () => {
     const s = [episode(1, 1), episode(2, 1, { airDateUtc: UNAIRED })]
     const one = series([1])
-    expect(holdup([1, 2], one, s, [], null, {}, NOW).group).toBeUndefined()
+    expect(holdup([1, 2], one, s, [], null, [], NOW).group).toBeUndefined()
   })
 
   it('ignores seasons that were not requested', () => {
     const s = [here, unaired, episode(2, 1)]
-    expect(holdup([1], series(), s, [], null, {}, NOW).group).toBe('upcoming')
+    expect(holdup([1], series(), s, [], null, [], NOW).group).toBe('upcoming')
   })
 
   it('is downloading while Sonarr fetches a release', () => {
     const s = [here, episode(1, 2)]
-    expect(holdup([1], series(), s, [downloading(102)], null, {}, NOW).group).toBe('downloading')
+    expect(holdup([1], series(), s, [downloading(102)], null, [], NOW).group).toBe('downloading')
   })
 
   it('sums up the searches that covered a missing episode', () => {
     const s = [here, episode(1, 2), episode(2, 1)]
     const rejected = { title: 'a', rejections: ['WEBDL-720p is not wanted in profile'] }
-    const search = (episodes: number[], releases = [rejected]) => ({
+    const search = (seasonNumber: number, episodeIds: number[], releases = [rejected]) => ({
       at: AIRED,
-      episodes,
+      seasonNumber,
+      episodeIds,
       releases,
     })
-    const all = { S01: search([101, 102]), 'S01E01 (1)': search([101]), S02: search([201], []) }
+    const all = [search(2, [201], []), search(1, [101]), search(1, [101, 102])]
     expect(holdup([1, 2], series(), s, [], null, all, NOW)).toMatchObject({
       text: '1 torrent found, rejected',
-      searches: [{ name: 'Season 1' }, { name: 'Season 2' }],
+      searches: [all[2], all[0]],
     })
     expect(holdup([2], series(), s, [], null, all, NOW)).toEqual({ text: 'No torrents found' })
-    const more = { S01: search([102], [rejected, { title: 'b', rejections: [] }]) }
+    const more = [search(1, [102], [rejected, { title: 'b', rejections: [] }])]
     expect(holdup([1], series(), s, [], null, more, NOW).text).toBe('2 torrents found, 1 accepted')
-    expect(holdup([1], series(), s, [], null, {}, NOW).text).toBe('Not searched yet')
+    expect(holdup([1], series(), s, [], null, [], NOW).text).toBe('Not searched yet')
   })
 
   it('keeps what the searches found while a release downloads', () => {
     const s = [episode(1, 1)]
     const releases = [{ title: 'a', rejections: [] }]
-    const found = { S01: { at: AIRED, episodes: [101], releases } }
+    const found = [{ at: AIRED, episodeIds: [101], releases }]
     expect(holdup([1], series(), s, [downloading(101)], null, found, NOW)).toEqual({
       text: 'Downloading',
       group: 'downloading',
-      searches: [{ at: AIRED, episodes: [101], name: 'Season 1', releases }],
+      searches: found,
     })
   })
 })

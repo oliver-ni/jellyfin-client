@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { useRef } from 'react'
-import type { NamedSearch } from '@/lib/request-reasons'
+import type { Search } from '@/lib/request-reasons'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { Reason } from './Reason'
 
@@ -17,7 +17,7 @@ export interface ProgressValue {
   /** How far along that is: `42% · 12m left`. */
   detail?: string
   /** What was found for the rest, shown from `status`. */
-  searches?: NamedSearch[]
+  searches?: Search[]
 }
 
 /**
