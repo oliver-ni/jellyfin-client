@@ -327,7 +327,7 @@ const styles = stylex.create({
     height: 3,
     backgroundColor: colors.progress,
   },
-  popover: { outline: 'none' },
+  popover: { outline: 'none', pointerEvents: 'none' },
   preview: {
     width: 260,
     maxWidth: 'calc(100vw - 24px)',
