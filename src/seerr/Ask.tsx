@@ -19,7 +19,7 @@ export function Ask({
   size: 'sm' | 'lg'
   children?: ReactNode
 }) {
-  if (title.availability === 'blocklisted') {
+  if (title.blocklisted) {
     return (
       <span
         {...stylex.props(size === 'lg' ? [playPill.base, playPill.secondary] : statusPill.base)}

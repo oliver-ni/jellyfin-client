@@ -10,25 +10,8 @@ const TMDB_IMAGE = 'https://image.tmdb.org/t/p'
 
 export type MediaType = 'movie' | 'tv'
 
-/** Seerr's `MediaStatus` enum. */
-export type Availability =
-  | 'unknown'
-  | 'pending'
-  | 'processing'
-  | 'partial'
-  | 'available'
-  | 'blocklisted'
-  | 'deleted'
-
-const AVAILABILITY: Record<number, Availability> = {
-  1: 'unknown',
-  2: 'pending',
-  3: 'processing',
-  4: 'partial',
-  5: 'available',
-  6: 'blocklisted',
-  7: 'deleted',
-}
+/** Seerr's `MediaStatus` for a title its admins won't take requests for. */
+const BLOCKLISTED = 6
 
 export interface Title {
   type: MediaType
@@ -41,9 +24,9 @@ export interface Title {
   rating: number | null
   poster: string | null
   backdrop: string | null
-  availability: Availability
-  /** Jellyfin id when Seerr has matched it to the library. */
-  jellyfinId: string | null
+  /** A show's id in Sonarr's terms, once Seerr has it. */
+  tvdbId?: number
+  blocklisted: boolean
 }
 
 export interface Season {
@@ -62,14 +45,12 @@ export interface Episode {
 }
 
 /** Who has asked for a title, or some seasons of it, and what the admins said. */
-interface Asked {
+export interface Asked {
   requests: { status: RequestStatus; seasons: number[] }[]
 }
 
 export interface TvDetails extends Title, Asked {
   type: 'tv'
-  /** The show's id in Sonarr's terms. */
-  tvdbId?: number
   seasons: Season[]
 }
 
@@ -159,7 +140,6 @@ interface RawRequest {
 
 interface RawMediaInfo {
   status?: number
-  jellyfinMediaId?: string | null
   tvdbId?: number | null
   requests?: { status: number; seasons?: { seasonNumber: number }[] }[]
 }
@@ -239,8 +219,8 @@ function toTitle(raw: RawTitle): Title {
     rating: raw.voteAverage || null,
     poster: image(raw.posterPath, 'w342'),
     backdrop: image(raw.backdropPath, 'w1280'),
-    availability: AVAILABILITY[raw.mediaInfo?.status ?? 1] ?? 'unknown',
-    jellyfinId: raw.mediaInfo?.jellyfinMediaId ?? null,
+    tvdbId: raw.mediaInfo?.tvdbId ?? raw.externalIds?.tvdbId ?? undefined,
+    blocklisted: raw.mediaInfo?.status === BLOCKLISTED,
   }
 }
 
@@ -298,7 +278,6 @@ export async function tv(tmdbId: number): Promise<TvDetails> {
     ...toTitle(raw),
     ...toAsked(raw),
     type: 'tv',
-    tvdbId: raw.mediaInfo?.tvdbId ?? raw.externalIds?.tvdbId ?? undefined,
     seasons: (raw.seasons ?? [])
       .filter((s) => s.seasonNumber > 0)
       .map((s) => ({ number: s.seasonNumber, name: s.name, episodeCount: s.episodeCount })),

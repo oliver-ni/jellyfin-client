@@ -120,7 +120,7 @@ export async function signOut() {
   setUser(null)
 }
 
-/** Sends a request, then refetches the title so its availability moves to `pending`/`processing`. */
+/** Sends a request, then refetches what it changes: the title, the requests and Sonarr's and Radarr's rows. */
 export function requestTitle(title: seerr.Title, seasons: number[]) {
   return withSession(() =>
     title.type === 'movie'
