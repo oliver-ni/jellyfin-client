@@ -2,10 +2,10 @@ import * as stylex from '@stylexjs/stylex'
 import { Clock } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
-import { useSlidingPill } from '@/hooks/useSlidingPill'
 import { newsFor, type SeasonEntry } from '@/lib/seasons'
 import { progress } from '@/seerr/labels'
 import { focus } from '@/theme/focus'
+import { pill } from '@/theme/pill'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { Select } from './Select'
 
@@ -65,7 +65,6 @@ export function SeasonTabs({
   onSelect: (number: number) => void
   children: (entry: SeasonEntry) => ReactNode
 }) {
-  const pill = useSlidingPill()
   // Dozens of wrapped pills push the episodes off screen, particularly on phones.
   if (entries.length > 8) {
     return (
@@ -89,7 +88,7 @@ export function SeasonTabs({
       onSelectionChange={(key) => onSelect(Number(key))}
       {...stylex.props(styles.section)}
     >
-      <TabList aria-label="Seasons" {...stylex.props(styles.tabs)}>
+      <TabList aria-label="Seasons" {...stylex.props(pill.group, styles.tabs)}>
         {entries.map((e) => {
           const active = e.number === selected.number
           return (
@@ -101,9 +100,9 @@ export function SeasonTabs({
                 styles.tab,
                 e.kind === 'missing' && styles.tabMissing,
                 active && styles.tabActive,
+                active && pill.selected,
               )}
             >
-              {active && <span ref={pill} {...stylex.props(styles.pill)} />}
               <span {...stylex.props(styles.label)}>
                 {e.kind === 'library' ? e.item.Name : e.season.name}
                 <Hint entry={e} />
@@ -127,6 +126,7 @@ const styles = stylex.create({
     display: 'flex',
     flexWrap: 'wrap',
     gap: space.xs,
+    '::before': { backgroundColor: colors.accent },
   },
   tab: {
     position: 'relative',
@@ -164,13 +164,6 @@ const styles = stylex.create({
       default: 'transparent',
       ':hover': 'transparent',
     },
-  },
-  pill: {
-    position: 'absolute',
-    inset: 0,
-    zIndex: 0,
-    borderRadius: radii.full,
-    backgroundColor: colors.accent,
   },
   label: {
     position: 'relative',

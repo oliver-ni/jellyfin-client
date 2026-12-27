@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
-import { useSlidingPill } from '@/hooks/useSlidingPill'
 import { focus } from '@/theme/focus'
 import { glass } from '@/theme/glass'
+import { pill } from '@/theme/pill'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 
 export interface SegmentedProps<K extends Key> {
@@ -22,7 +22,6 @@ export function Segmented<K extends Key>({
   onChange,
   style,
 }: SegmentedProps<K>) {
-  const pill = useSlidingPill()
   return (
     <ToggleButtonGroup
       aria-label={label}
@@ -33,15 +32,19 @@ export function Segmented<K extends Key>({
         const next = options.find((o) => keys.has(o.key))
         if (next) onChange(next.key)
       }}
-      {...stylex.props(glass.surface, styles.group, style)}
+      {...stylex.props(glass.surface, pill.group, styles.group, style)}
     >
       {options.map((o) => (
         <ToggleButton
           key={o.key}
           id={o.key}
-          {...stylex.props(focus.ring, styles.option, o.key === selected && styles.selected)}
+          {...stylex.props(
+            focus.ring,
+            styles.option,
+            o.key === selected && styles.selected,
+            o.key === selected && pill.selected,
+          )}
         >
-          {o.key === selected && <span ref={pill} {...stylex.props(styles.pill)} />}
           <span {...stylex.props(styles.label)}>{o.label}</span>
         </ToggleButton>
       ))}
@@ -55,6 +58,7 @@ const styles = stylex.create({
     height: 36,
     padding: 3,
     borderRadius: radii.full,
+    '::before': { backgroundColor: colors.accent },
   },
   option: {
     position: 'relative',
@@ -81,12 +85,6 @@ const styles = stylex.create({
       default: colors.accentText,
       '[data-hovered]': colors.accentText,
     },
-  },
-  pill: {
-    position: 'absolute',
-    inset: 0,
-    borderRadius: radii.full,
-    backgroundColor: colors.accent,
   },
   label: {
     position: 'relative',
