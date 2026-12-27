@@ -1,12 +1,12 @@
 import type { Episode, QueueItem, Series } from './api'
 import { formatDate, timeAgo } from '@/lib/format'
 import type { RequestGroup } from '@/lib/request-groups'
-import { outcome, searchesFor, type NamedSearch, type SeriesSearches } from '@/lib/request-reasons'
+import { outcome, searchesFor, type Search } from '@/lib/request-reasons'
 
 export interface Holdup {
   text: string
   /** What the searches for the missing episodes found, if anything. */
-  searches?: NamedSearch[]
+  searches?: Search[]
   /**
    * Where Sonarr knows better than Seerr which group the request belongs in: it is fetching a
    * release Seerr's copy of the queue has not caught up to, or everything that has aired is here.
@@ -31,7 +31,7 @@ export function holdup(
   episodes: Episode[],
   queue: QueueItem[],
   owned: ReadonlyMap<number, number> | null = null,
-  searches: SeriesSearches = {},
+  searches: Search[] = [],
   now = new Date(),
 ): Holdup {
   const watched = s.seasons.filter(

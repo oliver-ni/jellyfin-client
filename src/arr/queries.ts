@@ -48,12 +48,5 @@ export function useHoldup(sonarrId: number | null, seasons: number[]): Holdup | 
   const queue = useQuery({ ...arrQueries.sonarrQueue(), enabled: show !== undefined })
   const reasons = useQuery({ ...requestReasonsQuery(), enabled: show !== undefined })
   if (!show || !queue.data) return null
-  return holdup(
-    seasons,
-    show.series,
-    show.episodes,
-    queue.data,
-    null,
-    reasons.data?.tv[show.series.id],
-  )
+  return holdup(seasons, show.series, show.episodes, queue.data, null, reasons.data)
 }

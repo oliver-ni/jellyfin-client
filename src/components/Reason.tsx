@@ -3,10 +3,18 @@ import * as stylex from '@stylexjs/stylex'
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, Popover, PreviewTrigger } from 'react-aria-components'
 import { timeAgo } from '@/lib/format'
-import type { NamedSearch } from '@/lib/request-reasons'
+import type { Search } from '@/lib/request-reasons'
 import { focus } from '@/theme/focus'
 import { overlay } from '@/theme/glass'
 import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
+
+/** What a show's search was for: `Season 2`, or `S02E05 (17)` with the absolute number. */
+function searchName({ seasonNumber, episodeNumber, absoluteEpisodeNumber }: Search) {
+  if (seasonNumber === undefined) return undefined
+  if (typeof episodeNumber !== 'number') return `Season ${seasonNumber}`
+  const [season, episode] = [seasonNumber, episodeNumber].map((n) => `${n}`.padStart(2, '0'))
+  return `S${season}E${episode}${absoluteEpisodeNumber ? ` (${absoluteEpisodeNumber})` : ''}`
+}
 
 /**
  * Where something stands, with what the `searches` behind it found on hover, focus or tap. The
@@ -18,7 +26,7 @@ export function Reason({
   anchor,
 }: {
   text: string
-  searches?: NamedSearch[]
+  searches?: Search[]
   anchor?: RefObject<HTMLElement | null>
 }) {
   const [isOpen, setOpen] = useState(false)
@@ -54,9 +62,9 @@ export function Reason({
         {/* Focusable so that Tab moves here and the arrow keys scroll it. */}
         <div tabIndex={0} role="group" aria-label={text} {...stylex.props(focus.ring, styles.list)}>
           {searches.map((s) => (
-            <section key={s.name ?? ''} {...stylex.props(styles.search)}>
+            <section key={searchName(s)} {...stylex.props(styles.search)}>
               <h3 {...stylex.props(styles.heading)}>
-                {[s.name, `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
+                {[searchName(s), `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
               </h3>
               {s.releases.length === 0 && <p>No torrents found</p>}
               {s.releases.map((r, i) => (
