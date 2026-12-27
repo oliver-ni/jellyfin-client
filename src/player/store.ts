@@ -30,8 +30,6 @@ export interface PlayerState {
   hoveringControls: boolean
   menu: PlayerMenu
   scrubbing: boolean
-  audioTrackId: string | null
-  subtitleTrackId: string | null
   /** Seconds the subtitles are shown late (or early, when negative); fixes one file's timing. */
   subtitleDelay: number
   /** Segment currently offering an action (skip intro, next episode), if any. */
@@ -66,8 +64,6 @@ export function createPlayerStore(initial: Partial<PlayerState> = {}): PlayerSto
     hoveringControls: false,
     menu: null,
     scrubbing: false,
-    audioTrackId: null,
-    subtitleTrackId: null,
     subtitleDelay: 0,
     activeSegmentId: null,
     flash: null,
