@@ -6,11 +6,11 @@ function series(tvdbId = 72454): { series: Series; episodes: Episode[] } {
   return {
     series: { id: 1, tvdbId, tmdbId: 0, seriesType: 'anime', monitored: true, seasons: [] },
     episodes: [
-      { tvdbId: 101, seasonNumber: 1, episodeNumber: 1, absoluteEpisodeNumber: 1 },
-      { tvdbId: 1215, seasonNumber: 34, episodeNumber: 29, absoluteEpisodeNumber: 1215 },
-      { tvdbId: 1222, seasonNumber: 35, episodeNumber: 1, absoluteEpisodeNumber: 1222 },
-      { tvdbId: 999, seasonNumber: 0, episodeNumber: 1 },
-    ].map((e, id) => ({ id, seriesId: 1, title: '', hasFile: true, monitored: true, ...e })),
+      { tvdbId: 101, seasonNumber: 1, absoluteEpisodeNumber: 1 },
+      { tvdbId: 1215, seasonNumber: 34, absoluteEpisodeNumber: 1215 },
+      { tvdbId: 1222, seasonNumber: 35, absoluteEpisodeNumber: 1222 },
+      { tvdbId: 999, seasonNumber: 0 },
+    ].map((e, id) => ({ id, hasFile: true, monitored: true, ...e })),
   }
 }
 

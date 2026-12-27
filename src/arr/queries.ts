@@ -1,6 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
-import { radarr, seriesFor, sonarr, type Episode, type Series } from './api'
+import { radarr, seriesFor, sonarr } from './api'
 import { movieStanding, settled, showStanding, type Standing } from './state'
+import { absoluteNumbers, isContinuousAnime } from '@/lib/episode-numbering'
 import { requestReasonsQuery } from '@/lib/request-reasons'
 import type { Asked, Title } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
@@ -45,22 +46,16 @@ export const arrQueries = {
 }
 
 /**
- * Sonarr's series matching `by` with its episodes, or `undefined` without a Sonarr, a Seerr
- * session (the proxy only answers signed-in users), a match or an answer yet.
+ * Each episode's number across seasons, by TVDB id, for a show counted that way; `null` for any
+ * other, and without a Sonarr, a Seerr session (the proxy only answers signed-in users) or an
+ * answer yet.
  */
-export function useSonarrSeries(
-  by: Partial<Pick<Series, 'id' | 'tvdbId'>> | null,
-): { series: Series; episodes: Episode[] } | undefined {
-  const signedIn = useSeerr()?.state === 'signedIn'
-  const all = useQuery({ ...arrQueries.series(), enabled: signedIn && by !== null })
-  const series = by
-    ? all.data?.find((s) => (by.id ? s.id === by.id : by.tvdbId ? s.tvdbId === by.tvdbId : false))
-    : undefined
-  const episodes = useQuery({
-    ...arrQueries.episodes(series?.id ?? 0),
-    enabled: signedIn && series !== undefined,
-  })
-  return signedIn && series && episodes.data ? { series, episodes: episodes.data } : undefined
+export function useAbsoluteNumbers(tvdbId: number): Map<string, number> | null {
+  const on = useSeerr()?.state === 'signedIn' && isContinuousAnime(tvdbId)
+  const all = useQuery({ ...arrQueries.series(), enabled: on })
+  const series = on ? all.data?.find((s) => s.tvdbId === tvdbId) : undefined
+  const episodes = useQuery({ ...arrQueries.episodes(series?.id ?? 0), enabled: !!series })
+  return series && episodes.data ? absoluteNumbers({ series, episodes: episodes.data }) : null
 }
 
 /**

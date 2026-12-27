@@ -9,6 +9,7 @@ const BASE = '/seerr/api/v1'
 const TMDB_IMAGE = 'https://image.tmdb.org/t/p'
 
 export type MediaType = 'movie' | 'tv'
+export const MEDIA_TYPE_LABEL: Record<MediaType, string> = { movie: 'Film', tv: 'Series' }
 
 /** Seerr's `MediaStatus` for a title its admins won't take requests for. */
 const BLOCKLISTED = 6
@@ -29,7 +30,7 @@ export interface Title {
   blocklisted: boolean
 }
 
-export interface Season {
+interface Season {
   number: number
   name: string
   episodeCount: number

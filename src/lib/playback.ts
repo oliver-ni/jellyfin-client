@@ -236,7 +236,6 @@ function toSubtitleTrack(s: MediaStream, itemId: string, ms: MediaSourceInfo): S
     label: trackLabel(s),
     language: s.Language ?? undefined,
     kind: 'source',
-    default: s.IsDefault ?? false,
     forced: s.IsForced ?? false,
   }
   if (!s.IsTextSubtitleStream) return base

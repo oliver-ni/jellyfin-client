@@ -60,7 +60,7 @@ export const episodeState = (e: Episode, s: Series, queue: QueueItem[], now = ne
     aired: e.airDateUtc !== undefined && new Date(e.airDateUtc) <= now,
   })
 
-export const movieState = (m: Movie, queue: QueueItem[]): State =>
+const movieState = (m: Movie, queue: QueueItem[]): State =>
   trackedState({
     hasFile: m.hasFile,
     queued: queue.some((q) => q.movieId === m.id),

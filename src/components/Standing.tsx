@@ -22,7 +22,7 @@ function text(s: StandingValue): string | null {
     case 'downloading':
       return downloadText(s.downloads, s.counts.downloading)
     case 'missing':
-      if (s.searches.length > 0) return outcome(s.searches).text
+      if (s.searches.length > 0) return outcome(s.searches)
       return s.lastSearch ? `Last searched ${timeAgo(s.lastSearch)}` : 'Not searched yet'
     case 'unaired':
       return s.nextAir ? `Next episode ${formatDate(s.nextAir)}` : 'Not out yet'

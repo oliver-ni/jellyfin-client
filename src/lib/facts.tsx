@@ -36,12 +36,12 @@ function dateLabel(item: BaseItemDto): string {
   return 'Released'
 }
 
-export function compact(facts: readonly (Fact | null)[]): Fact[] {
+function compact(facts: readonly (Fact | null)[]): Fact[] {
   return facts.filter((f): f is Fact => f !== null)
 }
 
 /** A fact listing the non-empty `values`, or nothing when there are none. */
-export function list(
+function list(
   label: string,
   values: readonly (string | null | undefined)[],
   multiline = false,
@@ -56,7 +56,7 @@ export function list(
 const wide = (fact: Fact | null): Fact | null => fact && { ...fact, wide: true }
 
 /** One link per site: Jellyfin lists a film's TMDB collection as a second "TheMovieDb". */
-export function links(items: readonly WebLink[]): Fact | null {
+function links(items: readonly WebLink[]): Fact | null {
   if (!items.length) return null
   const sites = items.filter((l, i) => items.findIndex((o) => o.label === l.label) === i)
   return { label: 'Links', value: <FactLinks items={sites} /> }

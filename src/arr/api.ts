@@ -17,13 +17,10 @@ export interface Series {
 
 export interface Episode {
   id: number
-  seriesId: number
   /** `0` when TVDB has not given the episode an id. */
   tvdbId: number
   seasonNumber: number
-  episodeNumber: number
   absoluteEpisodeNumber?: number
-  title: string
   airDateUtc?: string
   monitored: boolean
   hasFile: boolean
@@ -52,7 +49,6 @@ export const seriesFor = (all: Series[] | undefined, r: { tvdbId?: number; tmdbI
 export interface QueueItem {
   id: number
   downloadId?: string
-  seriesId?: number
   episodeId?: number
   movieId?: number
   /** The release's name. */
@@ -60,9 +56,7 @@ export interface QueueItem {
   size: number
   sizeleft: number
   timeleft?: string
-  status: string
   trackedDownloadState?: string
-  statusMessages?: { title: string; messages: string[] }[]
 }
 
 async function request<T>(path: string): Promise<T> {
