@@ -300,7 +300,8 @@ function Episodes({
 }
 
 const styles = stylex.create({
-  view: { alignSelf: 'flex-start' },
+  /** Above the background the grid's season names spread over what's behind them. */
+  view: { alignSelf: 'flex-start', position: 'relative', zIndex: 1 },
   season: {
     display: 'flex',
     flexDirection: 'column',
