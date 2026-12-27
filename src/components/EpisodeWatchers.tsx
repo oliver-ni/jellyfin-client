@@ -60,7 +60,6 @@ export function EpisodeWatcherAvatars({
 function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
   const center = size / 2
   const finished = percent === 100
-  const circle = { cx: center, cy: center, r: center - 1 }
   return (
     <svg
       width={size}
@@ -69,19 +68,17 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       aria-label={`${name}, ${percent}% watched`}
       {...stylex.props(styles.avatar)}
     >
-      <circle cx={center} cy={center} r={center} {...stylex.props(styles.back)} />
       <circle cx={center} cy={center} r={center - 3} fill={color} />
       {!finished && (
-        <>
-          <circle {...circle} {...stylex.props(styles.ring, styles.track)} />
-          <circle
-            {...circle}
-            pathLength={100}
-            strokeDasharray={`${percent} 100`}
-            transform={`rotate(-90 ${center} ${center})`}
-            {...stylex.props(styles.ring, styles.arc)}
-          />
-        </>
+        <circle
+          cx={center}
+          cy={center}
+          r={center - 1}
+          pathLength={100}
+          strokeDasharray={`${percent} 100`}
+          transform={`rotate(-90 ${center} ${center})`}
+          {...stylex.props(styles.ring)}
+        />
       )}
       <text
         x={center}
@@ -123,8 +120,7 @@ const styles = stylex.create({
   },
   avatars: { display: 'flex', alignItems: 'center', gap: space.xs },
   avatar: { flexShrink: 0, overflow: 'visible' },
-  back: { fill: colors.bg },
-  badge: { fill: colors.progress, stroke: colors.bg, strokeWidth: 1.5 },
+  badge: { fill: colors.progress },
   check: {
     fill: 'none',
     stroke: colors.accentText,
@@ -132,9 +128,7 @@ const styles = stylex.create({
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
   },
-  ring: { fill: 'none', strokeWidth: 2 },
-  track: { stroke: colors.borderStrong },
-  arc: { stroke: colors.progress },
+  ring: { fill: 'none', stroke: colors.progress, strokeWidth: 2 },
   letter: { fill: colors.text, fontWeight: 700 },
   rest: { paddingInline: space.xxs, fontSize: 11, fontWeight: 600, color: colors.textMuted },
 })
