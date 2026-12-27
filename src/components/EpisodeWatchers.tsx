@@ -24,7 +24,7 @@ export function EpisodeWatchers({
   badged,
 }: {
   episode?: number | null
-  /** The opposite corner holds the watched badge. */
+  /** The corner already holds the watched badge. */
   badged: boolean
 }) {
   const people = import.meta.env.DEV ? MOCK_WATCHERS.filter((w) => w.episode === episode) : []
@@ -38,12 +38,29 @@ export function EpisodeWatchers({
             {percent === 100 ? (
               <Check size={12} weight="bold" aria-label="Watched" />
             ) : (
-              `${percent}%`
+              <Ring percent={percent} />
             )}
           </span>
         </li>
       ))}
     </ul>
+  )
+}
+
+function Ring({ percent }: { percent: number }) {
+  return (
+    <svg width={12} height={12} viewBox="0 0 12 12" role="img" aria-label={`${percent}% watched`}>
+      <circle cx={6} cy={6} r={5} {...stylex.props(styles.ring, styles.track)} />
+      <circle
+        cx={6}
+        cy={6}
+        r={5}
+        pathLength={100}
+        strokeDasharray={`${percent} 100`}
+        transform="rotate(-90 6 6)"
+        {...stylex.props(styles.ring, styles.arc)}
+      />
+    </svg>
   )
 }
 
@@ -55,13 +72,14 @@ const styles = stylex.create({
     right: space.sm,
     display: 'flex',
     flexWrap: 'wrap',
+    justifyContent: 'flex-end',
     gap: space.xs,
     margin: 0,
     padding: 0,
     listStyle: 'none',
   },
   besideBadge: {
-    right: 36,
+    right: 34,
   },
   person: {
     display: 'flex',
@@ -79,7 +97,15 @@ const styles = stylex.create({
   at: {
     display: 'flex',
     flexShrink: 0,
-    color: colors.heroTextMuted,
-    fontVariantNumeric: 'tabular-nums',
+  },
+  ring: {
+    fill: 'none',
+    strokeWidth: 2,
+  },
+  track: {
+    stroke: colors.heroBorder,
+  },
+  arc: {
+    stroke: colors.progress,
   },
 })
