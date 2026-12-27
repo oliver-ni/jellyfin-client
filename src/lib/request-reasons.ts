@@ -1,5 +1,5 @@
 /**
- * Why Sonarr's and Radarr's last searches downloaded nothing (`Only 720p copies`). Neither app
+ * Why Sonarr's and Radarr's last searches downloaded nothing (`WEBDL-720p is not wanted in profile (4 releases)`). Neither app
  * keeps that, so whoever hosts the client may collect it and serve it at `/request-reasons.json`;
  * without the file nothing is known.
  */
@@ -8,7 +8,7 @@ import { queryOptions } from '@tanstack/react-query'
 
 interface Search {
   at: string
-  /** `null` when the search did find something to download. */
+  /** A line per message; `null` when the search did find something to download. */
   reason: string | null
 }
 

@@ -64,7 +64,7 @@ const styles = stylex.create({
     fontSize: 15,
   },
   detail: {
-    maxWidth: { default: 320, '@media (max-width: 720px)': 'none' },
+    maxWidth: { default: 480, '@media (max-width: 720px)': 'none' },
     textAlign: { default: 'right', '@media (max-width: 720px)': 'left' },
     whiteSpace: 'pre-line',
     marginBottom: space.xs,

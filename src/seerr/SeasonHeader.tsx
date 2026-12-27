@@ -76,6 +76,7 @@ const styles = stylex.create({
     color: colors.textMuted,
   },
   holdup: {
+    whiteSpace: 'pre-line',
     fontSize: 13,
     fontWeight: 500,
     color: colors.textMuted,

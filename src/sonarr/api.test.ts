@@ -73,11 +73,13 @@ describe('holdup', () => {
   it('says why the last search took nothing, once when the seasons share it', () => {
     const s = series([episode(1, 1), episode(2, 1)])
     const search = (reason: string | null) => ({ at: AIRED, reason })
-    const low = search('Only 720p copies')
+    const low = search('WEBDL-720p is not wanted in profile (4 releases)')
     const none = search('No copies found')
-    expect(holdup([1, 2], s, null, { 1: low, 2: low }, NOW).text).toBe('Only 720p copies')
+    expect(holdup([1, 2], s, null, { 1: low, 2: low }, NOW).text).toBe(
+      'WEBDL-720p is not wanted in profile (4 releases)',
+    )
     expect(holdup([1, 2], s, null, { 1: low, 2: none }, NOW).text).toBe(
-      'Season 1: Only 720p copies\nSeason 2: No copies found',
+      'Season 1: WEBDL-720p is not wanted in profile (4 releases)\nSeason 2: No copies found',
     )
     expect(holdup([1, 2], s, null, { 2: none }, NOW).text).toBe('Season 2: No copies found')
     expect(holdup([1], s, null, { 1: search(null) }, NOW).text).toBe('Not searched yet')
