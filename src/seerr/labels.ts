@@ -2,14 +2,13 @@ import { Clock, DownloadSimple, Plus, Prohibit, type Icon } from '@phosphor-icon
 import {
   DOWNLOAD_STATES,
   type Availability,
-  type Coverage,
   type Download,
   type DownloadState,
   type MediaType,
-  type Request,
   type Season,
 } from './api'
 import type { ProgressValue } from '@/components/Progress'
+import { episodes, timeLeft } from '@/lib/format'
 
 export const MEDIA_TYPE_LABEL: Record<MediaType, string> = { movie: 'Film', tv: 'Series' }
 
@@ -45,21 +44,6 @@ export function seasonLabel(s: Season, owned: number): string {
     : `${episodes(s.episodeCount)} · Not in your library`
 }
 
-export const episodes = (n: number) => `${n} ${n === 1 ? 'episode' : 'episodes'}`
-
-/** Radarr/Sonarr's `D.HH:MM:SS` estimate, in minutes. */
-function minutesLeft(timeLeft: string): number {
-  const [s = 0, min = 0, h = 0, d = 0] = timeLeft.split(/[.:]/).map(Number).reverse()
-  return d * 1440 + h * 60 + min + (s >= 30 ? 1 : 0)
-}
-
-function formatLeft(minutes: number): string {
-  if (minutes < 1) return 'under a minute left'
-  const [d, h, min] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60]
-  const parts = d ? [`${d}d`, `${h}h`] : h ? [`${h}h`, `${min}m`] : [`${min}m`]
-  return `${parts.join(' ')} left`
-}
-
 /** What the client is doing with a parked download; `null` while it moves. */
 const DOWNLOAD_STATE_NOTE: Record<DownloadState, string | null> = {
   downloading: null,
@@ -93,15 +77,6 @@ function part(downloads: Download[], episodeCount?: number): string | null {
   return numbers.length >= episodeCount ? 'whole season' : range('episode', numbers)
 }
 
-/**
- * How many distinct episodes the downloads name, or `null` when one names none: Sonarr lists a
- * season pack without episodes, so it stands for whatever the season still lacks.
- */
-function named(downloads: Download[]): number | null {
-  if (downloads.some((d) => d.episodes.length === 0)) return null
-  return new Set(downloads.flatMap((d) => d.episodes.map((e) => `${e.season}/${e.number}`))).size
-}
-
 /** Tooltip for a set of downloads: their release names, one per line. */
 export const releaseNames = (downloads: Download[]) => downloads.map((d) => d.title).join('\n')
 
@@ -125,9 +100,7 @@ export function progress(
   const size = downloads.reduce((sum, d) => sum + d.size, 0)
   const left = downloads.reduce((sum, d) => sum + d.sizeLeft, 0)
   const fraction = size ? 1 - left / size : 0
-  const estimates = downloads.flatMap((d) => (d.timeLeft ? [minutesLeft(d.timeLeft)] : []))
-  const eta =
-    state === 'downloading' && estimates.length ? formatLeft(Math.max(...estimates)) : null
+  const eta = state === 'downloading' ? timeLeft(downloads.map((d) => d.timeLeft)) : null
   return {
     state,
     fraction,
@@ -135,42 +108,5 @@ export function progress(
     detail: [`${Math.round(fraction * 100)}%`, DOWNLOAD_STATE_NOTE[state] ?? eta]
       .filter(Boolean)
       .join(' · '),
-  }
-}
-
-/**
- * A bar for a request that isn't `done`, or `null` when there's nothing to draw — the section it
- * sits under already says where it stands. For a show with some of the requested episodes here
- * (`c` from `coverage`), the bar is how many, with the episodes on their way drawn fainter after
- * it: `3 of 12 episodes` over `Downloading 9 episodes · 42% · 12m left`, or when nothing is
- * over Sonarr's `holdup` (`Last searched yesterday`), failing that `9 missing`. Otherwise it's
- * the download alone.
- */
-export function requestProgress(
-  r: Request,
-  c: Coverage | null,
-  holdup: string | null = null,
-): Progress | null {
-  switch (r.status) {
-    case 'pending':
-    case 'declined':
-    case 'failed':
-      return null
-  }
-  const download = progress(r.downloads)
-  if (!c?.total) return download
-  const missing = c.total - c.owned
-  const coming = download ? Math.min(missing, named(r.downloads) ?? missing) : 0
-  const status = download
-    ? `${verb(download.state)} ${episodes(coming)}`
-    : (holdup ?? `${missing} missing`)
-  if (!c.owned) return download && { ...download, status }
-  return {
-    state: download?.state ?? null,
-    fraction: c.owned / c.total,
-    coming: coming / c.total,
-    label: `${c.owned} of ${episodes(c.total)}`,
-    status,
-    detail: download?.detail,
   }
 }

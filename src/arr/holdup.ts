@@ -1,6 +1,5 @@
 import type { Episode, QueueItem, Series } from './api'
 import { formatDate, timeAgo } from '@/lib/format'
-import type { RequestGroup } from '@/lib/request-groups'
 import { outcome, searchesFor, type Search } from '@/lib/request-reasons'
 
 export interface Holdup {
@@ -11,7 +10,7 @@ export interface Holdup {
    * Where Sonarr knows better than Seerr which group the request belongs in: it is fetching a
    * release Seerr's copy of the queue has not caught up to, or everything that has aired is here.
    */
-  group?: Extract<RequestGroup, 'downloading' | 'upcoming'>
+  group?: 'downloading' | 'upcoming'
 }
 
 const BLOCKED = ['importBlocked']
