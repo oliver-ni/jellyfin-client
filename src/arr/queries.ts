@@ -10,7 +10,7 @@ export const arrQueries = {
     queryOptions({
       queryKey: ['sonarr', 'series'],
       queryFn: sonarr.series,
-      staleTime: 5 * 60_000,
+      staleTime: 60_000,
       retry: false,
     }),
   episodes: (seriesId: number) =>
