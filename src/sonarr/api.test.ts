@@ -39,8 +39,8 @@ describe('holdup', () => {
 
   it('is not upcoming while Jellyfin lacks an episode Sonarr has', () => {
     const s = series([here, unaired])
-    expect(holdup([1], s, 0, NOW)).toEqual({ text: 'In Sonarr, not in Jellyfin yet' })
-    expect(holdup([1], s, 1, NOW).group).toBe('upcoming')
+    expect(holdup([1], s, new Map(), NOW)).toEqual({ text: 'In Sonarr, not in Jellyfin yet' })
+    expect(holdup([1], s, new Map([[1, 1]]), NOW).group).toBe('upcoming')
   })
 
   it('is upcoming when nothing has aired or has a date', () => {

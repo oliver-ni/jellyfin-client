@@ -123,12 +123,12 @@ export interface Holdup {
  * Why the requested `seasons` aren't in the library, as far as Sonarr can tell: it isn't watching
  * them, a download is stuck at import (or failed, or still running), it looked and found nothing
  * (or hasn't looked), they haven't aired, or it has them and Jellyfin hasn't caught up. `owned` is
- * how many of their episodes Jellyfin has, when known.
+ * how many episodes Jellyfin has per season number, when known.
  */
 export function holdup(
   seasons: number[],
   s: Series,
-  owned: number | null = null,
+  owned: ReadonlyMap<number, number> | null = null,
   now = new Date(),
 ): Holdup {
   const watched = s.seasons.filter((x) => s.monitored && x.monitored && seasons.includes(x.number))
@@ -150,8 +150,9 @@ export function holdup(
     return { text: last ? `Last searched ${timeAgo(last, now)}` : 'Not searched yet' }
   }
   if (aired.length > 0) return { text: `${aired.length} unmonitored in Sonarr` }
-  const files = s.episodes.filter((e) => e.hasFile && seasons.includes(e.season)).length
-  if (missing.length === 0 || (owned !== null && owned < files)) {
+  const files = (season: number) =>
+    s.episodes.filter((e) => e.hasFile && e.season === season).length
+  if (missing.length === 0 || (owned && seasons.some((n) => (owned.get(n) ?? 0) < files(n)))) {
     return { text: 'In Sonarr, not in Jellyfin yet' }
   }
   const next = formatDate(missing.flatMap((e) => e.airDate ?? []).sort()[0])
