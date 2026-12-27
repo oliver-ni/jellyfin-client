@@ -69,6 +69,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       aria-label={`${name}, ${percent}% watched`}
       {...stylex.props(styles.avatar)}
     >
+      <circle cx={center} cy={center} r={center} {...stylex.props(styles.back)} />
       <circle cx={center} cy={center} r={center - 3} fill={color} />
       {!finished && (
         <>
@@ -122,6 +123,7 @@ const styles = stylex.create({
   },
   avatars: { display: 'flex', alignItems: 'center', gap: space.xs },
   avatar: { flexShrink: 0, overflow: 'visible' },
+  back: { fill: colors.bg },
   badge: { fill: colors.progress, stroke: colors.bg, strokeWidth: 1.5 },
   check: {
     fill: 'none',

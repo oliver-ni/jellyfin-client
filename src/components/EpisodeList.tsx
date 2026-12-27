@@ -21,7 +21,6 @@ import { BlurImage } from './BlurImage'
 import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 import { UserDataToggles } from './UserDataToggles'
-import type { ItemSearch } from '@/routes/_app/watch/$title'
 
 export interface EpisodeListProps {
   episodes: readonly BaseItemDto[]
@@ -31,8 +30,8 @@ export interface EpisodeListProps {
   expandedSeason?: number
   /** Scroll to the expanded episode when the list mounts with it already open. */
   revealOnMount: boolean
-  absoluteNumbers?: ReadonlyMap<string, number>
-  search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
+  /** By TVDB episode id. */
+  absoluteNumbers: Map<string, number> | null
   /** Root element; needed by `AnimatePresence mode="popLayout"` to take an exiting list out of flow. */
   ref?: Ref<HTMLOListElement>
 }
@@ -46,7 +45,6 @@ export function EpisodeList({
   expandedSeason,
   revealOnMount,
   absoluteNumbers,
-  search,
   ref,
 }: EpisodeListProps) {
   const watchers = useWatchers(userId, episodes[0]?.SeriesId)
@@ -71,8 +69,7 @@ export function EpisodeList({
             (expandedSeason === undefined || e.ParentIndexNumber === expandedSeason)
           }
           revealOnMount={revealOnMount}
-          absoluteNumber={absoluteNumbers?.get(e.Id ?? '')}
-          search={search}
+          absoluteNumber={absoluteNumbers?.get(e.ProviderIds?.Tvdb ?? '')}
         />
       ))}
     </m.ol>
@@ -87,7 +84,6 @@ interface EpisodeRowProps {
   expanded: boolean
   revealOnMount: boolean
   absoluteNumber?: number
-  search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
 }
 
 function EpisodeRow({
@@ -97,7 +93,6 @@ function EpisodeRow({
   expanded,
   revealOnMount,
   absoluteNumber,
-  search,
 }: EpisodeRowProps) {
   const details = useQuery({ ...queries.item(userId, episode.Id ?? ''), enabled: expanded })
   const id = episode.Id ?? ''
@@ -175,7 +170,7 @@ function EpisodeRow({
         <div {...stylex.props(styles.top)}>
           <Link
             {...link}
-            search={{ ...search, ...(expanded ? { season: link.search.season } : link.search) }}
+            search={expanded ? { season: link.search.season } : link.search}
             replace
             resetScroll={false}
             aria-expanded={expanded}

@@ -1,4 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
+import type { ReactNode } from 'react'
 import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
 import { focus } from '@/theme/focus'
 import { glass } from '@/theme/glass'
@@ -7,7 +8,7 @@ import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 
 export interface SegmentedProps<K extends Key> {
   label: string
-  options: readonly { key: K; label: string }[]
+  options: readonly { key: K; label: string; icon?: ReactNode }[]
   selected: K
   onChange: (key: K) => void
   /** Overrides for the capsule, e.g. a height to match the controls beside it. */
@@ -38,6 +39,7 @@ export function Segmented<K extends Key>({
         <ToggleButton
           key={o.key}
           id={o.key}
+          aria-label={o.icon ? o.label : undefined}
           {...stylex.props(
             focus.ring,
             styles.option,
@@ -45,7 +47,7 @@ export function Segmented<K extends Key>({
             o.key === selected && pill.selected,
           )}
         >
-          <span {...stylex.props(styles.label)}>{o.label}</span>
+          <span {...stylex.props(styles.label)}>{o.icon ?? o.label}</span>
         </ToggleButton>
       ))}
     </ToggleButtonGroup>
@@ -88,5 +90,6 @@ const styles = stylex.create({
   },
   label: {
     position: 'relative',
+    display: 'inline-flex',
   },
 })
