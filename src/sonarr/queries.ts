@@ -1,5 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import * as sonarr from './api'
+import { requestReasonsQuery } from '@/lib/request-reasons'
 import { useSeerr } from '@/seerr/queries'
 
 export const sonarrQueries = {
@@ -25,7 +26,8 @@ export const sonarrQueries = {
  */
 export function useHoldup(sonarrId: number | null, seasons: number[]): string | null {
   const series = useSonarrSeries(sonarrId)
-  return series ? sonarr.holdup(seasons, series).text : null
+  const reasons = useQuery({ ...requestReasonsQuery(), enabled: series !== undefined })
+  return series ? sonarr.holdup(seasons, series, reasons.data?.tv[sonarrId ?? 0]).text : null
 }
 
 export function useSonarrSeries(sonarrId: number | null): sonarr.Series | undefined {

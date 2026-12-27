@@ -9,6 +9,7 @@ import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
 import { titleLink } from '@/lib/item-link'
 import { queries } from '@/lib/queries'
+import { requestReasonsQuery } from '@/lib/request-reasons'
 import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
@@ -97,17 +98,22 @@ function RequestList({ user }: { user: SeerrUser }) {
   const stuck = idle.flatMap(({ r, group }) =>
     sonarr.data && r.sonarrId !== null && group === 'missing' ? [r] : [],
   )
+  const reasons = useQuery(requestReasonsQuery()).data
   const holdups = useQueries({
     queries: stuck.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
     combine: (results) =>
       new Map(
-        results.flatMap((s, i) =>
-          s.data ? [[titleKey(stuck[i]), holdup(stuck[i].seasons, s.data)] as const] : [],
-        ),
+        results.flatMap((s, i) => {
+          const { seasons, sonarrId } = stuck[i]
+          return s.data
+            ? [[titleKey(stuck[i]), holdup(seasons, s.data, reasons?.tv[sonarrId ?? 0])] as const]
+            : []
+        }),
       ),
   })
   const entries = idle.map(({ r, title, c, group }) => {
     const why = holdups.get(titleKey(r))
+    const film = group === 'missing' ? reasons?.movie[r.radarrId ?? 0]?.reason : null
     return {
       key: titleKey(r),
       group: why?.group ?? group,
@@ -124,7 +130,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           request={r}
           title={title}
           coverage={c}
-          holdup={why?.text ?? null}
+          holdup={why?.text ?? film ?? null}
           requester={everyone ? r.requestedBy : null}
         />
       ),

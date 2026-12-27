@@ -7,6 +7,7 @@
 
 import { formatDate, timeAgo } from '@/lib/format'
 import type { RequestGroup } from '@/lib/request-groups'
+import { seasonReasons, type SeasonReasons } from '@/lib/request-reasons'
 
 const BASE = '/sonarr/api/v3'
 
@@ -121,30 +122,41 @@ export interface Holdup {
 
 /**
  * Why the requested `seasons` aren't in the library, as far as Sonarr can tell: it isn't watching
- * them, a download is stuck at import (or failed, or still running), it looked and found nothing
- * (or hasn't looked), they haven't aired, or it has them and Jellyfin hasn't caught up.
+ * them, a download is stuck at import (or failed, or still running), it looked and took nothing
+ * (for the reason in `reasons`, when that's known) or hasn't looked, they haven't aired, or it has
+ * them and Jellyfin hasn't caught up.
  */
-export function holdup(seasons: number[], s: Series, now = new Date()): Holdup {
+export function holdup(
+  seasons: number[],
+  s: Series,
+  reasons: SeasonReasons = {},
+  now = new Date(),
+): Holdup {
   const watched = s.seasons.filter((x) => s.monitored && x.monitored && seasons.includes(x.number))
-  if (watched.length === 0) return { text: 'Unmonitored in Sonarr' }
+  if (watched.length === 0) return { text: 'Not monitored' }
   const absent = s.episodes.filter((e) => !e.hasFile && seasons.includes(e.season))
   const missing = absent.filter((e) => watched.some((x) => x.number === e.season))
   const queue = (state: QueueState) => missing.some((e) => e.queue === state)
-  if (queue('blocked')) return { text: 'Downloaded, import blocked in Sonarr' }
-  if (queue('downloading')) return { text: 'Downloading in Sonarr', group: 'downloading' }
-  if (queue('failed')) return { text: 'Download failed in Sonarr' }
+  if (queue('blocked')) return { text: 'Downloaded, import blocked' }
+  if (queue('downloading')) return { text: 'Downloading', group: 'downloading' }
+  if (queue('failed')) return { text: 'Download failed' }
   const hasAired = (e: Episode) => e.airDate !== null && new Date(e.airDate) <= now
   const aired = missing.filter(hasAired)
   const wanted = aired.filter((e) => e.monitored)
   if (wanted.length > 0) {
+    const why = seasonReasons(
+      wanted.map((e) => e.season),
+      reasons,
+    )
+    if (why) return { text: why }
     const last = wanted
       .flatMap((e) => e.lastSearch ?? [])
       .sort()
       .at(-1)
     return { text: last ? `Last searched ${timeAgo(last, now)}` : 'Not searched yet' }
   }
-  if (aired.length > 0) return { text: `${aired.length} unmonitored in Sonarr` }
-  if (missing.length === 0) return { text: 'In Sonarr, not in Jellyfin yet' }
+  if (aired.length > 0) return { text: `${aired.length} not monitored` }
+  if (missing.length === 0) return { text: 'Downloaded, not in the library yet' }
   const next = formatDate(missing.flatMap((e) => e.airDate ?? []).sort()[0])
   return {
     text: next ? `Next episode ${next}` : 'Not aired yet',

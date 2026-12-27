@@ -74,7 +74,7 @@ export function RequestRow({ link, poster, name, meta, children }: RequestRowPro
         <span {...stylex.props(text.ellipsis, styles.meta)}>{meta}</span>
       </span>
       {typeof children === 'string' ? (
-        <span {...stylex.props(styles.meta)}>{children}</span>
+        <span {...stylex.props(styles.meta, styles.status)}>{children}</span>
       ) : (
         children
       )}
@@ -147,5 +147,10 @@ const styles = stylex.create({
   meta: {
     fontSize: 13,
     color: colors.textMuted,
+  },
+  status: {
+    maxWidth: { default: 320, '@media (max-width: 720px)': 180 },
+    textAlign: 'right',
+    whiteSpace: 'pre-line',
   },
 })

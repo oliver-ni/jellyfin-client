@@ -143,7 +143,7 @@ export function progress(
  * sits under already says where it stands. For a show with some of the requested episodes here
  * (`c` from `coverage`), the bar is how many, with the episodes on their way drawn fainter after
  * it: `3 of 12 episodes` over `Downloading 9 episodes · 42% · 12m left`, or when nothing is
- * over Sonarr's `holdup` (`Last searched yesterday`), failing that `9 missing`. Otherwise it's
+ * over Sonarr's `holdup` (`Only 720p copies`), failing that `9 missing`. Otherwise it's
  * the download alone.
  */
 export function requestProgress(

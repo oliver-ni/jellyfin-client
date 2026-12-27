@@ -31,7 +31,7 @@ const unaired = episode(1, 3, { airDate: UNAIRED })
 
 describe('holdup', () => {
   it('is upcoming when every aired episode is here', () => {
-    expect(holdup([1], series([here, unaired]), NOW)).toEqual({
+    expect(holdup([1], series([here, unaired]), {}, NOW)).toEqual({
       text: 'Next episode Jan 2, 2027',
       group: 'upcoming',
     })
@@ -39,26 +39,39 @@ describe('holdup', () => {
 
   it('is upcoming when nothing has aired or has a date', () => {
     const s = series([episode(1, 1, { airDate: null })])
-    expect(holdup([1], s, NOW)).toEqual({ text: 'Not aired yet', group: 'upcoming' })
+    expect(holdup([1], s, {}, NOW)).toEqual({ text: 'Not aired yet', group: 'upcoming' })
   })
 
   it('is not upcoming while an aired episode is missing', () => {
     const s = series([here, episode(1, 2), unaired])
-    expect(holdup([1], s, NOW)).toEqual({ text: 'Not searched yet' })
+    expect(holdup([1], s, {}, NOW)).toEqual({ text: 'Not searched yet' })
   })
 
   it('is not upcoming while an unmonitored requested season is missing aired episodes', () => {
     const s = series([episode(1, 1), episode(2, 1, { airDate: UNAIRED })], [1])
-    expect(holdup([1, 2], s, NOW).group).toBeUndefined()
+    expect(holdup([1, 2], s, {}, NOW).group).toBeUndefined()
   })
 
   it('ignores seasons that were not requested', () => {
     const s = series([here, unaired, episode(2, 1)])
-    expect(holdup([1], s, NOW).group).toBe('upcoming')
+    expect(holdup([1], s, {}, NOW).group).toBe('upcoming')
   })
 
   it('is downloading while Sonarr fetches a release', () => {
     const s = series([here, episode(1, 2, { queue: 'downloading' })])
-    expect(holdup([1], s, NOW).group).toBe('downloading')
+    expect(holdup([1], s, {}, NOW).group).toBe('downloading')
+  })
+
+  it('says why the last search took nothing, once when the seasons share it', () => {
+    const s = series([episode(1, 1), episode(2, 1)])
+    const search = (reason: string | null) => ({ at: AIRED, reason })
+    const low = search('Only 720p copies')
+    const none = search('No copies found')
+    expect(holdup([1, 2], s, { 1: low, 2: low }, NOW).text).toBe('Only 720p copies')
+    expect(holdup([1, 2], s, { 1: low, 2: none }, NOW).text).toBe(
+      'Season 1: Only 720p copies\nSeason 2: No copies found',
+    )
+    expect(holdup([1, 2], s, { 2: none }, NOW).text).toBe('Season 2: No copies found')
+    expect(holdup([1], s, { 1: search(null) }, NOW).text).toBe('Not searched yet')
   })
 })

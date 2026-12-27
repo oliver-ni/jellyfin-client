@@ -55,7 +55,9 @@ Jellyfin one through Quick Connect, so nobody types a password twice; turn Quick
 server's settings.
 
 With Sonarr reachable too, the request pages say why a show isn't downloading (unmonitored, not
-aired, last searched, import blocked). It's read through a same-origin `/sonarr` proxy that adds the
+aired, last searched, import blocked). Why its searches took nothing (`Only 720p copies`), for
+films too, is shown when the host serves a `/request-reasons.json` in the shape of
+`src/lib/request-reasons.ts`; neither app keeps that, so it has to be collected from their debug logs. It's read through a same-origin `/sonarr` proxy that adds the
 API key on the way and admits only a handful of GETs, so the key never reaches the browser:
 `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`. The Docker image does the same
 from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
