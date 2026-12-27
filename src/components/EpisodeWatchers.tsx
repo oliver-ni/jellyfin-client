@@ -56,9 +56,10 @@ export function EpisodeWatcherAvatars({
   )
 }
 
-/** A person's first letter, ringed by how far into the episode they are, grayed out once they finish. */
+/** A person's first letter, ringed by how far into the episode they are; gray with no ring once they finish. */
 function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
   const center = size / 2
+  const finished = percent === 100
   const circle = { cx: center, cy: center, r: center - 1 }
   return (
     <svg
@@ -66,17 +67,21 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       height={size}
       role="img"
       aria-label={`${name}, ${percent}% watched`}
-      {...stylex.props(styles.avatar, percent === 100 && styles.finished)}
+      {...stylex.props(styles.avatar, finished && styles.finished)}
     >
       <circle cx={center} cy={center} r={center - 3} fill={color} />
-      <circle {...circle} {...stylex.props(styles.ring, styles.track)} />
-      <circle
-        {...circle}
-        pathLength={100}
-        strokeDasharray={`${percent} 100`}
-        transform={`rotate(-90 ${center} ${center})`}
-        {...stylex.props(styles.ring, styles.arc)}
-      />
+      {!finished && (
+        <>
+          <circle {...circle} {...stylex.props(styles.ring, styles.track)} />
+          <circle
+            {...circle}
+            pathLength={100}
+            strokeDasharray={`${percent} 100`}
+            transform={`rotate(-90 ${center} ${center})`}
+            {...stylex.props(styles.ring, styles.arc)}
+          />
+        </>
+      )}
       <text
         x={center}
         y={center}
