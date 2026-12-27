@@ -26,7 +26,7 @@ import { Gate } from '@/seerr/Gate'
 import { MEDIA_TYPE_LABEL, episodes, releaseNames, requestProgress } from '@/seerr/labels'
 import { Progress } from '@/components/Progress'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
-import { DOWNLOADING, holdup } from '@/sonarr/api'
+import { holdup } from '@/sonarr/api'
 import { sonarrQueries } from '@/sonarr/queries'
 import { list } from '@/theme/list'
 import { colors, space } from '@/theme/tokens.stylex'
@@ -95,22 +95,24 @@ function RequestList({ user }: { user: SeerrUser }) {
   // Why a show isn't downloading is Sonarr's to say, when there is one to ask.
   const sonarr = useQuery(sonarrQueries.configured())
   const stuck = idle.flatMap(({ r, group }) =>
-    sonarr.data && r.sonarrId !== null && (group === 'partial' || group === 'waiting') ? [r] : [],
+    sonarr.data && r.sonarrId !== null && group === 'missing' ? [r] : [],
   )
   const holdups = useQueries({
     queries: stuck.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
     combine: (results) =>
       new Map(
-        results.flatMap((s, i) =>
-          s.data ? [[titleKey(stuck[i]), holdup(stuck[i].seasons, s.data)] as const] : [],
-        ),
+        results.flatMap((s, i) => {
+          const r = stuck[i]
+          const here = owned.bySeries.get(r.jellyfinId ?? '') ?? new Map()
+          return s.data ? [[titleKey(r), holdup(r.seasons, s.data, here)] as const] : []
+        }),
       ),
   })
   const entries = idle.map(({ r, title, c, group }) => {
-    const why = holdups.get(titleKey(r)) ?? null
+    const why = holdups.get(titleKey(r))
     return {
       key: titleKey(r),
-      group: why === DOWNLOADING ? ('downloading' as const) : group,
+      group: why?.group ?? group,
       card: (
         <Card
           link={requestLink(r, title)}
@@ -124,7 +126,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           request={r}
           title={title}
           coverage={c}
-          holdup={why}
+          holdup={why?.text ?? null}
           requester={everyone ? r.requestedBy : null}
         />
       ),

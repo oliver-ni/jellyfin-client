@@ -25,7 +25,7 @@ export const sonarrQueries = {
  */
 export function useHoldup(sonarrId: number | null, seasons: number[]): string | null {
   const series = useSonarrSeries(sonarrId)
-  return series ? sonarr.holdup(seasons, series) : null
+  return series ? sonarr.holdup(seasons, series).text : null
 }
 
 export function useSonarrSeries(sonarrId: number | null): sonarr.Series | undefined {
