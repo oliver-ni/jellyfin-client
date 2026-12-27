@@ -158,7 +158,6 @@ function EpisodeRow({
         {...stylex.props(focus.ring, ep.still)}
       >
         <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" style={media.fill} />
-        <EpisodeWatchers episode={episode.IndexNumber} badged={played && !progress} />
         <span {...stylex.props(media.hoverScrim)}>
           <span {...stylex.props(media.playBadge)}>
             <Play size={18} weight="fill" />
@@ -176,19 +175,22 @@ function EpisodeRow({
         )}
       </MotionLink>
       <div {...stylex.props(ep.body)}>
-        <Link
-          {...link}
-          search={{ ...search, ...(expanded ? { season: link.search.season } : link.search) }}
-          replace
-          resetScroll={false}
-          aria-expanded={expanded}
-          {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
-        >
-          <span {...stylex.props(ep.number)}>{absoluteNumber ?? episode.IndexNumber ?? '–'}</span>
-          <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
-            {episode.Name}
-          </span>
-        </Link>
+        <div {...stylex.props(styles.top)}>
+          <Link
+            {...link}
+            search={{ ...search, ...(expanded ? { season: link.search.season } : link.search) }}
+            replace
+            resetScroll={false}
+            aria-expanded={expanded}
+            {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
+          >
+            <span {...stylex.props(ep.number)}>{absoluteNumber ?? episode.IndexNumber ?? '–'}</span>
+            <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
+              {episode.Name}
+            </span>
+          </Link>
+          <EpisodeWatchers episode={episode.IndexNumber} />
+        </div>
         {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
         {overview && (
           <p {...stylex.props(ep.overview, expanded ? styles.overviewFull : text.clamp2)}>
@@ -265,7 +267,14 @@ const styles = stylex.create({
   rowExpanded: {
     backgroundColor: colors.surface,
   },
+  top: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.md,
+  },
   titleLink: {
+    minWidth: 0,
     borderRadius: radii.xs,
   },
   title: {

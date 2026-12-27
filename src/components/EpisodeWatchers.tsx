@@ -1,6 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
 import { Check } from '@phosphor-icons/react'
-import { text } from '@/theme/text'
 import { colors, radii, space } from '@/theme/tokens.stylex'
 
 interface Watcher {
@@ -18,22 +17,16 @@ const MOCK_WATCHERS: readonly Watcher[] = [
   { name: 'juniper', episode: 5, percent: 100 },
 ]
 
-/** The other people whose latest episode of the show is this one, over the corner of its still. */
-export function EpisodeWatchers({
-  episode,
-  badged,
-}: {
-  episode?: number | null
-  /** The corner already holds the watched badge. */
-  badged: boolean
-}) {
+/** The other people whose latest episode of the show is this one. */
+export function EpisodeWatchers({ episode }: { episode?: number | null }) {
   const people = import.meta.env.DEV ? MOCK_WATCHERS.filter((w) => w.episode === episode) : []
   if (people.length === 0) return null
   return (
-    <ul aria-label="Watching" {...stylex.props(styles.list, badged && styles.besideBadge)}>
+    <ul aria-label="Watching" {...stylex.props(styles.list)}>
       {people.map(({ name, percent }) => (
         <li key={name} {...stylex.props(styles.person)}>
-          <span {...stylex.props(text.ellipsis)}>{name}</span>
+          <span {...stylex.props(styles.name)}>{name}</span>
+          <span {...stylex.props(styles.initial)}>{name.slice(0, 1).toUpperCase()}</span>
           <span {...stylex.props(styles.at)}>
             {percent === 100 ? (
               <Check size={12} weight="bold" aria-label="Watched" />
@@ -66,33 +59,32 @@ function Ring({ percent }: { percent: number }) {
 
 const styles = stylex.create({
   list: {
-    position: 'absolute',
-    top: space.sm,
-    left: space.sm,
-    right: space.sm,
     display: 'flex',
-    flexWrap: 'wrap',
+    flexShrink: 0,
     justifyContent: 'flex-end',
     gap: space.xs,
     margin: 0,
     padding: 0,
     listStyle: 'none',
   },
-  besideBadge: {
-    right: 34,
-  },
   person: {
     display: 'flex',
     alignItems: 'center',
     gap: 6,
-    minWidth: 0,
-    height: 22,
+    height: 24,
     paddingInline: space.sm,
     borderRadius: radii.full,
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: 600,
     color: colors.text,
-    backgroundColor: colors.glassStrong,
+    backgroundColor: colors.surface,
+  },
+  // Names leave no room for the title on a phone.
+  name: {
+    display: { default: 'inline', '@media (max-width: 720px)': 'none' },
+  },
+  initial: {
+    display: { default: 'none', '@media (max-width: 720px)': 'inline' },
   },
   at: {
     display: 'flex',
