@@ -221,11 +221,6 @@ function TitleRow({ request: r, title, coverage: c, holdup: why, requester }: Ro
   const progress = requestProgress(r, c, why?.text)
   const searches = why?.searches && markDownloading(why.searches, r.downloads)
   const bar = progress && { ...progress, searches }
-  const holdup = why && (
-    <span {...stylex.props(styles.holdup)}>
-      <Reason {...why} />
-    </span>
-  )
   return (
     <RequestRow
       link={requestLink(r, title)}
@@ -234,13 +229,14 @@ function TitleRow({ request: r, title, coverage: c, holdup: why, requester }: Ro
       meta={[requester, MEDIA_TYPE_LABEL[r.type], title?.year, seasonList(r.seasons)]
         .filter(Boolean)
         .join(' · ')}
+      title={releaseNames(r.downloads)}
     >
       {r.status === 'failed' ? (
         <span {...stylex.props(styles.failed)}>Failed</span>
       ) : bar ? (
-        <Progress value={bar} title={releaseNames(r.downloads)} />
+        <Progress value={bar} />
       ) : (
-        holdup
+        why && <Reason {...why} />
       )}
     </RequestRow>
   )
@@ -257,12 +253,7 @@ const styles = stylex.create({
     gap: space.sm,
   },
   failed: {
-    fontSize: 13,
     fontWeight: 500,
     color: colors.danger,
-  },
-  holdup: {
-    fontSize: 13,
-    color: colors.textMuted,
   },
 })
