@@ -1,6 +1,6 @@
 import { Check, X } from '@phosphor-icons/react'
 import * as stylex from '@stylexjs/stylex'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { Button, Popover, PreviewTrigger } from 'react-aria-components'
 import { timeAgo } from '@/lib/format'
 import type { NamedSearch } from '@/lib/request-reasons'
@@ -10,9 +10,17 @@ import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
 
 /**
  * Where something stands, with what the `searches` behind it found on hover, focus or tap. It can
- * sit inside a link.
+ * sit inside a link. The list opens below `anchor`, by default the text itself.
  */
-export function Reason({ text, searches }: { text: string; searches?: NamedSearch[] }) {
+export function Reason({
+  text,
+  searches,
+  anchor,
+}: {
+  text: string
+  searches?: NamedSearch[]
+  anchor?: RefObject<HTMLElement | null>
+}) {
   const [isOpen, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement>(null)
   const popover = useRef<HTMLElement>(null)
@@ -40,6 +48,7 @@ export function Reason({ text, searches }: { text: string; searches?: NamedSearc
         </Button>
         <Popover
           ref={popover}
+          triggerRef={anchor ?? trigger}
           aria-label={text}
           maxHeight={420}
           {...stylex.props(overlay.popover, styles.popover)}
