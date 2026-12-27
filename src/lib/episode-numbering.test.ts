@@ -16,6 +16,7 @@ function series(tvdbId = 72454): Series {
     ].map((e) => ({
       ...e,
       hasFile: true,
+      fileId: null,
       monitored: true,
       airDate: null,
       lastSearch: null,

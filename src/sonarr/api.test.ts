@@ -11,6 +11,7 @@ const episode = (season: number, number: number, over: Partial<Episode> = {}): E
   number,
   absolute: null,
   hasFile: false,
+  fileId: null,
   monitored: true,
   airDate: AIRED,
   lastSearch: null,
@@ -26,7 +27,7 @@ const series = (episodes: Episode[], unmonitored: number[] = []): Series => ({
   episodes,
 })
 
-const here = episode(1, 1, { hasFile: true })
+const here = episode(1, 1, { hasFile: true, fileId: 1 })
 const unaired = episode(1, 3, { airDate: UNAIRED })
 
 describe('holdup', () => {
@@ -41,6 +42,13 @@ describe('holdup', () => {
     const s = series([here, unaired])
     expect(holdup([1], s, new Map(), NOW)).toEqual({ text: 'In Sonarr, not in Jellyfin yet' })
     expect(holdup([1], s, new Map([[1, 1]]), NOW).group).toBe('upcoming')
+  })
+
+  it('counts episodes combined in one file once, as Jellyfin does', () => {
+    const combined = series([here, episode(1, 2, { hasFile: true, fileId: 1 }), unaired])
+    expect(holdup([1], combined, new Map([[1, 1]]), NOW).group).toBe('upcoming')
+    const separate = series([here, episode(1, 2, { hasFile: true, fileId: 2 }), unaired])
+    expect(holdup([1], separate, new Map([[1, 1]]), NOW).group).toBeUndefined()
   })
 
   it('is upcoming when nothing has aired or has a date', () => {

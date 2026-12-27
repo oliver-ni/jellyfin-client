@@ -19,6 +19,8 @@ export interface Episode {
   number: number
   absolute: number | null
   hasFile: boolean
+  /** The file holding it, which combined episodes share. */
+  fileId: number | null
   monitored: boolean
   airDate: string | null
   /** When Sonarr last searched indexers for it; `null` if it never has. */
@@ -48,6 +50,7 @@ interface RawEpisode {
   episodeNumber: number
   absoluteEpisodeNumber?: number | null
   hasFile: boolean
+  episodeFileId?: number
   monitored: boolean
   airDateUtc?: string
   lastSearchTime?: string | null
@@ -102,6 +105,7 @@ export async function series(id: number): Promise<Series> {
       number: e.episodeNumber,
       absolute: e.absoluteEpisodeNumber ?? null,
       hasFile: e.hasFile,
+      fileId: e.episodeFileId || null,
       monitored: e.monitored,
       airDate: e.airDateUtc ?? null,
       lastSearch: e.lastSearchTime ?? null,
@@ -151,7 +155,7 @@ export function holdup(
   }
   if (aired.length > 0) return { text: `${aired.length} unmonitored in Sonarr` }
   const files = (season: number) =>
-    s.episodes.filter((e) => e.hasFile && e.season === season).length
+    new Set(s.episodes.filter((e) => e.hasFile && e.season === season).map((e) => e.fileId)).size
   if (missing.length === 0 || (owned && seasons.some((n) => (owned.get(n) ?? 0) < files(n)))) {
     return { text: 'In Sonarr, not in Jellyfin yet' }
   }
