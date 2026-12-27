@@ -60,6 +60,11 @@ export function EpisodeWatcherAvatars({
 function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
   const center = size / 2
   const finished = percent === 100
+  const v = new URLSearchParams(location.search).get('mock') ?? sessionStorage.getItem('mock')
+  const bright = `color-mix(in oklab, ${color}, white 30%)`
+  const dim = `color-mix(in oklab, ${color} 38%, ${'#0a0a0c'})`
+  const full = v === '2' || v === '3' || v === '4'
+  const r = full ? center - 1 : center - (v === '1' ? (finished ? 0 : 3.5) : 3)
   return (
     <svg
       width={size}
@@ -68,8 +73,26 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
       aria-label={`${name}, ${percent}% watched`}
       {...stylex.props(styles.avatar)}
     >
-      <circle cx={center} cy={center} r={center - 3} fill={color} />
-      {!finished && (
+      <circle cx={center} cy={center} r={r} fill={v === '2' && !finished ? dim : color} />
+      {!finished && v === '1' && (
+        <circle cx={center} cy={center} r={center - 1} fill="none" stroke={dim} strokeWidth={2} />
+      )}
+      {!finished && v === '2' && (
+        <circle
+          cx={center}
+          cy={center}
+          r={r}
+          fill={color}
+          style={{ clipPath: `inset(${100 - percent}% 0 0 0)` }}
+        />
+      )}
+      {!finished && v === '3' && (
+        <g strokeWidth={2.5} strokeLinecap="round">
+          <path d={`M2 ${size + 3.5} H${size - 2}`} stroke={dim} />
+          <path d={`M2 ${size + 3.5} H${2 + ((size - 4) * percent) / 100}`} stroke={bright} />
+        </g>
+      )}
+      {!finished && !full && (
         <circle
           cx={center}
           cy={center}
@@ -78,6 +101,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
           strokeDasharray={`${percent} 100`}
           transform={`rotate(-90 ${center} ${center})`}
           {...stylex.props(styles.ring)}
+          style={v === '1' ? { stroke: bright } : undefined}
         />
       )}
       <text
