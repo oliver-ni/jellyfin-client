@@ -8,8 +8,9 @@ import { RequestGroups, RequestRow } from '@/components/RequestGroups'
 import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
 import { titleLink } from '@/lib/item-link'
+import type { RequestGroup } from '@/lib/request-groups'
 import { queries } from '@/lib/queries'
-import { outcome, requestReasonsQuery } from '@/lib/request-reasons'
+import { markDownloading, outcome, requestReasonsQuery } from '@/lib/request-reasons'
 import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
@@ -94,18 +95,18 @@ function RequestList({ user }: { user: SeerrUser }) {
         : null
     return { r, title, c, group: requestGroup(r, c) }
   })
-  // Why a show isn't downloading is Sonarr's to say, when there is one to ask.
+  // Why a show isn't here yet is Sonarr's to say, when there is one to ask.
   const sonarr = useQuery(sonarrQueries.configured())
-  const stuck = idle.flatMap(({ r, group }) =>
-    sonarr.data && r.sonarrId !== null && group === 'missing' ? [r] : [],
+  const coming = idle.flatMap(({ r, group }) =>
+    sonarr.data && r.sonarrId !== null && isComing(group) ? [r] : [],
   )
   const reasons = useQuery(requestReasonsQuery()).data
   const holdups = useQueries({
-    queries: stuck.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
+    queries: coming.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
     combine: (results) =>
       new Map(
         results.flatMap((s, i) => {
-          const r = stuck[i]
+          const r = coming[i]
           const here = owned.bySeries.get(r.jellyfinId ?? '') ?? new Map()
           const why = reasons?.tv[r.sonarrId ?? 0]
           return s.data ? [[titleKey(r), holdup(r.seasons, s.data, here, why)] as const] : []
@@ -114,10 +115,10 @@ function RequestList({ user }: { user: SeerrUser }) {
   })
   const entries = idle.map(({ r, title, c, group }) => {
     const why = holdups.get(titleKey(r))
-    const film = group === 'missing' ? reasons?.movie[r.radarrId ?? 0] : null
+    const film = isComing(group) ? reasons?.movie[r.radarrId ?? 0] : null
     return {
       key: titleKey(r),
-      group: why?.group ?? group,
+      group: group === 'missing' ? (why?.group ?? group) : group,
       card: (
         <Card
           link={requestLink(r, title)}
@@ -180,6 +181,8 @@ function RequestList({ user }: { user: SeerrUser }) {
   )
 }
 
+const isComing = (group: RequestGroup) => group === 'missing' || group === 'downloading'
+
 const FROM_OPTIONS = [
   { key: 'everyone', label: 'All requests' },
   { key: 'me', label: 'Your requests' },
@@ -211,7 +214,9 @@ const requestLink = (r: Request, title: RowProps['title']) =>
     : ({ to: '/watch/request/$type/$tmdbId', params: { type: r.type, tmdbId: r.tmdbId } } as const)
 
 function TitleRow({ request: r, title, coverage: c, holdup: why, requester }: RowProps) {
-  const bar = requestProgress(r, c, why)
+  const progress = requestProgress(r, c, why?.text)
+  const searches = why?.searches && markDownloading(why.searches, r.downloads)
+  const bar = progress && { ...progress, searches }
   const holdup = why && (
     <span {...stylex.props(styles.holdup)}>
       <Reason {...why} />

@@ -13,7 +13,7 @@ export interface ProgressValue {
   label: string
   /** How far along: `42% · 12m left`. */
   detail: string
-  /** The searches `detail` sums up. */
+  /** What was found for the rest, shown from `detail`. */
   searches?: NamedSearch[]
 }
 
@@ -34,7 +34,8 @@ export function Progress({
   return (
     <span title={title} {...stylex.props(styles.root, size === 'lg' && styles.lg)}>
       {value.label}
-      <span {...stylex.props(styles.detail)}>
+      {/* An empty title keeps the tooltip from covering the searches. */}
+      <span title={value.searches && ''} {...stylex.props(styles.detail)}>
         <Reason text={value.detail} searches={value.searches} />
       </span>
       <span {...stylex.props(styles.track)}>

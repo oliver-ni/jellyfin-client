@@ -115,7 +115,7 @@ export async function series(id: number): Promise<Series> {
 
 export interface Holdup {
   text: string
-  /** The searches behind `text`, when that's what it is about. */
+  /** What the searches for the missing episodes found, if anything. */
   searches?: NamedSearch[]
   /**
    * Where Sonarr knows better than Seerr which group the request belongs in: it is fetching a
@@ -142,19 +142,20 @@ export function holdup(
   if (watched.length === 0) return { text: 'Not monitored' }
   const absent = s.episodes.filter((e) => !e.hasFile && seasons.includes(e.season))
   const missing = absent.filter((e) => watched.some((x) => x.number === e.season))
-  const queue = (state: QueueState) => missing.some((e) => e.queue === state)
-  if (queue('blocked')) return { text: 'Downloaded, import blocked' }
-  if (queue('downloading')) return { text: 'Downloading', group: 'downloading' }
-  if (queue('failed')) return { text: 'Download failed' }
   const hasAired = (e: Episode) => e.airDate !== null && new Date(e.airDate) <= now
   const aired = missing.filter(hasAired)
   const wanted = aired.filter((e) => e.monitored)
+  const made = searchesFor(
+    wanted.map((e) => e.id),
+    searches,
+  )
+  const found = outcome(made)
+  const queue = (state: QueueState) => missing.some((e) => e.queue === state)
+  if (queue('blocked')) return { ...found, text: 'Downloaded, import blocked' }
+  if (queue('downloading')) return { ...found, text: 'Downloading', group: 'downloading' }
+  if (queue('failed')) return { ...found, text: 'Download failed' }
   if (wanted.length > 0) {
-    const made = searchesFor(
-      wanted.map((e) => e.id),
-      searches,
-    )
-    if (made.length > 0) return outcome(made)
+    if (made.length > 0) return found
     const last = wanted
       .flatMap((e) => e.lastSearch ?? [])
       .sort()

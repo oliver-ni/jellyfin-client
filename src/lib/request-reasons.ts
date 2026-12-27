@@ -10,6 +10,8 @@ export interface Release {
   title: string
   /** The app's own messages; empty when it accepted the release. */
   rejections: string[]
+  /** Set on the one being downloaded now. */
+  downloading?: boolean
 }
 
 export interface Search {
@@ -55,6 +57,15 @@ export function outcome(searches: NamedSearch[]): { text: string; searches?: Nam
   const accepted = new Set(releases.filter((r) => !r.rejections.length).map((r) => r.title)).size
   const verdict = accepted ? `${accepted} accepted` : found === 1 ? 'rejected' : 'all rejected'
   return { text: `${found} ${found === 1 ? 'torrent' : 'torrents'} found, ${verdict}`, searches }
+}
+
+/** `searches` with the releases among `downloads` marked, when the client kept their names. */
+export function markDownloading(searches: NamedSearch[], downloads: { title: string }[]) {
+  const names = new Set(downloads.map((d) => d.title))
+  return searches.map((s) => ({
+    ...s,
+    releases: s.releases.map((r) => ({ ...r, downloading: names.has(r.title) })),
+  }))
 }
 
 /** The searches that covered any of `episodes` (Sonarr's ids), in season order. */

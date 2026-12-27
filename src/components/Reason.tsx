@@ -9,8 +9,8 @@ import { overlay } from '@/theme/glass'
 import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
 
 /**
- * Why something isn't downloading, with what the `searches` behind it found on hover, focus or
- * tap. It can sit inside a link.
+ * Where something stands, with what the `searches` behind it found on hover, focus or tap. It can
+ * sit inside a link.
  */
 export function Reason({ text, searches }: { text: string; searches?: NamedSearch[] }) {
   const [isOpen, setOpen] = useState(false)
@@ -60,7 +60,7 @@ export function Reason({ text, searches }: { text: string; searches?: NamedSearc
                         aria-hidden
                         {...stylex.props(styles.icon, styles.accepted)}
                       />
-                      Accepted
+                      {r.downloading ? 'Accepted, downloading' : 'Accepted'}
                     </p>
                   )}
                   {r.rejections.map((message) => (

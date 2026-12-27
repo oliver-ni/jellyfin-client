@@ -89,4 +89,14 @@ describe('holdup', () => {
     expect(holdup([1], s, null, more, NOW).text).toBe('2 torrents found, 1 accepted')
     expect(holdup([1], s, null, {}, NOW).text).toBe('Not searched yet')
   })
+
+  it('keeps what the searches found while a release downloads', () => {
+    const s = series([episode(1, 1, { queue: 'downloading' })])
+    const releases = [{ title: 'a', rejections: [] }]
+    expect(holdup([1], s, null, { S01: { at: AIRED, episodes: [101], releases } }, NOW)).toEqual({
+      text: 'Downloading',
+      group: 'downloading',
+      searches: [{ at: AIRED, episodes: [101], name: 'Season 1', releases }],
+    })
+  })
 })

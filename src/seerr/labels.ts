@@ -10,7 +10,6 @@ import {
   type Season,
 } from './api'
 import type { ProgressValue } from '@/components/Progress'
-import type { Holdup } from '@/sonarr/api'
 
 export const MEDIA_TYPE_LABEL: Record<MediaType, string> = { movie: 'Film', tv: 'Series' }
 
@@ -150,7 +149,7 @@ export function progress(
 export function requestProgress(
   r: Request,
   c: Coverage | null,
-  holdup: Pick<Holdup, 'text' | 'searches'> | null = null,
+  holdup: string | null = null,
 ): Progress | null {
   switch (r.status) {
     case 'pending':
@@ -171,7 +170,6 @@ export function requestProgress(
     label: `${c.owned} of ${episodes(c.total)}`,
     detail: download
       ? `${fetching(download.state)} · ${download.detail}`
-      : (holdup?.text ?? `${missing} missing`),
-    searches: download ? undefined : holdup?.searches,
+      : (holdup ?? `${missing} missing`),
   }
 }
