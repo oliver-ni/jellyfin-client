@@ -213,7 +213,7 @@ function EpisodePreview({
     staleTime: 60_000,
     enabled: interactive,
   })
-  const episode = details.data ?? item
+  const episode = (interactive && details.data) || item
   const still = landscapeImage(episode, 800)
   const overview = plainText(episode.Overview)
   return (
@@ -254,7 +254,7 @@ function EpisodePreview({
             showActions={episode.LocationType !== 'Virtual'}
           />
         )}
-        {details.isError && (
+        {interactive && details.isError && (
           <p role="status" {...stylex.props(styles.meta)}>
             Couldn’t load full details.
           </p>
