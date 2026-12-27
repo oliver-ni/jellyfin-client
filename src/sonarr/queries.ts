@@ -27,7 +27,7 @@ export const sonarrQueries = {
 export function useHoldup(sonarrId: number | null, seasons: number[]): string | null {
   const series = useSonarrSeries(sonarrId)
   const reasons = useQuery({ ...requestReasonsQuery(), enabled: series !== undefined })
-  return series ? sonarr.holdup(seasons, series, reasons.data?.tv[sonarrId ?? 0]).text : null
+  return series ? sonarr.holdup(seasons, series, null, reasons.data?.tv[sonarrId ?? 0]).text : null
 }
 
 export function useSonarrSeries(sonarrId: number | null): sonarr.Series | undefined {

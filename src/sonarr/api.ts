@@ -124,11 +124,12 @@ export interface Holdup {
  * Why the requested `seasons` aren't in the library, as far as Sonarr can tell: it isn't watching
  * them, a download is stuck at import (or failed, or still running), it looked and took nothing
  * (for the reason in `reasons`, when that's known) or hasn't looked, they haven't aired, or it has
- * them and Jellyfin hasn't caught up.
+ * them and Jellyfin hasn't caught up. `owned` is how many of their episodes Jellyfin has, when known.
  */
 export function holdup(
   seasons: number[],
   s: Series,
+  owned: number | null = null,
   reasons: SeasonReasons = {},
   now = new Date(),
 ): Holdup {
@@ -156,7 +157,10 @@ export function holdup(
     return { text: last ? `Last searched ${timeAgo(last, now)}` : 'Not searched yet' }
   }
   if (aired.length > 0) return { text: `${aired.length} not monitored` }
-  if (missing.length === 0) return { text: 'Downloaded, not in the library yet' }
+  const files = s.episodes.filter((e) => e.hasFile && seasons.includes(e.season)).length
+  if (missing.length === 0 || (owned !== null && owned < files)) {
+    return { text: 'Downloaded, not in the library yet' }
+  }
   const next = formatDate(missing.flatMap((e) => e.airDate ?? []).sort()[0])
   return {
     text: next ? `Next episode ${next}` : 'Not aired yet',
