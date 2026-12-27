@@ -352,12 +352,15 @@ function toTitle(raw: RawTitle): Title {
   }
 }
 
-/** `true` when the proxy reaches a Seerr. Needs no session. */
+/**
+ * `false` when nothing proxies `/seerr`, so the SPA fallback (or Vite's 404) answers instead.
+ * Rejects when the answer is unknown: the network dropped or Seerr is down.
+ */
 export async function isConfigured(): Promise<boolean> {
-  return request('/status').then(
-    () => true,
-    () => false,
-  )
+  const res = await fetch(`${BASE}/status`, { headers: { Accept: 'application/json' } })
+  if (res.status === 404) return false
+  if (!res.ok) throw new SeerrError(res.status, `Seerr responded with ${res.status}`)
+  return res.headers.get('content-type')?.includes('application/json') ?? false
 }
 
 /** The signed-in Seerr user, or `null` when the cookie session is missing or expired. */
