@@ -18,6 +18,18 @@ export const STATES = [
 ] as const
 export type State = (typeof STATES)[number]
 
+/** A state as the heading of the requests in it. */
+export const STATE_LABEL: Record<State, string> = {
+  downloading: 'Downloading now',
+  missing: 'Missing',
+  unaired: 'Waiting for next episode',
+  unmonitored: 'Not monitored',
+  requested: 'Requested',
+  here: 'In your library',
+  declined: 'Declined',
+  absent: 'No longer in the library',
+}
+
 /** What Sonarr and Radarr both say of a thing they track. */
 interface Tracked {
   hasFile: boolean

@@ -22,8 +22,10 @@ import { itemKindLabel } from '@/lib/format'
 import { itemImage } from '@/lib/images'
 import { itemLink } from '@/lib/item-link'
 import { queries } from '@/lib/queries'
-import type { Title } from '@/seerr/api'
-import { AVAILABILITY_LABEL, MEDIA_TYPE_LABEL } from '@/seerr/labels'
+import { useStanding } from '@/arr/queries'
+import { leading, STATE_LABEL } from '@/arr/state'
+import { canViewAllRequests, titleKey, type Title } from '@/seerr/api'
+import { MEDIA_TYPE_LABEL } from '@/seerr/labels'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
 import { glass, overlay } from '@/theme/glass'
 import { text } from '@/theme/text'
@@ -65,13 +67,11 @@ function subtitle(item: BaseItemDto, code: string | null): string {
   return [itemKindLabel(item), item.ProductionYear].filter(Boolean).join(' · ')
 }
 
-const titleKey = (t: Title) => `${t.type}/${t.tmdbId}`
-
 /**
  * Global search, opened with `/` or the header's search capsule, over the library and then what
  * it lacks. Jellyfin results navigate to the item; with Seerr signed in, titles the library lacks
- * follow in a second section and open their request page. Seerr titles already matched to a
- * library item join the library results, whose series page carries the missing seasons.
+ * follow in a second section and open their request page. Titles Seerr finds that the library
+ * does have join the library results, whose series page carries the missing seasons.
  */
 export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPaletteProps) {
   const navigate = useNavigate()
@@ -93,10 +93,18 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
     placeholderData: keepPreviousData,
   })
 
+  const owned = useQuery({ ...queries.titleIds(userId), enabled: enabled && signedIn })
+  const inLibrary = (t: Title) =>
+    owned.data?.Items?.find(
+      (i) =>
+        i.Type === (t.type === 'tv' ? 'Series' : 'Movie') &&
+        Number(i.ProviderIds?.Tmdb) === t.tmdbId,
+    )
+
   // Seerr also knows titles by their other names, which Jellyfin's search misses. Each is loaded on
   // its own because Jellyfin's list endpoint skips library access for explicit ids.
   const found = library.data?.Items ?? []
-  const otherIds = new Set((discover.data ?? []).flatMap((t) => t.jellyfinId ?? []))
+  const otherIds = new Set((discover.data ?? []).flatMap((t) => inLibrary(t)?.Id ?? []))
   for (const it of found) otherIds.delete(it.Id ?? '')
   const others = useQueries({
     queries: [...otherIds].map((id) => ({
@@ -111,11 +119,8 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
   })
 
   const items = query ? rank([...found, ...others.items], query) : []
-  const titles = query
-    ? (discover.data ?? [])
-        .filter((t) => !t.jellyfinId && t.availability !== 'available')
-        .slice(0, MAX_TITLES)
-    : []
+  const titles =
+    query && signedIn ? (discover.data ?? []).filter((t) => !inLibrary(t)).slice(0, MAX_TITLES) : []
   const empty = items.length === 0 && titles.length === 0
   const fetching = library.isFetching || discover.isFetching || others.isFetching
 
@@ -226,7 +231,25 @@ function ItemResult({ item }: { item: BaseItemDto }) {
   )
 }
 
+/** Where a title the library lacks stands, in the words Requests groups by; nothing if unasked. */
+function useStateLabel(title: Title) {
+  const seerr = useSeerr()
+  const user = seerr?.state === 'signedIn' ? seerr.user : undefined
+  const requests = useQuery({
+    ...seerrQueries.requests(user && canViewAllRequests(user) ? undefined : user?.id),
+    enabled: !!user,
+  })
+  const standing = useStanding({
+    ...title,
+    requests: (requests.data ?? []).filter((r) => titleKey(r) === titleKey(title)),
+  })
+  if (title.blocklisted) return 'Unavailable'
+  const state = standing && leading(standing(false).counts)
+  return state && state !== 'absent' ? STATE_LABEL[state] : null
+}
+
 function TitleResult({ title }: { title: Title }) {
+  const state = useStateLabel(title)
   return (
     <ListBoxItem id={titleKey(title)} textValue={title.name} {...stylex.props(styles.item)}>
       <BlurImage
@@ -240,9 +263,7 @@ function TitleResult({ title }: { title: Title }) {
           {title.name}
         </Text>
         <Text slot="description" {...stylex.props(text.ellipsis, styles.meta)}>
-          {[MEDIA_TYPE_LABEL[title.type], title.year, AVAILABILITY_LABEL[title.availability]]
-            .filter(Boolean)
-            .join(' · ')}
+          {[MEDIA_TYPE_LABEL[title.type], title.year, state].filter(Boolean).join(' · ')}
         </Text>
       </span>
     </ListBoxItem>

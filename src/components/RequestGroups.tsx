@@ -3,7 +3,7 @@ import { Link, type LinkProps } from '@tanstack/react-router'
 import { motion as m } from 'motion/react'
 import type { ReactNode } from 'react'
 import { fadeUp } from '@/lib/motion'
-import { STATES, type State } from '@/arr/state'
+import { STATE_LABEL, STATES, type State } from '@/arr/state'
 import { focus } from '@/theme/focus'
 import { list } from '@/theme/list'
 import { media } from '@/theme/media'
@@ -18,17 +18,6 @@ export interface RequestEntry {
   row: ReactNode
   /** The entry as a poster card, in the `here` grid. */
   card: ReactNode
-}
-
-const LABEL: Record<State, string> = {
-  downloading: 'Downloading now',
-  missing: 'Missing',
-  unaired: 'Waiting for next episode',
-  unmonitored: 'Not monitored',
-  requested: 'Requested',
-  here: 'In your library',
-  declined: 'Declined',
-  absent: 'No longer in the library',
 }
 
 /** Requests sorted into the groups that say where each stands, with a count on each group. */
@@ -53,7 +42,7 @@ export function RequestGroups({
         return (
           <section key={g} {...stylex.props(styles.group)}>
             <h2 {...stylex.props(list.faint)}>
-              {LABEL[g]}
+              {STATE_LABEL[g]}
               <span {...stylex.props(styles.count)}>{members.length}</span>
             </h2>
             <ul {...stylex.props(styles.list, g === 'here' && styles.grid)}>

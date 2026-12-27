@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { radarr, seriesFor, sonarr, type Episode, type Series } from './api'
 import { movieStanding, settled, showStanding, type Standing } from './state'
 import { requestReasonsQuery } from '@/lib/request-reasons'
-import type { MovieDetails, TvDetails } from '@/seerr/api'
+import type { Asked, Title } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
 
 // The lists double as the check for whether the app is there at all, so they are not retried.
@@ -68,7 +68,7 @@ export function useSonarrSeries(
  * them. `undefined` without a Seerr session or until Sonarr or Radarr has answered.
  */
 export function useStanding(
-  title: MovieDetails | TvDetails | null | undefined,
+  title: (Title & Asked) | null | undefined,
 ): ((inLibrary: boolean, seasons?: number[]) => Standing) | undefined {
   const on = useSeerr()?.state === 'signedIn' && !!title
   const tv = on && title.type === 'tv'
