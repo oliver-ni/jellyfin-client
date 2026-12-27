@@ -46,7 +46,7 @@ export function Controls({
   onSubtitleChange,
   onQualityChange,
 }: ControlsProps) {
-  const { engine, store, source, container } = usePlayerContext()
+  const { engine, store, source, tracks, container } = usePlayerContext()
   const visible = usePlayerState((s) => s.controlsVisible)
   const paused = usePlayerState((s) => s.paused)
   const currentTime = usePlayerState((s) => s.currentTime)
@@ -54,7 +54,6 @@ export function Controls({
   const fullscreen = usePlayerState((s) => s.fullscreen)
   const pip = usePlayerState((s) => s.pip)
   const rate = usePlayerState((s) => s.rate)
-  const audioTrackId = usePlayerState((s) => s.audioTrackId)
   const prefs = usePlayerPrefs()
 
   const pipSupported = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document
@@ -109,15 +108,15 @@ export function Controls({
         </div>
 
         <div {...stylex.props(styles.group)}>
-          {source.audioTracks.length > 1 && (
+          {tracks.audioTracks.length > 1 && (
             <PlayerMenuTrigger
               id="audio"
               menu={
                 <PlayerMenuList label="Audio">
                   <OptionSection
                     title="Audio"
-                    options={source.audioTracks.map((t) => ({ id: t.id, label: t.label }))}
-                    selected={audioTrackId}
+                    options={tracks.audioTracks}
+                    selected={tracks.audioTrackId}
                     onSelect={(id) => onAudioChange?.(id)}
                   />
                 </PlayerMenuList>
@@ -128,7 +127,7 @@ export function Controls({
               </ControlButton>
             </PlayerMenuTrigger>
           )}
-          {source.subtitleTracks.length > 0 && <SubtitleMenu onChange={onSubtitleChange} />}
+          {tracks.subtitleTracks.length > 0 && <SubtitleMenu onChange={onSubtitleChange} />}
           <PlayerMenuTrigger
             id="settings"
             menu={
@@ -142,11 +141,11 @@ export function Controls({
                   selected={String(rate)}
                   onSelect={(id) => engine.setRate(Number(id))}
                 />
-                {source.qualityOptions && source.qualityOptions.length > 1 && (
+                {tracks.qualityOptions.length > 1 && (
                   <OptionSection
                     title="Quality"
-                    options={source.qualityOptions}
-                    selected={source.qualityId ?? null}
+                    options={tracks.qualityOptions}
+                    selected={tracks.qualityId}
                     onSelect={(id) => onQualityChange?.(id)}
                   />
                 )}

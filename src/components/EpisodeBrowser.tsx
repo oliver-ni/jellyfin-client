@@ -17,12 +17,14 @@ export function EpisodeBrowser({
   userId,
   absolute,
   search,
+  revealOnMount,
   onNavigate,
 }: {
   episodes: NumberedEpisode[]
   userId: string
   absolute: boolean
   search: ItemSearch
+  revealOnMount: boolean
   onNavigate: (search: ItemSearch) => void
 }) {
   const [jump, setJump] = useState('')
@@ -176,6 +178,7 @@ export function EpisodeBrowser({
           userId={userId}
           expanded={search.episode}
           expandedSeason={search.season}
+          revealOnMount={revealOnMount}
           absoluteNumbers={
             absolute ? new Map(shown.map((e) => [e.item.Id ?? '', e.number])) : undefined
           }

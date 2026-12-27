@@ -13,9 +13,8 @@ import { cuesAt, parseVtt, type Cue } from './vtt'
 
 /** Renders the selected subtitle track: VTT as styled text, ASS/SSA through libass. */
 export function Subtitles() {
-  const { source } = usePlayerContext()
-  const id = usePlayerState((s) => s.subtitleTrackId)
-  const track = id ? source.subtitleTracks.find((t) => t.id === id) : undefined
+  const { tracks } = usePlayerContext()
+  const track = tracks.subtitleTracks.find((t) => t.id === tracks.subtitleTrackId)
   if (!track || !track.url) return null
   if (track.kind === 'ass')
     return <AssSubtitles key={track.id} url={track.url} fonts={track.fonts} />

@@ -149,7 +149,7 @@ function RequestList({ user }: { user: SeerrUser }) {
             .join(' · ')}
           title={standing.downloads.map((d) => d.title).join('\n') || undefined}
         >
-          <Standing standing={standing} />
+          <Standing standing={standing} style={styles.standing} />
         </RequestRow>
       ),
     }
@@ -223,5 +223,8 @@ const styles = stylex.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     gap: space.sm,
+  },
+  standing: {
+    alignItems: { default: 'flex-end', '@media (max-width: 720px)': 'flex-start' },
   },
 })

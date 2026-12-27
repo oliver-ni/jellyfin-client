@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useSonarrSeries, useStanding } from '@/arr/queries'
@@ -149,6 +150,9 @@ function ItemDetail({ item, userId }: { item: BaseItemDto; userId: string }) {
 function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string }) {
   const search = Route.useSearch()
   const { season: selected, episode } = search
+  const [arrival] = useState(search)
+  const [navigated, setNavigated] = useState(false)
+  if (!navigated && search !== arrival) setNavigated(true)
   const navigate = useNavigate()
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
@@ -200,6 +204,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
               season={entry.item}
               expanded={episode}
               search={search}
+              revealOnMount={navigated}
               onNavigate={go}
             />
           </div>
@@ -234,6 +239,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
           userId={userId}
           absolute
           search={search}
+          revealOnMount={navigated}
           onNavigate={go}
         />
       ) : (
@@ -248,12 +254,14 @@ function Episodes({
   season,
   expanded,
   search,
+  revealOnMount,
   onNavigate,
 }: {
   userId: string
   season: BaseItemDto
   expanded?: number
   search: ItemSearch
+  revealOnMount: boolean
   onNavigate: (search: ItemSearch) => void
 }) {
   // Switching seasons keeps the current rows on screen until the new season arrives.
@@ -277,6 +285,7 @@ function Episodes({
         userId={userId}
         absolute={false}
         search={{ ...search, season: season.IndexNumber ?? undefined }}
+        revealOnMount={revealOnMount}
         onNavigate={onNavigate}
       />
     )
@@ -289,6 +298,7 @@ function Episodes({
         userId={userId}
         expanded={expanded}
         expandedSeason={search.season}
+        revealOnMount={revealOnMount}
         search={{ browse: search.browse, view: search.view }}
       />
     </AnimatePresence>
