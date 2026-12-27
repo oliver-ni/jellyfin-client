@@ -53,35 +53,43 @@ export function Reason({
           maxHeight={420}
           {...stylex.props(overlay.popover, styles.popover)}
         >
-          {searches.map((s) => (
-            <section key={s.name ?? ''} {...stylex.props(styles.search)}>
-              <h3 {...stylex.props(styles.heading)}>
-                {[s.name, `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
-              </h3>
-              {s.releases.length === 0 && <p>No torrents found</p>}
-              {s.releases.map((r, i) => (
-                <div key={i}>
-                  <p {...stylex.props(styles.release)}>{r.title}</p>
-                  {r.rejections.length === 0 && (
-                    <p {...stylex.props(styles.line)}>
-                      <Check
-                        size={14}
-                        aria-hidden
-                        {...stylex.props(styles.icon, styles.accepted)}
-                      />
-                      {r.downloading ? 'Accepted, downloading' : 'Accepted'}
-                    </p>
-                  )}
-                  {r.rejections.map((message) => (
-                    <p key={message} {...stylex.props(styles.line)}>
-                      <X size={14} aria-hidden {...stylex.props(styles.icon, styles.rejected)} />
-                      {message}
-                    </p>
-                  ))}
-                </div>
-              ))}
-            </section>
-          ))}
+          {/* Focusable so that Tab moves here and the arrow keys scroll it. */}
+          <div
+            tabIndex={0}
+            role="group"
+            aria-label={text}
+            {...stylex.props(focus.ring, styles.list)}
+          >
+            {searches.map((s) => (
+              <section key={s.name ?? ''} {...stylex.props(styles.search)}>
+                <h3 {...stylex.props(styles.heading)}>
+                  {[s.name, `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
+                </h3>
+                {s.releases.length === 0 && <p>No torrents found</p>}
+                {s.releases.map((r, i) => (
+                  <div key={i}>
+                    <p {...stylex.props(styles.release)}>{r.title}</p>
+                    {r.rejections.length === 0 && (
+                      <p {...stylex.props(styles.line)}>
+                        <Check
+                          size={14}
+                          aria-hidden
+                          {...stylex.props(styles.icon, styles.accepted)}
+                        />
+                        {r.downloading ? 'Accepted, downloading' : 'Accepted'}
+                      </p>
+                    )}
+                    {r.rejections.map((message) => (
+                      <p key={message} {...stylex.props(styles.line)}>
+                        <X size={14} aria-hidden {...stylex.props(styles.icon, styles.rejected)} />
+                        {message}
+                      </p>
+                    ))}
+                  </div>
+                ))}
+              </section>
+            ))}
+          </div>
         </Popover>
       </PreviewTrigger>
     </span>
@@ -100,11 +108,7 @@ const styles = stylex.create({
   },
   popover: {
     display: 'flex',
-    flexDirection: 'column',
-    gap: space.lg,
     maxWidth: 'min(480px, calc(100vw - 24px))',
-    overflowY: 'auto',
-    padding: space.md,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.borderStrong,
@@ -115,6 +119,16 @@ const styles = stylex.create({
     lineHeight: 1.5,
     color: colors.textMuted,
     outline: 'none',
+  },
+  list: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space.lg,
+    flexGrow: 1,
+    minWidth: 0,
+    overflowY: 'auto',
+    padding: space.md,
+    borderRadius: 'inherit',
   },
   search: {
     display: 'flex',
