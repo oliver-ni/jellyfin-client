@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Popover, PreviewTrigger } from 'react-aria-components'
 import { timeAgo } from '@/lib/format'
 import type { NamedSearch } from '@/lib/request-reasons'
@@ -13,15 +13,32 @@ import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
  */
 export function Reason({ text, searches }: { text: string; searches?: NamedSearch[] }) {
   const [isOpen, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  const popover = useRef<HTMLElement>(null)
+  // PreviewTrigger closes on blur, which a tap on blank space doesn't cause in iOS Safari.
+  useEffect(() => {
+    if (!isOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      const inside = [trigger, popover].some((ref) => ref.current?.contains(e.target as Node))
+      if (!inside) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown, true)
+    return () => document.removeEventListener('pointerdown', onPointerDown, true)
+  }, [isOpen])
   if (!searches) return text
   return (
     // Keeps a click here from following the link around it.
     <span onClickCapture={(e) => e.preventDefault()}>
       <PreviewTrigger delay={150} isOpen={isOpen} onOpenChange={setOpen}>
-        <Button onPress={() => setOpen(true)} {...stylex.props(focus.ring, styles.trigger)}>
+        <Button
+          ref={trigger}
+          onPress={(e) => setOpen((open) => e.pointerType !== 'touch' || !open)}
+          {...stylex.props(focus.ring, styles.trigger)}
+        >
           {text}
         </Button>
         <Popover
+          ref={popover}
           aria-label={text}
           maxHeight={420}
           {...stylex.props(overlay.popover, styles.popover)}
