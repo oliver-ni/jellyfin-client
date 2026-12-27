@@ -1,4 +1,4 @@
-import { Check, MagnifyingGlass, X } from '@phosphor-icons/react'
+import { Check, X } from '@phosphor-icons/react'
 import * as stylex from '@stylexjs/stylex'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Popover, PreviewTrigger } from 'react-aria-components'
@@ -46,14 +46,13 @@ export function Reason({ text, searches }: { text: string; searches?: NamedSearc
         >
           {searches.map((s) => (
             <section key={s.name ?? ''} {...stylex.props(styles.search)}>
-              <h3 {...stylex.props(styles.line, styles.heading)}>
-                <MagnifyingGlass size={14} aria-hidden {...stylex.props(styles.icon)} />
+              <h3 {...stylex.props(styles.heading)}>
                 {[s.name, `Searched ${timeAgo(s.at)}`].filter(Boolean).join(' · ')}
               </h3>
-              {s.releases.length === 0 && <p {...stylex.props(styles.indent)}>No torrents found</p>}
+              {s.releases.length === 0 && <p>No torrents found</p>}
               {s.releases.map((r, i) => (
                 <div key={i}>
-                  <p {...stylex.props(styles.indent, styles.release)}>{r.title}</p>
+                  <p {...stylex.props(styles.release)}>{r.title}</p>
                   {r.rejections.length === 0 && (
                     <p {...stylex.props(styles.line)}>
                       <Check
@@ -121,10 +120,6 @@ const styles = stylex.create({
   icon: {
     flexShrink: 0,
     marginTop: 3,
-  },
-  // In line with the text beside the icons.
-  indent: {
-    paddingLeft: `calc(14px + ${space.sm})`,
   },
   accepted: {
     color: colors.success,
