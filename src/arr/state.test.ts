@@ -7,6 +7,7 @@ import {
   leading,
   movieStanding,
   open,
+  settled,
   showStanding,
   tracked,
   untrackedStanding,
@@ -195,5 +196,25 @@ describe('downloaded', () => {
       downloaded({ ...untrackedStanding(false, []), downloads })
     expect(of([{ ...queued[0], size: 4, sizeleft: 1 }])).toBe(0.75)
     expect(of([{ ...queued[0], size: 0, sizeleft: 0 }])).toBe(0)
+  })
+})
+
+describe('settled', () => {
+  const skipped = { counts: count(['unmonitored']), downloads: [], searches: [] }
+  const wanted = { counts: count(['missing']), downloads: [], searches: [] }
+
+  it('is what Sonarr says of what it tracks', () => {
+    expect(settled(wanted, false, ['pending'])).toBe(wanted)
+    expect(settled(skipped, false, ['approved'])).toBe(skipped)
+  })
+
+  it('is requested while a skipped season waits on an admin', () => {
+    expect(leading(settled(skipped, false, ['pending']).counts)).toBe('requested')
+  })
+
+  it('falls to Jellyfin and the requests for what Sonarr has no episodes of', () => {
+    const none = { counts: count([]), downloads: [], searches: [] }
+    expect(leading(settled(none, true, []).counts)).toBe('here')
+    expect(leading(settled(undefined, false, ['declined']).counts)).toBe('declined')
   })
 })

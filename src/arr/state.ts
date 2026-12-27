@@ -164,3 +164,13 @@ export const untrackedStanding = (inLibrary: boolean, requests: string[]): Stand
   downloads: [],
   searches: [],
 })
+
+/**
+ * A title's standing: what Sonarr or Radarr say (`known`) of what they track, else Jellyfin and
+ * Seerr's `requests`. A request still waiting on an admin speaks for what they've been told to
+ * skip, since Sonarr only starts wanting a season once it is approved.
+ */
+export const settled = (known: Standing | undefined, inLibrary: boolean, requests: string[]) =>
+  known && tracked(known) && !(open(known) && requests.includes('pending'))
+    ? known
+    : untrackedStanding(inLibrary, requests)

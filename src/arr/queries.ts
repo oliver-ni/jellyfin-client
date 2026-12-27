@@ -1,6 +1,6 @@
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { radarr, seriesFor, sonarr, type Episode, type Series } from './api'
-import { movieStanding, showStanding, tracked, untrackedStanding, type Standing } from './state'
+import { movieStanding, settled, showStanding, type Standing } from './state'
 import { requestReasonsQuery } from '@/lib/request-reasons'
 import type { MovieDetails, TvDetails } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
@@ -87,11 +87,11 @@ export function useStanding(
     const known = show
       ? showStanding(show, episodes.data ?? [], sonarrQueue.data ?? [], searches, seasons)
       : movie && movieStanding(movie, radarrQueue.data ?? [], searches)
-    if (known && tracked(known)) return known
     const asked = title.requests.filter(
       (r) => !seasons || r.seasons.some((n) => seasons.includes(n)),
     )
-    return untrackedStanding(
+    return settled(
+      known || undefined,
       inLibrary,
       asked.map((r) => r.status),
     )
