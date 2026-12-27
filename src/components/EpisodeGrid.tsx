@@ -111,7 +111,6 @@ export function EpisodeGrid({
                       >
                         <BlurImage
                           src={still?.url}
-                          blurhash={still?.blurhash}
                           alt=""
                           loading="lazy"
                           style={[media.fill, played && styles.stillWatched]}
