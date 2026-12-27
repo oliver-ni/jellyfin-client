@@ -14,6 +14,7 @@ import { ItemHero } from '@/components/ItemHero'
 import { Notice } from '@/components/Notice'
 import { Rail } from '@/components/Rail'
 import { SeasonTabs } from '@/components/SeasonTabs'
+import { MOCK_PROGRESS, WatchProgress } from '@/components/WatchProgress'
 import { useSettled } from '@/hooks/useSettled'
 import { plainText } from '@/lib/format'
 import { absoluteNumbers, numberEpisodes } from '@/lib/episode-numbering'
@@ -121,6 +122,7 @@ function ItemDetail({ item, userId }: { item: BaseItemDto; userId: string }) {
       >
         <m.div variants={fadeUp} {...stylex.props(detail.main)}>
           {overview && <p {...stylex.props(detail.overview)}>{overview}</p>}
+          {sidebar && import.meta.env.DEV && <WatchProgress series={item} people={MOCK_PROGRESS} />}
           {sidebar && <SeriesSeasons series={item} userId={userId} />}
         </m.div>
         <m.aside variants={fadeUp} {...stylex.props(sidebar && detail.aside)}>
