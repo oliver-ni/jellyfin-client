@@ -6,6 +6,7 @@ import { fadeUp } from '@/lib/motion'
 import { REQUEST_GROUPS, REQUEST_GROUP_LABEL, type RequestGroup } from '@/lib/request-groups'
 import { focus } from '@/theme/focus'
 import { list } from '@/theme/list'
+import { media } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
@@ -61,24 +62,29 @@ export interface RequestRowProps {
   poster: string | null | undefined
   name: string
   meta: string
+  /** The link's tooltip, for release names. */
+  title?: string
   /** Trailing status: a progress bar, or a word on why there is none. */
   children?: ReactNode
 }
 
-export function RequestRow({ link, poster, name, meta, children }: RequestRowProps) {
+export function RequestRow({ link, poster, name, meta, title, children }: RequestRowProps) {
   return (
-    <Link {...link} {...stylex.props(focus.ring, styles.row)}>
+    <div {...stylex.props(styles.row)}>
       <BlurImage src={poster} alt="" style={styles.poster} />
       <span {...stylex.props(styles.copy)}>
         <span {...stylex.props(text.ellipsis, styles.name)}>{name}</span>
-        <span {...stylex.props(text.ellipsis, styles.meta)}>{meta}</span>
+        <span {...stylex.props(text.ellipsis)}>{meta}</span>
       </span>
-      {typeof children === 'string' ? (
-        <span {...stylex.props(styles.meta)}>{children}</span>
-      ) : (
-        children
-      )}
-    </Link>
+      {/* Over the row rather than around it, so the status can hold a button of its own. */}
+      <Link
+        {...link}
+        aria-label={name}
+        title={title}
+        {...stylex.props(focus.ring, media.fill, styles.link)}
+      />
+      {children}
+    </div>
   )
 }
 
@@ -112,6 +118,7 @@ const styles = stylex.create({
     paddingTop: space.xs,
   },
   row: {
+    position: 'relative',
     display: 'grid',
     gridTemplateColumns: 'auto minmax(0, 1fr) auto',
     alignItems: 'center',
@@ -120,12 +127,17 @@ const styles = stylex.create({
     paddingInline: space.md,
     marginInline: `calc(-1 * ${space.md})`,
     borderRadius: radii.md,
+    fontSize: 13,
+    color: colors.textMuted,
     backgroundColor: {
       default: 'transparent',
       ':hover': colors.surface,
     },
     transitionProperty: 'background-color',
     transitionDuration: motion.fast,
+  },
+  link: {
+    borderRadius: 'inherit',
   },
   poster: {
     width: 44,
@@ -143,9 +155,6 @@ const styles = stylex.create({
   name: {
     fontSize: 15,
     fontWeight: 600,
-  },
-  meta: {
-    fontSize: 13,
-    color: colors.textMuted,
+    color: colors.text,
   },
 })
