@@ -13,7 +13,7 @@ import { logout } from '@/lib/auth'
 import { libraryLink } from '@/lib/item-link'
 import { springs } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { requireSession, useSession, type Session } from '@/lib/session'
+import { getSession, requireSession, useSession, type Session } from '@/lib/session'
 import { signOut as seerrSignOut, useSeerr } from '@/seerr/queries'
 import { glass, overlay } from '@/theme/glass'
 import { menu } from '@/theme/menu'
@@ -22,6 +22,15 @@ import { colors, motion, radii, sizes, space } from '@/theme/tokens.stylex'
 
 export const Route = createFileRoute('/_app')({
   beforeLoad: requireSession,
+  // The nav's width depends on both, so painting it before they are in makes it jump. Neither is
+  // worth an error page: the nav still works without them.
+  loader: ({ context: { queryClient } }) => {
+    const session = getSession()
+    return Promise.allSettled([
+      session && queryClient.ensureQueryData(queries.views(session.userId)),
+      document.fonts.load('500 14px "Inter Variable"'),
+    ]).then(() => null)
+  },
   component: AppLayout,
 })
 
