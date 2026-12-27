@@ -15,6 +15,7 @@ import type { NumberedEpisode } from '@/lib/episode-numbering'
 import { episodeCode, formatDate, formatRuntime, plainText } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
 import { queries } from '@/lib/queries'
+import { useWatchers, type Watcher } from '@/lib/watch-progress'
 import { focus } from '@/theme/focus'
 import { overlay } from '@/theme/glass'
 import { media } from '@/theme/media'
@@ -22,6 +23,7 @@ import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 import { Button } from './Button'
 import { EpisodeDetails } from './EpisodeList'
+import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 
 export function EpisodeGrid({
@@ -37,6 +39,7 @@ export function EpisodeGrid({
   onSelect: (episode: NumberedEpisode) => void
   onClose: () => void
 }) {
+  const watchers = useWatchers(userId, episodes[0]?.item.SeriesId)
   const [previewId, setPreviewId] = useState<string | null>(null)
   const [selection, setSelection] = useState(target?.item.Id)
   // URL/history changes must also discard the old preview before anything is rendered.
@@ -59,8 +62,9 @@ export function EpisodeGrid({
           const played = item.UserData?.Played
           const progress = item.UserData?.PlayedPercentage ?? 0
           const special = item.ParentIndexNumber === 0
+          const people = watchers.get(item.Id ?? '')
           const missing = item.LocationType === 'Virtual'
-          const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}`
+          const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}${people ? ` · ${people.map((p) => p.name).join(', ')}` : ''}`
           return (
             <li key={item.Id}>
               <PreviewTrigger
@@ -89,6 +93,7 @@ export function EpisodeGrid({
                 >
                   {special ? `SP${item.IndexNumber}` : number}
                   {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
+                  <EpisodeWatcherAvatars people={people} size={22} max={2} />
                   {!played && progress > 0 && (
                     <span
                       aria-hidden
@@ -105,7 +110,7 @@ export function EpisodeGrid({
                     maxHeight={560}
                     {...stylex.props(styles.preview)}
                   >
-                    <EpisodePreview episode={episode} userId={userId} />
+                    <EpisodePreview episode={episode} userId={userId} people={people} />
                   </Popover>
                 )}
               </PreviewTrigger>
@@ -124,7 +129,14 @@ export function EpisodeGrid({
             <Button aria-label="Close episode details" onPress={onClose} style={styles.close}>
               <X size={18} />
             </Button>
-            {target && <EpisodePreview episode={target} userId={userId} interactive />}
+            {target && (
+              <EpisodePreview
+                episode={target}
+                userId={userId}
+                people={watchers.get(target.item.Id ?? '')}
+                interactive
+              />
+            )}
           </Dialog>
         </Modal>
       </ModalOverlay>
@@ -136,10 +148,12 @@ export function EpisodeGrid({
 function EpisodePreview({
   episode: { item, number },
   userId,
+  people,
   interactive = false,
 }: {
   episode: NumberedEpisode
   userId: string
+  people?: readonly Watcher[]
   interactive?: boolean
 }) {
   const details = useQuery({ ...queries.item(userId, item.Id ?? ''), staleTime: 60_000 })
@@ -171,6 +185,7 @@ function EpisodePreview({
           ]}
           style={styles.meta}
         />
+        <EpisodeWatchers people={people} style={styles.watchers} />
         {overview && <p {...stylex.props(styles.overview)}>{overview}</p>}
         <EpisodeDetails
           episode={episode}
@@ -190,8 +205,8 @@ function EpisodePreview({
 const styles = stylex.create({
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
-    gap: space.xs,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
+    gap: space.sm,
     listStyle: 'none',
     margin: 0,
     padding: 0,
@@ -199,24 +214,25 @@ const styles = stylex.create({
   tile: {
     position: 'relative',
     display: 'grid',
-    placeItems: 'center',
+    placeItems: 'start',
+    alignContent: 'space-between',
     width: '100%',
-    minHeight: 44,
-    padding: 0,
+    height: 64,
+    padding: 7,
+    lineHeight: 1.2,
     overflow: 'hidden',
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: { default: colors.border, ':hover': colors.borderStrong },
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     backgroundColor: { default: colors.bgElevated, ':hover': colors.bgHover },
     color: colors.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: 600,
     fontVariantNumeric: 'tabular-nums',
     cursor: 'pointer',
   },
   watched: {
-    opacity: 0.75,
     color: colors.textMuted,
     fontWeight: 500,
     backgroundColor: { default: colors.bg, ':hover': colors.bg },
@@ -224,7 +240,8 @@ const styles = stylex.create({
   },
   missing: { borderStyle: 'dashed', color: colors.textMuted },
   selected: { borderColor: colors.focusRing },
-  check: { position: 'absolute', top: 3, right: 3, color: colors.text, opacity: 0.8 },
+  check: { position: 'absolute', top: 9, right: 8, color: colors.textMuted },
+  watchers: { marginTop: space.sm },
   progress: {
     position: 'absolute',
     bottom: 0,

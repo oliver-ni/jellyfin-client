@@ -11,12 +11,14 @@ import { landscapeImage } from '@/lib/images'
 import { itemLink, onPage, playLink } from '@/lib/item-link'
 import { fadeUp, springs, stagger, vanish } from '@/lib/motion'
 import { queries } from '@/lib/queries'
+import { useWatchers, type Watcher } from '@/lib/watch-progress'
 import { episode as ep, STILL_WIDTH } from '@/theme/episode'
 import { focus } from '@/theme/focus'
 import { media, playPill } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
+import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 import { UserDataToggles } from './UserDataToggles'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
@@ -47,6 +49,7 @@ export function EpisodeList({
   search,
   ref,
 }: EpisodeListProps) {
+  const watchers = useWatchers(userId, episodes[0]?.SeriesId)
   return (
     <m.ol
       ref={ref}
@@ -61,6 +64,7 @@ export function EpisodeList({
           key={e.Id}
           episode={e}
           userId={userId}
+          people={watchers.get(e.Id ?? '')}
           expanded={
             expanded !== undefined &&
             e.IndexNumber === expanded &&
@@ -78,6 +82,8 @@ export function EpisodeList({
 interface EpisodeRowProps {
   episode: BaseItemDto
   userId: string
+  /** The others on this episode. */
+  people?: readonly Watcher[]
   expanded: boolean
   revealOnMount: boolean
   absoluteNumber?: number
@@ -87,6 +93,7 @@ interface EpisodeRowProps {
 function EpisodeRow({
   episode,
   userId,
+  people,
   expanded,
   revealOnMount,
   absoluteNumber,
@@ -165,20 +172,26 @@ function EpisodeRow({
         )}
       </MotionLink>
       <div {...stylex.props(ep.body)}>
-        <Link
-          {...link}
-          search={{ ...search, ...(expanded ? { season: link.search.season } : link.search) }}
-          replace
-          resetScroll={false}
-          aria-expanded={expanded}
-          {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
-        >
-          <span {...stylex.props(ep.number)}>{absoluteNumber ?? episode.IndexNumber ?? '–'}</span>
-          <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
-            {episode.Name}
-          </span>
-        </Link>
-        {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
+        <div {...stylex.props(styles.top)}>
+          <Link
+            {...link}
+            search={{ ...search, ...(expanded ? { season: link.search.season } : link.search) }}
+            replace
+            resetScroll={false}
+            aria-expanded={expanded}
+            {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
+          >
+            <span {...stylex.props(ep.number)}>{absoluteNumber ?? episode.IndexNumber ?? '–'}</span>
+            <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
+              {episode.Name}
+            </span>
+          </Link>
+          <EpisodeWatchers people={people} max={3} style={styles.watchers} />
+        </div>
+        <div {...stylex.props(styles.subLine)}>
+          {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
+          <EpisodeWatcherAvatars people={people} size={22} max={4} style={styles.watcherAvatars} />
+        </div>
         {overview && (
           <p {...stylex.props(ep.overview, expanded ? styles.overviewFull : text.clamp2)}>
             {overview}
@@ -249,7 +262,29 @@ const styles = stylex.create({
   rowExpanded: {
     backgroundColor: colors.surface,
   },
+  top: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.md,
+  },
+  watchers: {
+    display: { default: 'flex', '@media (max-width: 720px)': 'none' },
+    flexShrink: 0,
+    justifyContent: 'flex-end',
+    maxWidth: '60%',
+  },
+  subLine: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
+  watcherAvatars: {
+    display: { default: 'none', '@media (max-width: 720px)': 'flex' },
+  },
   titleLink: {
+    minWidth: 0,
     borderRadius: radii.xs,
   },
   title: {
