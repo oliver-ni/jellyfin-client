@@ -58,6 +58,7 @@ export const media = stylex.create({
     backgroundColor: colors.scrim,
   },
   progressBar: {
+    display: 'block',
     height: '100%',
     backgroundColor: colors.progress,
   },

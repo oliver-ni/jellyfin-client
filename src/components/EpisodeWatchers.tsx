@@ -32,54 +32,59 @@ function fit(people: readonly Watcher[], max: number) {
   return { shown, rest: people.length - shown.length }
 }
 
-/** The same without their names. */
+/** The same without their names; `overlap` tucks each under the one before. */
 export function EpisodeWatcherAvatars({
   people = [],
   size,
   max = Infinity,
+  overlap = false,
   style,
 }: {
   people?: readonly Watcher[]
   size: number
   max?: number
+  overlap?: boolean
   style?: stylex.StyleXStyles
 }) {
   if (people.length === 0) return null
   const { shown, rest } = fit(people, max)
   return (
-    <span {...stylex.props(styles.avatars, style)}>
-      {shown.map((person) => (
-        <Avatar key={person.userId} {...person} size={size} />
+    <span {...stylex.props(styles.avatars, overlap && styles.overlapping, style)}>
+      {shown.map((person, i) => (
+        <Avatar
+          key={person.userId}
+          {...person}
+          size={size}
+          style={overlap && styles.overlapped(shown.length - i)}
+        />
       ))}
       {rest > 0 && <span {...stylex.props(styles.rest)}>+{rest}</span>}
     </span>
   )
 }
 
-/** A person's first letter, ringed by how far into the episode they are; a check replaces the ring once they finish. */
-function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
+/** A person's first letter on a circle that fills with how far into the episode they are, checked once they finish. */
+function Avatar({
+  name,
+  color,
+  percent,
+  size,
+  style,
+}: Watcher & { size: number; style?: stylex.StyleXStyles | false }) {
   const center = size / 2
   const finished = percent === 100
+  const circle = { cx: center, cy: center, r: center, fill: color }
+  const badge = size * 0.21
   return (
     <svg
       width={size}
       height={size}
       role="img"
       aria-label={`${name}, ${percent}% watched`}
-      {...stylex.props(styles.avatar)}
+      {...stylex.props(styles.avatar, style)}
     >
-      <circle cx={center} cy={center} r={center - 3} fill={color} />
-      {!finished && (
-        <circle
-          cx={center}
-          cy={center}
-          r={center - 1}
-          pathLength={100}
-          strokeDasharray={`${percent} 100`}
-          transform={`rotate(-90 ${center} ${center})`}
-          {...stylex.props(styles.ring)}
-        />
-      )}
+      <circle {...circle} {...stylex.props(!finished && styles.unwatched)} />
+      {!finished && <circle {...circle} style={{ clipPath: `inset(${100 - percent}% 0 0)` }} />}
       <text
         x={center}
         y={center}
@@ -91,7 +96,7 @@ function Avatar({ name, color, percent, size }: Watcher & { size: number }) {
         {name.slice(0, 1).toUpperCase()}
       </text>
       {finished && (
-        <g transform={`translate(${size - 4.5} ${size - 4.5})`}>
+        <g transform={`translate(${size - badge} ${size - badge}) scale(${badge / 5})`}>
           <circle r={5} {...stylex.props(styles.badge)} />
           <path d="M-2.1 0.1 L-0.6 1.6 L2.2 -1.4" {...stylex.props(styles.check)} />
         </g>
@@ -119,7 +124,13 @@ const styles = stylex.create({
     color: colors.textMuted,
   },
   avatars: { display: 'flex', alignItems: 'center', gap: space.xs },
+  overlapping: { gap: 0 },
+  overlapped: (layer: number) => ({
+    zIndex: layer,
+    marginInlineStart: { default: -3, ':first-child': 0 },
+  }),
   avatar: { flexShrink: 0, overflow: 'visible' },
+  unwatched: { filter: 'brightness(0.4)' },
   badge: { fill: colors.progress },
   check: {
     fill: 'none',
@@ -128,7 +139,6 @@ const styles = stylex.create({
     strokeLinecap: 'round',
     strokeLinejoin: 'round',
   },
-  ring: { fill: 'none', stroke: colors.progress, strokeWidth: 2 },
   letter: { fill: colors.text, fontWeight: 700 },
-  rest: { paddingInline: space.xxs, fontSize: 11, fontWeight: 600, color: colors.textMuted },
+  rest: { paddingInline: space.xxs, fontSize: 11, fontWeight: 600, color: colors.text },
 })

@@ -160,6 +160,11 @@ function EpisodeRow({
             <Check size={12} weight="bold" />
           </span>
         )}
+        {people && (
+          <span {...stylex.props(media.fill, styles.stillWatchers)}>
+            <EpisodeWatcherAvatars people={people} size={18} max={4} overlap />
+          </span>
+        )}
         {progress > 0 && (
           <span {...stylex.props(media.progressTrack)}>
             <span {...stylex.props(media.progressBar)} style={{ width: `${progress}%` }} />
@@ -183,10 +188,7 @@ function EpisodeRow({
           </Link>
           <EpisodeWatchers people={people} max={3} style={styles.watchers} />
         </div>
-        <div {...stylex.props(styles.subLine)}>
-          {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
-          <EpisodeWatcherAvatars people={people} size={22} max={4} style={styles.watcherAvatars} />
-        </div>
+        {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
         {overview && (
           <p {...stylex.props(ep.overview, expanded ? styles.overviewFull : text.clamp2)}>
             {overview}
@@ -258,25 +260,26 @@ const styles = stylex.create({
     backgroundColor: colors.surface,
   },
   top: {
+    position: 'relative',
     display: 'flex',
     alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: space.md,
   },
+  // On phones they show on the still, which is a link with its own label; this stays for screen readers.
   watchers: {
-    display: { default: 'flex', '@media (max-width: 720px)': 'none' },
+    position: { default: 'static', '@media (max-width: 720px)': 'absolute' },
+    clipPath: { default: 'none', '@media (max-width: 720px)': 'inset(50%)' },
     flexShrink: 0,
     justifyContent: 'flex-end',
     maxWidth: '60%',
   },
-  subLine: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space.sm,
-  },
-  watcherAvatars: {
+  stillWatchers: {
     display: { default: 'none', '@media (max-width: 720px)': 'flex' },
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+    padding: 6,
+    backgroundImage: 'linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent 55%)',
   },
   titleLink: {
     minWidth: 0,
