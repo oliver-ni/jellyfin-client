@@ -37,7 +37,7 @@ export interface EpisodeListProps {
   expanded?: number
   expandedSeason?: number
   /** Scroll to the expanded episode when the list mounts with it already open. */
-  revealOnMount?: boolean
+  revealOnMount: boolean
   absoluteNumbers?: ReadonlyMap<string, number>
   search?: Pick<ItemSearch, 'browse' | 'start' | 'view'>
   /** Root element; needed by `AnimatePresence mode="popLayout"` to take an exiting list out of flow. */
@@ -51,7 +51,7 @@ export function EpisodeList({
   userId,
   expanded,
   expandedSeason,
-  revealOnMount = false,
+  revealOnMount,
   absoluteNumbers,
   search,
   ref,
@@ -128,7 +128,7 @@ function EpisodeRow({
     row.scrollIntoView({ block: 'center', behavior: far ? 'instant' : behavior })
   }, [])
 
-  // A list mounted by a jump scrolls after layout; opening the page leaves it at the top.
+  // A list remounted by navigating within the page scrolls after layout; opening the page stays at the top.
   // In-place expansion glides after its height animation; Motion's measurements cancel earlier glides.
   const lastExpanded = useRef(expanded)
   useLayoutEffect(() => {
