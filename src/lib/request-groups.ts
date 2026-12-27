@@ -1,8 +1,8 @@
 /** What is happening to a request, in the order a list shows them: closest to landing first. */
 export const REQUEST_GROUPS = [
   'downloading',
-  'partial',
-  'waiting',
+  'upcoming',
+  'missing',
   'pending',
   'done',
   'closed',
@@ -11,8 +11,8 @@ export type RequestGroup = (typeof REQUEST_GROUPS)[number]
 
 export const REQUEST_GROUP_LABEL: Record<RequestGroup, string> = {
   downloading: 'Downloading now',
-  partial: 'Partially downloaded',
-  waiting: 'Not downloading',
+  upcoming: 'Waiting for next episode',
+  missing: 'Missing',
   pending: 'Awaiting approval',
   done: 'In your library',
   closed: 'Declined',

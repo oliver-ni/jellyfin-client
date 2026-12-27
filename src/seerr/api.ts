@@ -189,10 +189,9 @@ export function coverage(
 const covered = (c: Coverage) => c.total > 0 && c.owned >= c.total
 
 /**
- * Which group a request falls in. Approved with nothing in the downloader's queue is `partial`
- * when Jellyfin has some of the requested episodes (`c` from `coverage`) and `waiting` when it
- * has none; a show whose requested episodes are all there is `done` whatever Seerr's scan last
- * said.
+ * Which group a request falls in. Approved with nothing in the downloader's queue is `missing`; a
+ * show whose requested episodes are all there (`c` from `coverage`) is `done` whatever Seerr's
+ * scan last said.
  */
 export function requestGroup(r: Request, c: Coverage | null = null): RequestGroup {
   switch (r.status) {
@@ -204,7 +203,7 @@ export function requestGroup(r: Request, c: Coverage | null = null): RequestGrou
   }
   if (r.availability === 'available' || (c && covered(c))) return 'done'
   if (r.downloads.length > 0) return 'downloading'
-  return c?.owned ? 'partial' : 'waiting'
+  return 'missing'
 }
 
 export class SeerrError extends Error {
