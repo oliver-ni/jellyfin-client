@@ -11,8 +11,8 @@ const subscribe = (listener: () => void) => {
 /**
  * Shared-element morph between routes, run by the browser's view transition: the artwork of
  * the card last pressed and the artwork it opens carry the same `view-transition-name`, so one
- * grows into the other, and back again on the way back. Only that one item is named, which
- * keeps the name unique on a page.
+ * grows into the other, and back again on the way back. Only that one item is named: names
+ * must be unique on a page, and a page with the same item twice in one shape just cross-fades.
  */
 export function useMorph(itemId: string | undefined, shape: MorphShape) {
   const name = itemId ? `morph-${shape}-${itemId}` : null

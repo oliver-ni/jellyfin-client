@@ -1,4 +1,3 @@
-import type { ParsedLocation } from '@tanstack/react-router'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { toHandle } from '@/lib/handle'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
@@ -41,16 +40,6 @@ export const libraryLink = (library: BaseItemDto) =>
     to: '/watch/library/$library',
     params: { library: toHandle(library.Id ?? '', library.Name) },
   }) as const
-
-/** Whether `to` is the page `link` opens, whichever season or episode it shows. */
-export const onPage = (to: ParsedLocation, link: ItemLink) =>
-  to.pathname === `/watch/${link.params.title}`
-
-/** Whether navigating to `to` lands on `link`: the same page, and the same episode if any. */
-export const opensLink = (to: ParsedLocation<Partial<ItemSearch>>, link: ItemLink) =>
-  onPage(to, link) &&
-  (link.search.episode === undefined ||
-    (to.search.episode === link.search.episode && to.search.season === link.search.season))
 
 /** The element a link lands on: the expanded episode row, otherwise the page hero. */
 export const landingId = (item: BaseItemDto) =>
