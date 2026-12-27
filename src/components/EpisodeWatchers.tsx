@@ -18,17 +18,21 @@ const MOCK_WATCHERS: readonly Watcher[] = [
   { name: 'juniper', episode: 5, percent: 100 },
 ]
 
-/** The other people whose latest episode of the show is this one. */
-export function EpisodeWatchers({ episode }: { episode?: number | null }) {
+/** The other people whose latest episode of the show is this one, over the corner of its still. */
+export function EpisodeWatchers({
+  episode,
+  badged,
+}: {
+  episode?: number | null
+  /** The opposite corner holds the watched badge. */
+  badged: boolean
+}) {
   const people = import.meta.env.DEV ? MOCK_WATCHERS.filter((w) => w.episode === episode) : []
   if (people.length === 0) return null
   return (
-    <ul aria-label="Watching" {...stylex.props(styles.list)}>
+    <ul aria-label="Watching" {...stylex.props(styles.list, badged && styles.besideBadge)}>
       {people.map(({ name, percent }) => (
         <li key={name} {...stylex.props(styles.person)}>
-          <span aria-hidden {...stylex.props(styles.avatar)}>
-            {name.slice(0, 1).toUpperCase()}
-          </span>
           <span {...stylex.props(text.ellipsis)}>{name}</span>
           <span {...stylex.props(styles.at)}>
             {percent === 100 ? (
@@ -45,42 +49,37 @@ export function EpisodeWatchers({ episode }: { episode?: number | null }) {
 
 const styles = stylex.create({
   list: {
+    position: 'absolute',
+    top: space.sm,
+    left: space.sm,
+    right: space.sm,
     display: 'flex',
     flexWrap: 'wrap',
-    gap: space.sm,
+    gap: space.xs,
     margin: 0,
-    marginTop: space.sm,
     padding: 0,
     listStyle: 'none',
+  },
+  besideBadge: {
+    right: 36,
   },
   person: {
     display: 'flex',
     alignItems: 'center',
-    gap: space.sm,
+    gap: 6,
     minWidth: 0,
-    height: 28,
-    paddingInlineStart: space.xs,
-    paddingInlineEnd: space.md,
-    borderRadius: radii.full,
-    fontSize: 13,
-    color: colors.text,
-    backgroundColor: colors.surface,
-  },
-  avatar: {
-    display: 'grid',
-    placeItems: 'center',
-    flexShrink: 0,
-    width: 20,
-    height: 20,
+    height: 22,
+    paddingInline: space.sm,
     borderRadius: radii.full,
     fontSize: 11,
     fontWeight: 600,
-    backgroundColor: colors.surfaceHover,
+    color: colors.text,
+    backgroundColor: colors.glassStrong,
   },
   at: {
     display: 'flex',
     flexShrink: 0,
-    color: colors.textMuted,
+    color: colors.heroTextMuted,
     fontVariantNumeric: 'tabular-nums',
   },
 })

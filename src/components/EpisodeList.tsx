@@ -158,6 +158,7 @@ function EpisodeRow({
         {...stylex.props(focus.ring, ep.still)}
       >
         <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" style={media.fill} />
+        <EpisodeWatchers episode={episode.IndexNumber} badged={played && !progress} />
         <span {...stylex.props(media.hoverScrim)}>
           <span {...stylex.props(media.playBadge)}>
             <Play size={18} weight="fill" />
@@ -194,7 +195,6 @@ function EpisodeRow({
             {overview}
           </p>
         )}
-        <EpisodeWatchers episode={episode.IndexNumber} />
         <AnimatePresence initial={false}>
           {expanded && (
             <m.div
