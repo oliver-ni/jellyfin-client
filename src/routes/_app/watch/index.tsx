@@ -9,7 +9,7 @@ import { Rail, type RailProps } from '@/components/Rail'
 import { libraryLink } from '@/lib/item-link'
 import type { MorphShape } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { getSession, useRequiredSession } from '@/lib/session'
+import { useRequiredSession } from '@/lib/session'
 import { colors, radii, sizes, space } from '@/theme/tokens.stylex'
 
 const POSTER_W = 150
@@ -17,9 +17,7 @@ const LANDSCAPE_W = 280
 
 export const Route = createFileRoute('/_app/watch/')({
   head: () => titleHead('Home'),
-  loader: async ({ context: { queryClient } }) => {
-    const session = getSession()
-    if (!session) return
+  loader: async ({ context: { queryClient, session } }) => {
     const { userId } = session
     void queryClient.prefetchQuery(queries.resume(userId))
     void queryClient.prefetchQuery(queries.nextUp(userId))

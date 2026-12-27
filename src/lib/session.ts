@@ -32,9 +32,14 @@ export function setSession(session: Session | null) {
   store.setState(session, true)
 }
 
-/** Route `beforeLoad` that sends signed-out visitors to the login page and back afterwards. */
+/**
+ * Route `beforeLoad` that sends signed-out visitors to the login page and back afterwards, and
+ * gives the routes below it the session as `context.session`.
+ */
 export function requireSession({ location }: { location: { href: string } }) {
-  if (!getSession()) throw redirect({ to: '/login', search: { redirect: location.href } })
+  const session = getSession()
+  if (!session) throw redirect({ to: '/login', search: { redirect: location.href } })
+  return { session }
 }
 
 /** For routes under `_app`, whose `beforeLoad` guarantees a session. */
