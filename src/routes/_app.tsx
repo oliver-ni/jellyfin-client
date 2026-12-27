@@ -243,6 +243,8 @@ const styles = stylex.create({
     scrollbarWidth: 'none',
     '--pill-color': colors.surfaceHover,
     '::before': {
+      // Pages change inside a view transition, which would hide the slide: name it so it shows.
+      viewTransitionName: 'nav-pill',
       boxShadow: `inset 0 1px 0 ${colors.glassHighlight}`,
     },
   },
