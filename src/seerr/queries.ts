@@ -67,7 +67,7 @@ export const seerrQueries = {
       queryFn: () => withSession(() => seerr.episodes(tmdbId, season)),
       staleTime: 60 * 60_000,
     }),
-  /** Kept fresh while on screen so download progress moves. */
+  /** Kept fresh while on screen so new requests and approvals show. */
   requests: (userId?: number, sort: seerr.RequestSort = 'modified') =>
     queryOptions({
       queryKey: ['seerr', 'requests', userId ?? 'all', sort],
@@ -129,6 +129,9 @@ export function requestTitle(title: seerr.Title, seasons: number[]) {
   ).then(() => {
     void queryClient.invalidateQueries({ queryKey: ['seerr', 'search'] })
     void queryClient.invalidateQueries({ queryKey: ['seerr', 'requests'] })
+    // An approved request is a new row in Sonarr or Radarr.
+    void queryClient.invalidateQueries({ queryKey: ['sonarr'] })
+    void queryClient.invalidateQueries({ queryKey: ['radarr'] })
     return queryClient.invalidateQueries({ queryKey: ['seerr', title.type, title.tmdbId] })
   })
 }

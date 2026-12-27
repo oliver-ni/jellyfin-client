@@ -19,8 +19,14 @@ export const arrQueries = {
       queryFn: () => sonarr.episodes(seriesId),
       staleTime: 60_000,
     }),
+  // Kept fresh while on screen so download progress moves.
   sonarrQueue: () =>
-    queryOptions({ queryKey: ['sonarr', 'queue'], queryFn: sonarr.queue, staleTime: 15_000 }),
+    queryOptions({
+      queryKey: ['sonarr', 'queue'],
+      queryFn: sonarr.queue,
+      staleTime: 15_000,
+      refetchInterval: 15_000,
+    }),
   movies: () =>
     queryOptions({
       queryKey: ['radarr', 'movies'],
@@ -29,7 +35,12 @@ export const arrQueries = {
       retry: false,
     }),
   radarrQueue: () =>
-    queryOptions({ queryKey: ['radarr', 'queue'], queryFn: radarr.queue, staleTime: 15_000 }),
+    queryOptions({
+      queryKey: ['radarr', 'queue'],
+      queryFn: radarr.queue,
+      staleTime: 15_000,
+      refetchInterval: 15_000,
+    }),
 }
 
 /**

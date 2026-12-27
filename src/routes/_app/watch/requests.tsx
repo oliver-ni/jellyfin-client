@@ -93,7 +93,7 @@ function RequestList({ user }: { user: SeerrUser }) {
         i.Type === (r.type === 'tv' ? 'Series' : 'Movie') &&
         Number(i.ProviderIds?.Tmdb) === r.tmdbId,
     )
-    const show = shows.find((s) => s.tmdbId === r.tmdbId)
+    const show = r.type === 'tv' ? shows.find((s) => s.tmdbId === r.tmdbId) : undefined
     const movie = r.type === 'movie' && movies.data?.find((m) => m.tmdbId === r.tmdbId)
     const standing = show
       ? showStanding(
