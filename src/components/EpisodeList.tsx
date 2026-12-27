@@ -26,7 +26,7 @@ import { media, playPill } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
-import { EpisodeWatcherRings, EpisodeWatchers } from './EpisodeWatchers'
+import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 import { UserDataToggles } from './UserDataToggles'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
@@ -193,10 +193,10 @@ function EpisodeRow({
         </div>
         <div {...stylex.props(styles.subLine)}>
           {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
-          <EpisodeWatcherRings
+          <EpisodeWatcherAvatars
             episode={episode.IndexNumber}
-            size={20}
-            style={styles.watcherRings}
+            size={22}
+            style={styles.watcherAvatars}
           />
         </div>
         {overview && (
@@ -290,7 +290,7 @@ const styles = stylex.create({
     justifyContent: 'space-between',
     gap: space.sm,
   },
-  watcherRings: {
+  watcherAvatars: {
     display: { default: 'none', '@media (max-width: 720px)': 'flex' },
   },
   titleLink: {

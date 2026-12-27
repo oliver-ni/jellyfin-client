@@ -22,7 +22,7 @@ import { colors, radii, shadows, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
 import { Button } from './Button'
 import { EpisodeDetails } from './EpisodeList'
-import { EpisodeWatcherRings, EpisodeWatchers } from './EpisodeWatchers'
+import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 
 export function EpisodeGrid({
@@ -90,11 +90,7 @@ export function EpisodeGrid({
                 >
                   {special ? `SP${item.IndexNumber}` : number}
                   {played && <Check size={12} aria-hidden {...stylex.props(styles.check)} />}
-                  <EpisodeWatcherRings
-                    episode={item.IndexNumber}
-                    size={16}
-                    style={styles.watcherRings}
-                  />
+                  <EpisodeWatcherAvatars episode={item.IndexNumber} size={22} max={2} />
                   {!played && progress > 0 && (
                     <span
                       aria-hidden
@@ -197,8 +193,8 @@ function EpisodePreview({
 const styles = stylex.create({
   grid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fill, minmax(44px, 1fr))',
-    gap: space.xs,
+    gridTemplateColumns: 'repeat(auto-fill, minmax(64px, 1fr))',
+    gap: space.sm,
     listStyle: 'none',
     margin: 0,
     padding: 0,
@@ -206,27 +202,25 @@ const styles = stylex.create({
   tile: {
     position: 'relative',
     display: 'grid',
-    placeItems: 'center',
-    alignContent: 'center',
-    rowGap: 2,
-    lineHeight: 1.2,
+    placeItems: 'start',
+    alignContent: 'space-between',
     width: '100%',
-    minHeight: 44,
-    padding: 0,
+    height: 64,
+    padding: 7,
+    lineHeight: 1.2,
     overflow: 'hidden',
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: { default: colors.border, ':hover': colors.borderStrong },
-    borderRadius: radii.sm,
+    borderRadius: radii.md,
     backgroundColor: { default: colors.bgElevated, ':hover': colors.bgHover },
     color: colors.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: 600,
     fontVariantNumeric: 'tabular-nums',
     cursor: 'pointer',
   },
   watched: {
-    opacity: 0.75,
     color: colors.textMuted,
     fontWeight: 500,
     backgroundColor: { default: colors.bg, ':hover': colors.bg },
@@ -234,8 +228,7 @@ const styles = stylex.create({
   },
   missing: { borderStyle: 'dashed', color: colors.textMuted },
   selected: { borderColor: colors.focusRing },
-  check: { position: 'absolute', top: 3, right: 3, color: colors.text, opacity: 0.8 },
-  watcherRings: { gap: 2 },
+  check: { position: 'absolute', top: 9, right: 8, color: colors.textMuted },
   watchers: { marginTop: space.sm },
   progress: {
     position: 'absolute',
