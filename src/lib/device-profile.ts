@@ -64,7 +64,9 @@ function detect(): Capabilities {
   if (av1) webmVideo.push('av1')
   const webmAudio = ['vorbis', 'opus']
 
-  const hlsAudio = ['aac', 'mp3']
+  const hlsAudio = ['aac']
+  // Chrome plays MP3 in a whole MP4 file but not in fragmented MP4 segments.
+  if (mse('audio/mp4; codecs="mp3"')) hlsAudio.push('mp3')
   if (mse('audio/mp4; codecs="flac"')) hlsAudio.push('flac')
   if (mse('audio/mp4; codecs="opus"')) hlsAudio.push('opus')
   if (mse('audio/mp4; codecs="ac-3"')) hlsAudio.push('ac3')
