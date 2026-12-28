@@ -35,7 +35,8 @@ const watchProgressQuery = (userId: string, seriesId: string) =>
       if (!res.ok || !res.headers.get('content-type')?.includes('application/json')) {
         return []
       }
-      return res.json() as Promise<Progress[]>
+      // A server from before `episodes` answers with one episode a person; show nobody then.
+      return ((await res.json()) as Partial<Progress>[]).filter((p): p is Progress => !!p.episodes)
     },
     enabled: !!seriesId,
     retry: false,
