@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { Check, X } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { memo, useEffect, useRef, useState, type Ref, type RefObject } from 'react'
+import { memo, useEffect, useId, useRef, useState, type Ref, type RefObject } from 'react'
 import {
   Button as AriaButton,
   Dialog,
@@ -45,6 +45,7 @@ export function EpisodeGrid({
 }) {
   const watchers = useWatchers(userId, seasons[0]?.episodes[0]?.SeriesId)
   const [preview, setPreview] = useState<Preview | null>(null)
+  const previewId = useId()
   const [selection, setSelection] = useState(target?.Id)
   // URL/history changes must also discard the old preview before anything is rendered.
   if (selection !== target?.Id) {
@@ -80,6 +81,7 @@ export function EpisodeGrid({
                     number={episodeNumber(item, absoluteNumbers)}
                     people={watchers.get(item.Id ?? '')}
                     selected={item.Id === target?.Id}
+                    describedBy={!target && item.Id === preview?.episode.Id ? previewId : undefined}
                     onSelect={onSelect}
                     onPreview={setPreview}
                   />
@@ -102,7 +104,7 @@ export function EpisodeGrid({
           {...stylex.props(styles.popover)}
         >
           {/* Popover caps its own height, so the card inside may outgrow it instead of scrolling. */}
-          <div {...stylex.props(styles.preview)}>
+          <div id={previewId} {...stylex.props(styles.preview)}>
             <EpisodePreview
               episode={preview.episode}
               userId={userId}
@@ -151,6 +153,7 @@ const Tile = memo(function Tile({
   number,
   people,
   selected,
+  describedBy,
   onSelect,
   onPreview,
 }: {
@@ -159,6 +162,7 @@ const Tile = memo(function Tile({
   number: number | null | undefined
   people?: readonly Watcher[]
   selected: boolean
+  describedBy?: string
   onSelect: (episode: BaseItemDto) => void
   onPreview: (update: Preview | null | ((current: Preview | null) => Preview | null)) => void
 }) {
@@ -183,6 +187,7 @@ const Tile = memo(function Tile({
       onBlur={close}
       onKeyDown={(e) => e.key === 'Escape' && close()}
       aria-label={label}
+      aria-describedby={describedBy}
       {...stylex.props(
         focus.ring,
         styles.tile,
