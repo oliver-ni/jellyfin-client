@@ -105,7 +105,14 @@ function RequestList({ user }: { user: SeerrUser }) {
             .join(' · ')}
           title={standing.downloads.map((d) => d.title).join('\n') || undefined}
         >
-          <Standing standing={standing} style={styles.standing} />
+          {group !== 'downloading' ? (
+            <Standing standing={standing} style={styles.standing} />
+          ) : (
+            r.type === 'tv' &&
+            (standing.counts.here
+              ? `${standing.counts.here} of ${episodeCount(standing.tracked)}`
+              : episodeCount(standing.tracked))
+          )}
         </RequestRow>
       )
     return { key: titleKey(r), group, content }

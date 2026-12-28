@@ -1,4 +1,5 @@
 import type { Episode, Movie, QueueItem, Series } from './api'
+import { episodes as episodeCount } from '@/lib/format'
 import { searchesFor, type Search } from '@/lib/request-reasons'
 
 /**
@@ -111,9 +112,9 @@ export function open(s: Standing) {
 }
 
 /** How much of the downloads' combined size has arrived. */
-export function downloaded(s: Standing) {
-  const size = s.downloads.reduce((sum, d) => sum + d.size, 0)
-  return size ? 1 - s.downloads.reduce((sum, d) => sum + d.sizeleft, 0) / size : 0
+export function downloaded(downloads: QueueItem[]) {
+  const size = downloads.reduce((sum, d) => sum + d.size, 0)
+  return size ? 1 - downloads.reduce((sum, d) => sum + d.sizeleft, 0) / size : 0
 }
 
 const latest = (times: (string | undefined)[]) =>
@@ -184,3 +185,61 @@ export function settled(known: Standing | undefined, inLibrary: boolean, request
   if (!known?.tracked) return untrackedStanding(inLibrary, requests)
   return open(known) && requests.includes('pending') ? untrackedStanding(false, requests) : known
 }
+
+/** One release in Sonarr's or Radarr's queue, with what it will bring. */
+export interface Download {
+  item: QueueItem
+  title: string
+  /** `Season 3` or `S2 E8`; absent for a film. */
+  part?: string
+  /** The episode's name, or how many there are. */
+  detail?: string
+}
+
+const FAILED = ['importBlocked', 'failedPending', 'failed']
+export const stuck = (q: QueueItem) => FAILED.includes(q.trackedDownloadState ?? '')
+
+/** The stuck ones first, then the closest to done. */
+export const byProgress = (a: Download, b: Download) =>
+  Number(stuck(b.item)) - Number(stuck(a.item)) || downloaded([b.item]) - downloaded([a.item])
+
+/** A show's downloads, given all its episodes. */
+export function showDownloads(s: Series, episodes: Episode[], queue: QueueItem[]): Download[] {
+  const rows = queue.filter((q) => q.seriesId === s.id)
+  return perDownload(rows).map((item) => {
+    const ids = rows
+      .filter((q) => q === item || (q.downloadId && q.downloadId === item.downloadId))
+      .map((q) => q.episodeId)
+    return {
+      item,
+      title: s.title,
+      ...contents(
+        episodes.filter((e) => ids.includes(e.id)),
+        episodes,
+      ),
+    }
+  })
+}
+
+function contents(some: Episode[], all: Episode[]): Pick<Download, 'part' | 'detail'> {
+  const sorted = some.toSorted(
+    (a, b) => a.seasonNumber - b.seasonNumber || a.episodeNumber - b.episodeNumber,
+  )
+  const [first, last] = [sorted[0], sorted.at(-1)]
+  if (!first || !last) return {}
+  const season = first.seasonNumber
+  const detail = first === last ? first.title : episodeCount(sorted.length)
+  if (season !== last.seasonNumber)
+    return { part: `Seasons ${season}–${last.seasonNumber}`, detail }
+  if (sorted.length > 1 && sorted.length === all.filter((e) => e.seasonNumber === season).length) {
+    return { part: season ? `Season ${season}` : 'Specials', detail }
+  }
+  const to = first === last ? '' : `–${last.episodeNumber}`
+  return { part: `S${season} E${first.episodeNumber}${to}`, detail }
+}
+
+export const movieDownloads = (movies: Movie[], queue: QueueItem[]): Download[] =>
+  perDownload(queue).flatMap((item) => {
+    const movie = movies.find((m) => m.id === item.movieId)
+    return movie ? [{ item, title: movie.title }] : []
+  })

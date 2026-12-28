@@ -9,11 +9,13 @@ import { colors, space } from '@/theme/tokens.stylex'
 /**
  * The line over a season's episodes while some of it isn't here: how long it is, unless the
  * standing counts what's here out of that, and to the right where the rest stands, or the
- * caller's `request` when asking is what's left to do.
+ * caller's `request` when asking is what's left to do. Downloads have a section of their own.
  */
 export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?: ReactNode }) {
   const { standing, episodeCount, item } = entry
   if (!standing || leading(standing.counts) === 'here') return null
+  const downloading = leading(standing.counts) === 'downloading'
+  if (downloading && item) return null
   return (
     <div {...stylex.props(styles.root)}>
       <p {...stylex.props(styles.meta)}>
@@ -24,7 +26,7 @@ export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?:
           .filter(Boolean)
           .join(' · ')}
       </p>
-      {open(standing) ? request : <Standing standing={standing} />}
+      {open(standing) ? request : !downloading && <Standing standing={standing} />}
     </div>
   )
 }

@@ -60,7 +60,7 @@ export function Standing({
   const moving = s.downloads.length > 0
   const status = <Reason text={line} searches={searches} anchor={root} />
   if (!here && !moving) return <Reason text={line} searches={searches} />
-  const arrived = downloaded(s)
+  const arrived = downloaded(s.downloads)
   const progress = moving
     ? [`${Math.round(arrived * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
         .filter(Boolean)

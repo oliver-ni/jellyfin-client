@@ -13,7 +13,7 @@ import { Select } from './Select'
 function Hint({ entry: { standing } }: { entry: SeasonEntry }) {
   if (!standing) return null
   if (standing.downloads.length) {
-    return <DownloadRing fraction={downloaded(standing)} label="Downloading" />
+    return <DownloadRing fraction={downloaded(standing.downloads)} label="Downloading" />
   }
   const state = leading(standing.counts)
   return state === 'requested' || state === 'missing' || state === 'unaired' ? (

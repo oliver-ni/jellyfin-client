@@ -1,6 +1,15 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { radarr, seriesFor, sonarr } from './api'
-import { movieStanding, settled, showStanding, type Standing } from './state'
+import {
+  byProgress,
+  movieDownloads,
+  movieStanding,
+  settled,
+  showDownloads,
+  showStanding,
+  type Download,
+  type Standing,
+} from './state'
 import { absoluteNumbers, isContinuousAnime } from '@/lib/episode-numbering'
 import { requestReasonsQuery } from '@/lib/request-reasons'
 import type { MediaType, Requested } from '@/seerr/api'
@@ -98,4 +107,27 @@ export function useStandings(titles: Requested[]) {
       asked.map((r) => r.status),
     )
   }
+}
+
+/** Everything Sonarr and Radarr are downloading, or only one show's; empty without a Seerr session. */
+export function useDownloads(show?: { tvdbId?: number; tmdbId: number }): Download[] {
+  const on = useSeerr()?.state === 'signedIn'
+  const sonarrQueue = useQuery({ ...arrQueries.sonarrQueue(), enabled: on })
+  const radarrQueue = useQuery({ ...arrQueries.radarrQueue(), enabled: on && !show })
+  const tv = (on && sonarrQueue.data) || []
+  const films = (on && !show && radarrQueue.data) || []
+  const series = useQuery({ ...arrQueries.series(), enabled: tv.length > 0 })
+  const movies = useQuery({ ...arrQueries.movies(), enabled: films.length > 0 })
+  const only = show && seriesFor(series.data, show)
+  const shows = (series.data ?? []).filter(
+    (s) => (!show || s === only) && tv.some((q) => q.seriesId === s.id),
+  )
+  const episodes = useQueries({ queries: shows.map((s) => arrQueries.episodes(s.id)) })
+  return [
+    ...shows.flatMap((s, i) => {
+      const all = episodes[i]?.data
+      return all ? showDownloads(s, all, tv) : []
+    }),
+    ...movieDownloads(movies.data ?? [], films),
+  ].sort(byProgress)
 }

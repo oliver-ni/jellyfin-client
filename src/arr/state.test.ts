@@ -7,7 +7,9 @@ import {
   leading,
   movieStanding,
   open,
+  movieDownloads,
   settled,
+  showDownloads,
   showStanding,
   untrackedStanding,
   untrackedState,
@@ -19,6 +21,7 @@ const series: Series = {
   id: 1,
   tvdbId: 1,
   tmdbId: 1,
+  title: 'Show',
   seriesType: 'anime',
   monitored: true,
   seasons: [
@@ -31,6 +34,8 @@ const episode = (over: Partial<Episode> = {}): Episode => ({
   id: 7,
   tvdbId: 0,
   seasonNumber: 1,
+  episodeNumber: 1,
+  title: 'Pilot',
   hasFile: false,
   monitored: true,
   airDateUtc: '2026-12-20T00:00:00Z',
@@ -123,7 +128,14 @@ describe('showStanding', () => {
 })
 
 describe('movieStanding', () => {
-  const movie = { id: 3, tmdbId: 949, monitored: true, hasFile: false, isAvailable: true }
+  const movie = {
+    id: 3,
+    tmdbId: 949,
+    title: 'Film',
+    monitored: true,
+    hasFile: false,
+    isAvailable: true,
+  }
   const search = { at: '2026-12-26T00:00:00Z', releases: [], movieId: 3 }
 
   it('is missing with its searches once released, and unaired before', () => {
@@ -189,8 +201,7 @@ describe('open', () => {
 
 describe('downloaded', () => {
   it('is the share of the downloads that has arrived, and nothing without a size', () => {
-    const of = (downloads: typeof queued) =>
-      downloaded({ ...untrackedStanding(false, []), downloads })
+    const of = (downloads: typeof queued) => downloaded(downloads)
     expect(of([{ ...queued[0], size: 4, sizeleft: 1 }])).toBe(0.75)
     expect(of([{ ...queued[0], size: 0, sizeleft: 0 }])).toBe(0)
   })
@@ -215,4 +226,44 @@ describe('settled', () => {
     expect(leading(settled(none, true, []).counts)).toBe('here')
     expect(leading(settled(undefined, false, ['declined']).counts)).toBe('declined')
   })
+})
+
+describe('showDownloads', () => {
+  const all = [1, 2, 3].map((n) => episode({ id: n, episodeNumber: n, title: `Ep ${n}` }))
+  const row = (episodeId: number, downloadId: string, seriesId = 1) => ({
+    id: episodeId,
+    seriesId,
+    episodeId,
+    downloadId,
+    title: 'release',
+    size: 2,
+    sizeleft: 1,
+  })
+  const parts = (...rows: ReturnType<typeof row>[]) =>
+    showDownloads(series, all, rows).map((d) => [d.part, d.detail])
+
+  it('names an episode, a run of them and a whole season', () => {
+    expect(parts(row(2, 'a'))).toEqual([['S1 E2', 'Ep 2']])
+    expect(parts(row(1, 'a'), row(2, 'a'))).toEqual([['S1 E1–2', '2 episodes']])
+    expect(parts(row(1, 'a'), row(2, 'a'), row(3, 'a'))).toEqual([['Season 1', '3 episodes']])
+  })
+
+  it('gives each release a row and leaves other shows out', () => {
+    expect(parts(row(1, 'a'), row(2, 'b'), row(3, 'c', 9))).toHaveLength(2)
+  })
+})
+
+it('names a film by its title', () => {
+  const film = {
+    id: 4,
+    tmdbId: 1,
+    title: 'Heat',
+    monitored: true,
+    hasFile: false,
+    isAvailable: true,
+  }
+  const item = { id: 1, movieId: 4, title: 'release', size: 1, sizeleft: 1 }
+  expect(movieDownloads([film], [item, { ...item, id: 2, movieId: 9 }])).toEqual([
+    { item, title: 'Heat' },
+  ])
 })

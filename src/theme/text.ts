@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { space } from './tokens.stylex'
+import { colors, space } from './tokens.stylex'
 
 export const text = stylex.create({
   ellipsis: {
@@ -23,5 +23,14 @@ export const text = stylex.create({
   dot: {
     marginInline: space.sm,
     opacity: 0.5,
+  },
+})
+
+export const heading = stylex.create({
+  section: {
+    fontSize: 17,
+    fontWeight: 600,
+    letterSpacing: '-0.01em',
+    color: colors.text,
   },
 })
