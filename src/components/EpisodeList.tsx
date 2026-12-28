@@ -186,7 +186,7 @@ function EpisodeRow({
               {episode.Name}
             </span>
           </Link>
-          <EpisodeWatchers people={people} max={3} style={styles.watchers} />
+          <EpisodeWatchers people={people} max={3} names={false} style={styles.watchers} />
         </div>
         {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
         {overview && (
@@ -271,6 +271,7 @@ const styles = stylex.create({
     position: { default: 'static', '@media (max-width: 720px)': 'absolute' },
     clipPath: { default: 'none', '@media (max-width: 720px)': 'inset(50%)' },
     flexShrink: 0,
+    columnGap: space.xs,
     justifyContent: 'flex-end',
     maxWidth: '60%',
   },
