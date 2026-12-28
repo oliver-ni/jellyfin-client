@@ -49,11 +49,12 @@ export const Route = createFileRoute('/_app/watch/$title')({
     view: raw.view === 'grid' ? 'grid' : undefined,
   }),
   loaderDeps: ({ search }) => search,
-  // Resolve the item (and, for a deep-linked episode, its season's rows) before the route
-  // commits so the morph target mounts in the same frame the previous page unmounts.
+  // Resolve the item and the episodes it opens on before the route commits, so the morph target
+  // mounts in the same frame the previous page unmounts, and the page is tall enough to restore its
+  // scroll. Switching seasons or views on the page itself doesn't wait.
   // Seasons and episodes have no page of their own: they land on the series with that
-  // tab/row open. The grid loads the whole show itself.
-  loader: async ({ context: { queryClient, session }, params, deps }) => {
+  // tab/row open.
+  loader: async ({ context: { queryClient, session }, params, deps, cause }) => {
     const id = idFromHandle(params.title)
     if (!id) throw notFound()
     const { userId } = session
@@ -61,18 +62,18 @@ export const Route = createFileRoute('/_app/watch/$title')({
     if (item?.SeriesId && (item.Type === 'Season' || item.Type === 'Episode')) {
       throw redirect({ ...itemLink(item), replace: true })
     }
-    if (
-      item?.Type === 'Series' &&
-      deps.view !== 'grid' &&
-      deps.season !== undefined &&
-      deps.episode !== undefined
-    ) {
+    const wait = cause !== 'stay' || (deps.episode !== undefined && deps.view !== 'grid')
+    if (item?.Type === 'Series' && wait) {
       const seasons = await queryClient
         .ensureQueryData(queries.seasons(userId, id))
         .catch(() => null)
-      const season = seasons?.Items?.find((s) => s.IndexNumber === deps.season)
-      if (season?.Id) {
-        await queryClient.ensureQueryData(queries.episodes(userId, id, season.Id)).catch(() => null)
+      const season = defaultSeason(
+        seasonEntries(seasons?.Items ?? [], null, undefined),
+        deps.season,
+      )
+      const seasonId = deps.view === 'grid' ? undefined : season?.item?.Id
+      if (deps.view === 'grid' || seasonId) {
+        await queryClient.ensureQueryData(queries.episodes(userId, id, seasonId)).catch(() => null)
       }
     }
     return { id, name: item?.Name ?? null }
@@ -193,6 +194,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
           seriesId={series.Id ?? ''}
           entries={entries}
           search={search}
+          revealOnMount={navigated}
           absoluteNumbers={numbers}
           onNavigate={go}
         />
@@ -201,7 +203,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
           {(entry) => {
             if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
             return (
-              <div {...stylex.props(styles.season)}>
+              <div {...stylex.props(styles.panel)}>
                 <SeasonHeader entry={entry} />
                 <Episodes
                   userId={userId}
@@ -226,6 +228,7 @@ function AllSeasons({
   seriesId,
   entries,
   search,
+  revealOnMount,
   absoluteNumbers,
   onNavigate,
 }: {
@@ -233,6 +236,7 @@ function AllSeasons({
   seriesId: string
   entries: SeasonEntry[]
   search: ItemSearch
+  revealOnMount: boolean
   absoluteNumbers: Map<string, number> | null
   onNavigate: (search: ItemSearch) => void
 }) {
@@ -264,6 +268,7 @@ function AllSeasons({
               (e) => e.IndexNumber === search.episode && e.ParentIndexNumber === search.season,
             )
       }
+      revealOnMount={revealOnMount}
       absoluteNumbers={absoluteNumbers}
       onSelect={select}
       onClose={() => onNavigate({ season: search.season, view: 'grid' })}
@@ -318,7 +323,12 @@ const styles = stylex.create({
   season: {
     display: 'flex',
     flexDirection: 'column',
-    gap: space.lg,
+    gap: space.md,
+  },
+  panel: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space.sm,
   },
   rails: {
     display: 'flex',
