@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { GridFour, ListBullets } from '@phosphor-icons/react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useAbsoluteNumbers, useStandings } from '@/arr/queries'
@@ -52,7 +52,7 @@ export const Route = createFileRoute('/_app/watch/$title')({
   // Resolve the item (and, for a deep-linked episode, its season's rows) before the route
   // commits so the morph target mounts in the same frame the previous page unmounts.
   // Seasons and episodes have no page of their own: they land on the series with that
-  // tab/row open.
+  // tab/row open. The grid loads the whole show itself.
   loader: async ({ context: { queryClient, session }, params, deps }) => {
     const id = idFromHandle(params.title)
     if (!id) throw notFound()
@@ -61,7 +61,12 @@ export const Route = createFileRoute('/_app/watch/$title')({
     if (item?.SeriesId && (item.Type === 'Season' || item.Type === 'Episode')) {
       throw redirect({ ...itemLink(item), replace: true })
     }
-    if (item?.Type === 'Series' && deps.season !== undefined && deps.episode !== undefined) {
+    if (
+      item?.Type === 'Series' &&
+      deps.view !== 'grid' &&
+      deps.season !== undefined &&
+      deps.episode !== undefined
+    ) {
       const seasons = await queryClient
         .ensureQueryData(queries.seasons(userId, id))
         .catch(() => null)
@@ -153,13 +158,16 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
   const numbers = useAbsoluteNumbers(Number(series.ProviderIds?.Tvdb))
-  const go = (search: ItemSearch) =>
-    void navigate({
-      ...itemLink(series),
-      search,
-      replace: true,
-      resetScroll: false,
-    })
+  const go = useCallback(
+    (search: ItemSearch) =>
+      void navigate({
+        ...itemLink(series),
+        search,
+        replace: true,
+        resetScroll: false,
+      }),
+    [navigate, series],
+  )
   const standings = useStandings(title ? [title] : [])
   const entries = seasonEntries(seasons.data?.Items ?? [], title, standings)
   const active = defaultSeason(entries, selected)
@@ -230,6 +238,11 @@ function AllSeasons({
 }) {
   const episodes = useQuery(queries.episodes(userId, seriesId))
   const list = episodes.data?.Items ?? []
+  // Stable, so that opening an episode doesn't render every tile again.
+  const select = useCallback(
+    (e: BaseItemDto) => onNavigate({ ...itemLink(e).search, view: 'grid' }),
+    [onNavigate],
+  )
 
   if (episodes.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (episodes.isError) return <Notice title="Couldn’t load episodes" />
@@ -252,7 +265,7 @@ function AllSeasons({
             )
       }
       absoluteNumbers={absoluteNumbers}
-      onSelect={(e) => onNavigate({ ...itemLink(e).search, view: 'grid' })}
+      onSelect={select}
       onClose={() => onNavigate({ season: search.season, view: 'grid' })}
     />
   )
