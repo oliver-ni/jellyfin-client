@@ -22,10 +22,19 @@ export function EpisodeWatchers({
           {person.name}
         </li>
       ))}
-      {rest > 0 && <li {...stylex.props(styles.person)}>+{rest}</li>}
+      {rest > 0 && (
+        <li {...stylex.props(styles.person)}>
+          <span role="img" aria-label={people.slice(shown.length).map(describe).join('; ')}>
+            +{rest}
+          </span>
+        </li>
+      )}
     </ul>
   )
 }
+
+const describe = ({ name, percent }: Pick<Watcher, 'name' | 'percent'>) =>
+  `${name}, ${percent}% watched`
 
 function fit(people: readonly Watcher[], max: number) {
   const shown = people.length > max ? people.slice(0, max - 1) : people
@@ -80,7 +89,7 @@ function Avatar({
       width={size}
       height={size}
       role="img"
-      aria-label={`${name}, ${percent}% watched`}
+      aria-label={describe({ name, percent })}
       {...stylex.props(styles.avatar, style)}
     >
       <circle {...circle} {...stylex.props(!finished && styles.unwatched)} />
