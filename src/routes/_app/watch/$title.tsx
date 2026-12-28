@@ -2,7 +2,7 @@ import * as stylex from '@stylexjs/stylex'
 import { GridFour, ListBullets } from '@phosphor-icons/react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound, redirect, useNavigate } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useAbsoluteNumbers, useStandings } from '@/arr/queries'
@@ -159,13 +159,16 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
   const numbers = useAbsoluteNumbers(Number(series.ProviderIds?.Tvdb))
-  const go = (search: ItemSearch) =>
-    void navigate({
-      ...itemLink(series),
-      search,
-      replace: true,
-      resetScroll: false,
-    })
+  const go = useCallback(
+    (search: ItemSearch) =>
+      void navigate({
+        ...itemLink(series),
+        search,
+        replace: true,
+        resetScroll: false,
+      }),
+    [navigate, series],
+  )
   const standings = useStandings(title ? [title] : [])
   const entries = seasonEntries(seasons.data?.Items ?? [], title, standings)
   const active = defaultSeason(entries, selected)
@@ -239,6 +242,11 @@ function AllSeasons({
 }) {
   const episodes = useQuery(queries.episodes(userId, seriesId))
   const list = episodes.data?.Items ?? []
+  // Stable, so that opening an episode doesn't render every tile again.
+  const select = useCallback(
+    (e: BaseItemDto) => onNavigate({ ...itemLink(e).search, view: 'grid' }),
+    [onNavigate],
+  )
 
   if (episodes.isPending) return <div {...stylex.props(ep.skeleton)} />
   if (episodes.isError) return <Notice title="Couldn’t load episodes" />
@@ -262,7 +270,7 @@ function AllSeasons({
       }
       revealOnMount={revealOnMount}
       absoluteNumbers={absoluteNumbers}
-      onSelect={(e) => onNavigate({ ...itemLink(e).search, view: 'grid' })}
+      onSelect={select}
       onClose={() => onNavigate({ season: search.season, view: 'grid' })}
     />
   )
