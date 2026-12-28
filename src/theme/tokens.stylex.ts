@@ -36,7 +36,9 @@ export const colors = stylex.defineVars({
   heroText: '#ffffff',
   heroTextMuted: 'rgba(255, 255, 255, 0.72)',
   heroSurface: 'rgba(255, 255, 255, 0.14)',
+  heroSurfaceHover: 'rgba(255, 255, 255, 0.34)',
   heroBorder: 'rgba(255, 255, 255, 0.25)',
+  heroBorderHover: 'rgba(255, 255, 255, 0.6)',
   onMediaBg: 'rgba(255, 255, 255, 0.92)',
   onMediaText: '#0a0a0c',
 })
