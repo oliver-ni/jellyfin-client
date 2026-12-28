@@ -149,7 +149,7 @@ function EpisodeRow({
         aria-label={`Play ${episode.Name ?? 'episode'}`}
         {...stylex.props(focus.ring, ep.still)}
       >
-        <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" style={media.fill} />
+        <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" trimBars style={media.fill} />
         <span {...stylex.props(media.hoverScrim)}>
           <span {...stylex.props(media.playBadge)}>
             <Play size={18} weight="fill" />

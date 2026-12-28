@@ -215,6 +215,7 @@ const Tile = memo(function Tile({
         src={still?.url}
         alt=""
         loading="lazy"
+        trimBars
         style={[media.fill, played && styles.stillWatched]}
       />
       <span {...stylex.props(media.fill, styles.shade)} />
@@ -258,7 +259,7 @@ function EpisodePreview({
     <div aria-busy={details.isFetching}>
       {interactive && still && (
         <div {...stylex.props(styles.picture)}>
-          <BlurImage src={still.url} blurhash={still.blurhash} alt="" style={media.fill} />
+          <BlurImage src={still.url} blurhash={still.blurhash} alt="" trimBars style={media.fill} />
           <span {...stylex.props(styles.badge)}>
             {episode.ParentIndexNumber === 0
               ? `SP${episode.IndexNumber}`
