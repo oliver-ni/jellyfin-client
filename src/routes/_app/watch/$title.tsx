@@ -193,7 +193,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
           {(entry) => {
             if (!entry.item) return title && <MissingSeason title={title} entry={entry} />
             return (
-              <div {...stylex.props(styles.season)}>
+              <div {...stylex.props(styles.panel)}>
                 <SeasonHeader entry={entry} />
                 <Episodes
                   userId={userId}
@@ -305,7 +305,12 @@ const styles = stylex.create({
   season: {
     display: 'flex',
     flexDirection: 'column',
-    gap: space.lg,
+    gap: space.md,
+  },
+  panel: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space.sm,
   },
   rails: {
     display: 'flex',

@@ -121,7 +121,7 @@ const styles = stylex.create({
   section: {
     display: 'flex',
     flexDirection: 'column',
-    gap: space.md,
+    gap: space.sm,
   },
   tabs: {
     display: 'flex',
