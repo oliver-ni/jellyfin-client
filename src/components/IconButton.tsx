@@ -77,12 +77,13 @@ const styles = stylex.create({
     },
     backgroundColor: {
       default: colors.heroSurface,
-      '[data-hovered]': colors.heroBorder,
-      '[data-selected]': colors.accent,
+      '[data-hovered]': colors.heroSurfaceHover,
+      '[data-selected]': { default: colors.accent, '[data-hovered]': colors.accentHover },
     },
     borderColor: {
       default: colors.heroBorder,
-      '[data-selected]': colors.accent,
+      '[data-hovered]': colors.heroBorderHover,
+      '[data-selected]': { default: colors.accent, '[data-hovered]': colors.accentHover },
     },
     backdropFilter: 'blur(12px)',
   },
@@ -90,12 +91,12 @@ const styles = stylex.create({
     color: {
       default: colors.textMuted,
       '[data-hovered]': colors.text,
-      '[data-selected]': colors.accentText,
+      '[data-selected]': { default: colors.accentText, '[data-hovered]': colors.accentText },
     },
     backgroundColor: {
       default: colors.surface,
       '[data-hovered]': colors.surfaceHover,
-      '[data-selected]': colors.accent,
+      '[data-selected]': { default: colors.accent, '[data-hovered]': colors.accentHover },
     },
     borderColor: {
       default: colors.border,

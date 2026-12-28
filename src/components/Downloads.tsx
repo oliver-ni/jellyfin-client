@@ -183,9 +183,15 @@ const styles = stylex.create({
     width: 46,
     height: 46,
     color: colors.heroText,
-    backgroundColor: { default: colors.heroSurface, '[data-hovered]': colors.heroBorder },
-    boxShadow: `inset 0 0 0 1px ${colors.heroBorder}`,
+    backgroundColor: { default: colors.heroSurface, '[data-hovered]': colors.heroSurfaceHover },
+    boxShadow: {
+      default: `inset 0 0 0 1px ${colors.heroBorder}`,
+      '[data-hovered]': `inset 0 0 0 1px ${colors.heroBorderHover}`,
+    },
     backdropFilter: 'blur(12px)',
+    transitionProperty: 'background-color, box-shadow',
+    transitionDuration: motion.fast,
+    transitionTimingFunction: motion.ease,
   },
   ring: {
     position: 'absolute',
