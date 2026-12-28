@@ -7,7 +7,7 @@ import { useStandings } from '@/arr/queries'
 import { open } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { DetailHero } from '@/components/DetailHero'
-import { ShowDownloads } from '@/components/Downloads'
+import { DownloadsButton } from '@/components/Downloads'
 import { Notice } from '@/components/Notice'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { titleLink } from '@/lib/item-link'
@@ -93,6 +93,7 @@ function RequestPage() {
         genres={t.genres}
       >
         <HeroAction title={t} />
+        {t.type === 'tv' && <DownloadsButton show={t} />}
       </DetailHero>
 
       <m.div
@@ -106,7 +107,6 @@ function RequestPage() {
             {t.overview}
           </m.p>
         )}
-        {t.type === 'tv' && <ShowDownloads show={t} style={styles.downloads} />}
         {t.type === 'tv' && (
           <m.section variants={fadeUp}>
             <Seasons title={t} />
@@ -157,11 +157,6 @@ function Seasons({ title }: { title: seerr.TvDetails }) {
 }
 
 const styles = stylex.create({
-  downloads: {
-    width: '100%',
-    maxWidth: 480,
-    maxHeight: 360,
-  },
   body: {
     display: 'flex',
     flexDirection: 'column',

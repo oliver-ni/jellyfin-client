@@ -53,7 +53,7 @@ function Row({ download, titled }: { download: Download; titled: boolean }) {
   )
 }
 
-function DownloadList({ downloads, titled = false }: { downloads: Download[]; titled?: boolean }) {
+function DownloadList({ downloads, titled }: { downloads: Download[]; titled: boolean }) {
   return (
     <>
       <h2 {...stylex.props(heading.section)}>
@@ -68,34 +68,23 @@ function DownloadList({ downloads, titled = false }: { downloads: Download[]; ti
   )
 }
 
-/** What is downloading of one show; nothing when nothing is. */
-export function ShowDownloads({
-  show,
-  style,
-}: {
-  show: { tvdbId?: number; tmdbId: number }
-  style?: stylex.StyleXStyles
-}) {
-  const downloads = useDownloads(show)
-  if (downloads.length === 0) return null
-  return (
-    <section {...stylex.props(styles.section, style)}>
-      <DownloadList downloads={downloads} />
-    </section>
-  )
-}
-
 const RADIUS = 18.75
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
-/** The nav's way into every download, ringed by how much of them has arrived. */
-export function DownloadsButton() {
-  const downloads = useDownloads()
+/**
+ * Opens what is downloading, ringed by how much of it has arrived: everything from the nav, or
+ * one show's from its hero. Nothing when nothing is.
+ */
+export function DownloadsButton({ show }: { show?: { tvdbId?: number; tmdbId: number } }) {
+  const downloads = useDownloads(show)
   if (downloads.length === 0) return null
   const arrived = downloaded(downloads.map((d) => d.item))
   return (
     <DialogTrigger>
-      <Button aria-label="Downloads" {...stylex.props(focus.ring, glass.surface, styles.button)}>
+      <Button
+        aria-label={show ? 'Downloads' : 'All downloads'}
+        {...stylex.props(focus.ring, styles.button, show ? styles.onHero : glass.surface)}
+      >
         <svg viewBox="0 0 40 40" aria-hidden {...stylex.props(styles.ring)}>
           <circle
             cx={20}
@@ -107,16 +96,16 @@ export function DownloadsButton() {
             strokeDasharray={`${arrived * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           />
         </svg>
-        <ArrowDown size={16} weight="bold" />
+        <ArrowDown size={show ? 18 : 16} weight="bold" />
       </Button>
       <Popover
-        placement="bottom end"
+        placement={show ? 'bottom start' : 'bottom end'}
         offset={8}
         maxHeight={520}
         {...stylex.props(glass.panel, overlay.popover, styles.popover)}
       >
-        <Dialog aria-label="Downloads" {...stylex.props(styles.section, styles.dialog)}>
-          <DownloadList downloads={downloads} titled />
+        <Dialog aria-label="Downloads" {...stylex.props(styles.dialog)}>
+          <DownloadList downloads={downloads} titled={!show} />
         </Dialog>
       </Popover>
     </DialogTrigger>
@@ -124,17 +113,10 @@ export function DownloadsButton() {
 }
 
 const styles = stylex.create({
-  section: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: space.lg,
-  },
   list: {
     margin: 0,
     padding: 0,
     listStyle: 'none',
-    minHeight: 0,
-    overflowY: 'auto',
     display: 'flex',
     flexDirection: 'column',
     gap: space.lg,
@@ -195,6 +177,15 @@ const styles = stylex.create({
     height: sizes.navControl,
     borderRadius: radii.full,
     color: colors.text,
+    cursor: 'pointer',
+  },
+  onHero: {
+    width: 46,
+    height: 46,
+    color: colors.heroText,
+    backgroundColor: { default: colors.heroSurface, '[data-hovered]': colors.heroBorder },
+    boxShadow: `inset 0 0 0 1px ${colors.heroBorder}`,
+    backdropFilter: 'blur(12px)',
   },
   ring: {
     position: 'absolute',
@@ -207,6 +198,9 @@ const styles = stylex.create({
     borderRadius: radii.xl,
   },
   dialog: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: space.lg,
     padding: space.lg,
     outline: 'none',
   },

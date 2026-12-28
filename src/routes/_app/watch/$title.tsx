@@ -8,7 +8,6 @@ import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useAbsoluteNumbers, useStandings } from '@/arr/queries'
 import { titleHead } from '@/brand'
 import { CastRail } from '@/components/CastRail'
-import { ShowDownloads } from '@/components/Downloads'
 import { EpisodeList } from '@/components/EpisodeList'
 import { EpisodeGrid } from '@/components/EpisodeGrid'
 import { FactSheet } from '@/components/FactSheet'
@@ -32,7 +31,6 @@ import { useSeerrSeries } from '@/seerr/queries'
 import { SeasonHeader } from '@/seerr/SeasonHeader'
 import { detail } from '@/theme/detail'
 import { episode as ep } from '@/theme/episode'
-import { heading } from '@/theme/text'
 import { sizes, space } from '@/theme/tokens.stylex'
 
 /** Season and episode numbers, as on the tabs and rows. */
@@ -105,10 +103,6 @@ function ItemDetail({ item, userId }: { item: BaseItemDto; userId: string }) {
   const similarItems = similar.data?.Items ?? []
   const overview = plainText(item.Overview)
   const sidebar = type === 'Series'
-  const ids = {
-    tvdbId: Number(item.ProviderIds?.Tvdb) || undefined,
-    tmdbId: Number(item.ProviderIds?.Tmdb),
-  }
 
   return (
     <article {...stylex.props(detail.page)}>
@@ -122,12 +116,9 @@ function ItemDetail({ item, userId }: { item: BaseItemDto; userId: string }) {
       >
         <m.div variants={fadeUp} {...stylex.props(detail.main)}>
           {overview && <p {...stylex.props(detail.overview)}>{overview}</p>}
-          {sidebar && <ShowDownloads show={ids} style={styles.inline} />}
           {sidebar && <SeriesSeasons series={item} userId={userId} />}
         </m.div>
-        <m.aside variants={fadeUp} {...stylex.props(sidebar && [detail.aside, styles.aside])}>
-          {sidebar && <ShowDownloads show={ids} style={styles.beside} />}
-          {sidebar && <h2 {...stylex.props(heading.section)}>Info</h2>}
+        <m.aside variants={fadeUp} {...stylex.props(sidebar && detail.aside)}>
           <FactSheet rows={itemFacts(item)} layout={sidebar ? 'column' : 'grid'} />
         </m.aside>
       </m.div>
@@ -309,21 +300,6 @@ function Episodes({
 }
 
 const styles = stylex.create({
-  aside: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: space.lg,
-  },
-  /** Downloads sit over the info, or once that is below the episodes, over those. */
-  beside: {
-    display: { default: 'flex', '@media (max-width: 1024px)': 'none' },
-    maxHeight: '50vh',
-    marginBottom: space.lg,
-  },
-  inline: {
-    display: { default: 'none', '@media (max-width: 1024px)': 'flex' },
-    maxHeight: 360,
-  },
   /** Above the background the grid's season names spread over what's behind them. */
   view: { alignSelf: 'flex-start', position: 'relative', zIndex: 1 },
   season: {

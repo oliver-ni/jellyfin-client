@@ -8,6 +8,7 @@ import { playLink } from '@/lib/item-link'
 import { focus } from '@/theme/focus'
 import { playPill } from '@/theme/media'
 import { DetailHero } from './DetailHero'
+import { DownloadsButton } from './Downloads'
 import { UserDataToggles } from './UserDataToggles'
 
 const TILE_W = 190
@@ -50,6 +51,14 @@ export function ItemHero({ item, userId }: { item: BaseItemDto; userId: string }
           <Play size={18} weight="fill" />
           {remaining ? `Resume · ${remaining} min left` : 'Play'}
         </Link>
+      )}
+      {isSeries && (
+        <DownloadsButton
+          show={{
+            tvdbId: Number(item.ProviderIds?.Tvdb) || undefined,
+            tmdbId: Number(item.ProviderIds?.Tmdb),
+          }}
+        />
       )}
       <UserDataToggles userId={userId} item={item} size={18} onMedia />
     </DetailHero>
