@@ -71,7 +71,7 @@ const styles = stylex.create({
   root: {
     display: 'flex',
     flexDirection: 'column',
-    gap: space.lg,
+    gap: space.sm,
   },
   row: {
     opacity: 0.6,

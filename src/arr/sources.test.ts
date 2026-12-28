@@ -15,6 +15,7 @@ const episode = (over: Partial<Episode> = {}): Episode => ({
   tvdbId: 0,
   seasonNumber: 1,
   episodeNumber: 1,
+  title: 'Pilot',
   hasFile: true,
   monitored: true,
   episodeFile: file(),
@@ -49,7 +50,14 @@ describe('showSources', () => {
 })
 
 describe('movieSource', () => {
-  const movie = { id: 1, tmdbId: 1, monitored: true, hasFile: true, isAvailable: true }
+  const movie = {
+    id: 1,
+    tmdbId: 1,
+    title: 'Film',
+    monitored: true,
+    hasFile: true,
+    isAvailable: true,
+  }
 
   it('falls back to the file name from before the rename', () => {
     const movieFile = { ...file(), originalFilePath: 'Film 1995 BD/Film.1995.x264-GRP.mkv' }

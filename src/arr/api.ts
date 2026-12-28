@@ -10,6 +10,7 @@ export interface Series {
   tvdbId: number
   /** `0` when Sonarr has no TMDB match. */
   tmdbId: number
+  title: string
   seriesType: string
   monitored: boolean
   seasons: { seasonNumber: number; monitored: boolean }[]
@@ -32,6 +33,7 @@ export interface Episode {
   tvdbId: number
   seasonNumber: number
   episodeNumber: number
+  title: string
   absoluteEpisodeNumber?: number
   airDateUtc?: string
   monitored: boolean
@@ -52,6 +54,7 @@ export interface EpisodeImport {
 export interface Movie {
   id: number
   tmdbId: number
+  title: string
   monitored: boolean
   hasFile: boolean
   /** Released in the form Radarr was told to wait for. */
@@ -72,6 +75,7 @@ export const seriesFor = (all: Series[] | undefined, r: { tvdbId?: number; tmdbI
 export interface QueueItem {
   id: number
   downloadId?: string
+  seriesId?: number
   episodeId?: number
   movieId?: number
   /** The release's name. */
