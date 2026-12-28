@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { Check, X } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState, type Ref, type RefObject } from 'react'
 import {
   Button as AriaButton,
   Dialog,
@@ -9,7 +9,6 @@ import {
   Modal,
   ModalOverlay,
   Popover,
-  PreviewTrigger,
 } from 'react-aria-components'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { episodeNumber } from '@/lib/episode-numbering'
@@ -45,12 +44,12 @@ export function EpisodeGrid({
   onClose: () => void
 }) {
   const watchers = useWatchers(userId, seasons[0]?.episodes[0]?.SeriesId)
-  const [previewId, setPreviewId] = useState<string | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
   const [selection, setSelection] = useState(target?.Id)
   // URL/history changes must also discard the old preview before anything is rendered.
   if (selection !== target?.Id) {
     setSelection(target?.Id)
-    setPreviewId(null)
+    setPreview(null)
   }
   const regular = seasons
     .filter((s) => s.number !== 0)
@@ -73,100 +72,46 @@ export function EpisodeGrid({
           <section key={number} {...stylex.props(styles.season(seasons.length - i))}>
             <h3 {...stylex.props(styles.seasonName)}>{name}</h3>
             <ol aria-label={name} {...stylex.props(styles.grid)}>
-              {episodes.map((item) => {
-                const number = episodeNumber(item, absoluteNumbers)
-                const selected = item.Id === target?.Id
-                const previewing = !target && previewId !== null && previewId === item.Id
-                const played = item.UserData?.Played
-                const progress = item.UserData?.PlayedPercentage ?? 0
-                const still = landscapeImage(item, 400)
-                const special = item.ParentIndexNumber === 0
-                const people = watchers.get(item.Id ?? '')
-                const missing = item.LocationType === 'Virtual'
-                const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}${people ? ` · ${people.map((p) => p.name).join(', ')}` : ''}`
-                return (
-                  <li key={item.Id} ref={item === current ? currentRef : undefined}>
-                    <PreviewTrigger
-                      delay={50}
-                      isDisabled={!!target}
-                      isOpen={previewing}
-                      onOpenChange={(open) => {
-                        if (open && !target) setPreviewId(item.Id ?? null)
-                        else setPreviewId((current) => (current === item.Id ? null : current))
-                      }}
-                    >
-                      <AriaButton
-                        ref={selected ? selectedRef : undefined}
-                        onPress={() => {
-                          setPreviewId(null)
-                          onSelect(item)
-                        }}
-                        aria-label={label}
-                        {...stylex.props(
-                          focus.ring,
-                          styles.tile,
-                          missing && styles.missing,
-                          selected && styles.selected,
-                        )}
-                      >
-                        <BlurImage
-                          src={still?.url}
-                          alt=""
-                          loading="lazy"
-                          style={[media.fill, played && styles.stillWatched]}
-                        />
-                        <span {...stylex.props(media.fill, styles.shade)} />
-                        <span {...stylex.props(styles.front)}>
-                          {special ? `SP${item.IndexNumber}` : number}
-                        </span>
-                        {played && (
-                          <Check
-                            size={14}
-                            weight="bold"
-                            aria-hidden
-                            {...stylex.props(styles.check)}
-                          />
-                        )}
-                        <EpisodeWatcherAvatars
-                          people={people}
-                          size={22}
-                          max={3}
-                          style={styles.front}
-                        />
-                        {!played && progress > 0 && (
-                          <span
-                            aria-hidden
-                            {...stylex.props(styles.progress)}
-                            style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
-                          />
-                        )}
-                      </AriaButton>
-                      {/* Unmount immediately: a delayed/animated close must not overlap the next card. */}
-                      {previewing && (
-                        <Popover
-                          aria-label={label}
-                          placement="bottom start"
-                          {...stylex.props(styles.popover)}
-                        >
-                          {/* Popover caps its own height, so the card inside may outgrow it instead of scrolling. */}
-                          <div {...stylex.props(styles.preview)}>
-                            <EpisodePreview
-                              episode={item}
-                              userId={userId}
-                              people={people}
-                              absoluteNumbers={absoluteNumbers}
-                            />
-                          </div>
-                        </Popover>
-                      )}
-                    </PreviewTrigger>
-                  </li>
-                )
-              })}
+              {episodes.map((item) => (
+                <li key={item.Id} ref={item === current ? currentRef : undefined}>
+                  <Tile
+                    ref={item.Id === target?.Id ? selectedRef : undefined}
+                    episode={item}
+                    number={episodeNumber(item, absoluteNumbers)}
+                    people={watchers.get(item.Id ?? '')}
+                    selected={item.Id === target?.Id}
+                    onSelect={onSelect}
+                    onPreview={setPreview}
+                  />
+                </li>
+              ))}
             </ol>
           </section>
         ))}
       </div>
+      {preview && !target && (
+        <Popover
+          // Placed against its tile once, on mount.
+          key={preview.episode.Id}
+          aria-label={preview.episode.Name ?? undefined}
+          triggerRef={preview.tile}
+          isOpen
+          isNonModal
+          onOpenChange={(open) => !open && setPreview(null)}
+          placement="bottom start"
+          {...stylex.props(styles.popover)}
+        >
+          {/* Popover caps its own height, so the card inside may outgrow it instead of scrolling. */}
+          <div {...stylex.props(styles.preview)}>
+            <EpisodePreview
+              episode={preview.episode}
+              userId={userId}
+              people={watchers.get(preview.episode.Id ?? '')}
+              absoluteNumbers={absoluteNumbers}
+            />
+          </div>
+        </Popover>
+      )}
       <ModalOverlay
         isOpen={!!target}
         onOpenChange={(open) => !open && onClose()}
@@ -193,6 +138,78 @@ export function EpisodeGrid({
     </>
   )
 }
+
+interface Preview {
+  episode: BaseItemDto
+  tile: RefObject<Element>
+}
+
+/** Memoized so that moving the hover card doesn't render a long show's every tile. */
+const Tile = memo(function Tile({
+  ref,
+  episode: item,
+  number,
+  people,
+  selected,
+  onSelect,
+  onPreview,
+}: {
+  ref?: Ref<HTMLButtonElement>
+  episode: BaseItemDto
+  number: number | null | undefined
+  people?: readonly Watcher[]
+  selected: boolean
+  onSelect: (episode: BaseItemDto) => void
+  onPreview: (update: Preview | null | ((current: Preview | null) => Preview | null)) => void
+}) {
+  const played = item.UserData?.Played
+  const progress = item.UserData?.PlayedPercentage ?? 0
+  const still = landscapeImage(item, 400)
+  const special = item.ParentIndexNumber === 0
+  const missing = item.LocationType === 'Virtual'
+  const label = `${special ? `Special ${item.IndexNumber}` : `Episode ${number}`}: ${item.Name ?? ''} · ${episodeCode(item) ?? ''}${missing ? ' · Not in library' : played ? ' · Watched' : progress > 0 ? ' · In progress' : ''}${people ? ` · ${people.map((p) => p.name).join(', ')}` : ''}`
+  const open = (tile: Element) => onPreview({ episode: item, tile: { current: tile } })
+  const close = () => onPreview((current) => (current?.episode.Id === item.Id ? null : current))
+  return (
+    <AriaButton
+      ref={ref}
+      onPress={() => {
+        close()
+        onSelect(item)
+      }}
+      onHoverStart={(e) => open(e.target)}
+      onHoverEnd={close}
+      onFocus={(e) => e.currentTarget.matches(':focus-visible') && open(e.currentTarget)}
+      onBlur={close}
+      onKeyDown={(e) => e.key === 'Escape' && close()}
+      aria-label={label}
+      {...stylex.props(
+        focus.ring,
+        styles.tile,
+        missing && styles.missing,
+        selected && styles.selected,
+      )}
+    >
+      <BlurImage
+        src={still?.url}
+        alt=""
+        loading="lazy"
+        style={[media.fill, played && styles.stillWatched]}
+      />
+      <span {...stylex.props(media.fill, styles.shade)} />
+      <span {...stylex.props(styles.front)}>{special ? `SP${item.IndexNumber}` : number}</span>
+      {played && <Check size={14} weight="bold" aria-hidden {...stylex.props(styles.check)} />}
+      <EpisodeWatcherAvatars people={people} size={22} max={3} style={styles.front} />
+      {!played && progress > 0 && (
+        <span
+          aria-hidden
+          {...stylex.props(styles.progress)}
+          style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+        />
+      )}
+    </AriaButton>
+  )
+})
 
 /** The hover card shows what the grid already has; only the dialog fetches full metadata. */
 function EpisodePreview({
