@@ -70,7 +70,7 @@ What Sonarr's and Radarr's searches found, and why they rejected it, shows when 
 `/request-reasons.json` in the shape of `src/lib/request-reasons.ts`. Neither app keeps that, so it
 has to be collected from their debug logs.
 
-Who else is on each episode of a show, and how far in, shows when the host serves
+Who else has watched each episode of a show, and how far in they are, shows when the host serves
 `/watch-progress/<series id>` in the shape of `src/lib/watch-progress.ts`. Jellyfin only tells a user
 their own progress, so it has to be read with an admin's API key, which stays on the server. Point the
 dev proxy at one with `WATCH_PROGRESS_URL`.

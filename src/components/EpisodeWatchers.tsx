@@ -2,29 +2,36 @@ import * as stylex from '@stylexjs/stylex'
 import type { Watcher } from '@/lib/watch-progress'
 import { colors, space } from '@/theme/tokens.stylex'
 
-/** People and how far into an episode they are; past `max`, the last place counts the rest. */
+/** People and how far into an episode they are; past `max`, the last place counts the rest. Without `names`, hovering tells who. */
 export function EpisodeWatchers({
   people = [],
   max = Infinity,
+  names = true,
   style,
 }: {
   people?: readonly Watcher[]
   max?: number
+  names?: boolean
   style?: stylex.StyleXStyles
 }) {
   if (people.length === 0) return null
   const { shown, rest } = fit(people, max)
+  const others = people.slice(shown.length).map(describe).join('; ')
   return (
     <ul aria-label="Watching" {...stylex.props(styles.list, style)}>
       {shown.map((person) => (
-        <li key={person.userId} {...stylex.props(styles.person)}>
+        <li
+          key={person.userId}
+          title={names ? undefined : describe(person)}
+          {...stylex.props(styles.person)}
+        >
           <Avatar {...person} size={24} />
-          {person.name}
+          {names && person.name}
         </li>
       ))}
       {rest > 0 && (
-        <li {...stylex.props(styles.person)}>
-          <span role="img" aria-label={people.slice(shown.length).map(describe).join('; ')}>
+        <li title={names ? undefined : others} {...stylex.props(styles.person)}>
+          <span role="img" aria-label={others}>
             +{rest}
           </span>
         </li>
