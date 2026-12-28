@@ -31,6 +31,7 @@ const episode = (over: Partial<Episode> = {}): Episode => ({
   id: 7,
   tvdbId: 0,
   seasonNumber: 1,
+  episodeNumber: 1,
   hasFile: false,
   monitored: true,
   airDateUtc: '2026-12-20T00:00:00Z',

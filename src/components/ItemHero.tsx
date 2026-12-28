@@ -8,6 +8,7 @@ import { playLink } from '@/lib/item-link'
 import { focus } from '@/theme/focus'
 import { playPill } from '@/theme/media'
 import { DetailHero } from './DetailHero'
+import { SourcesButton } from './Sources'
 import { UserDataToggles } from './UserDataToggles'
 
 const TILE_W = 190
@@ -52,6 +53,7 @@ export function ItemHero({ item, userId }: { item: BaseItemDto; userId: string }
         </Link>
       )}
       <UserDataToggles userId={userId} item={item} size={18} onMedia />
+      <SourcesButton item={item} />
     </DetailHero>
   )
 }

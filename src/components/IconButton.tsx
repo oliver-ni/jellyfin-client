@@ -1,7 +1,12 @@
 import * as stylex from '@stylexjs/stylex'
 import { animate, motion as m, useMotionValue } from 'motion/react'
 import { useEffect, useRef, type ReactNode } from 'react'
-import { ToggleButton, type ToggleButtonProps } from 'react-aria-components'
+import {
+  Button,
+  ToggleButton,
+  type ButtonProps,
+  type ToggleButtonProps,
+} from 'react-aria-components'
 import { springs } from '@/lib/motion'
 import { focus } from '@/theme/focus'
 import { colors, motion, radii } from '@/theme/tokens.stylex'
@@ -26,6 +31,13 @@ export function IconToggle({ onMedia, children, ...props }: IconToggleProps) {
       {({ isSelected }) => <PopIcon selected={isSelected}>{children}</PopIcon>}
     </ToggleButton>
   )
+}
+
+/** The round button `IconToggle` is over artwork, for something other than a toggle. */
+export function MediaIconButton(
+  props: Omit<ButtonProps, 'className' | 'style'> & { 'aria-label': string },
+) {
+  return <Button {...props} {...stylex.props(focus.ring, styles.base, styles.media)} />
 }
 
 /** Springs the icon from small to full size whenever `selected` flips. */
@@ -66,7 +78,8 @@ const styles = stylex.create({
     transitionTimingFunction: motion.ease,
     transform: {
       default: 'none',
-      '[data-pressed]': 'scale(0.94)',
+      // React Aria keeps a trigger pressed while what it opened is open.
+      '[data-pressed]:not([aria-expanded="true"])': 'scale(0.94)',
     },
     outlineOffset: 3,
   },

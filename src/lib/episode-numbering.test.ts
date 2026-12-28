@@ -10,7 +10,7 @@ function series(tvdbId = 72454): { series: Series; episodes: Episode[] } {
       { tvdbId: 1215, seasonNumber: 34, absoluteEpisodeNumber: 1215 },
       { tvdbId: 1222, seasonNumber: 35, absoluteEpisodeNumber: 1222 },
       { tvdbId: 999, seasonNumber: 0 },
-    ].map((e, id) => ({ id, hasFile: true, monitored: true, ...e })),
+    ].map((e, id) => ({ id, episodeNumber: 1, hasFile: true, monitored: true, ...e })),
   }
 }
 
