@@ -126,23 +126,25 @@ async function negotiatePlayback(
   if (error || !data) throw new Error('Could not get playback info from the server.')
   const session = toPlaybackSession(itemId, data, startTime)
   const audioIndex = audioIndexOf(session, selection)
-  if (allowDirect && session.playMethod !== 'Transcode' && !playsAudio(session, audioIndex)) {
-    const pinned = { ...selection, audioIndex }
-    // An account that may only play files directly still gets the file.
-    return negotiatePlayback(itemId, mediaSourceId, userId, pinned, startTime, signal, false).catch(
-      () => session,
-    )
-  }
-  return session
-}
-
-/**
- * Whether the untouched file plays the chosen audio. Browsers may start on the track flagged as
- * default, while the server only checks that the chosen one comes first in the file.
- */
-function playsAudio({ mediaSource }: PlaybackSession, audioIndex: number | null): boolean {
-  const flagged = mediaSource.MediaStreams?.find((s) => s.Type === 'Audio' && s.IsDefault)
-  return !flagged || audioIndex === null || flagged.Index === audioIndex
+  if (!allowDirect || session.playMethod === 'Transcode' || audioIndex === null) return session
+  const flagged = session.mediaSource.MediaStreams?.find((s) => s.Type === 'Audio' && s.IsDefault)
+  // The server only checks that the chosen track comes first in the file, but browsers may start
+  // on the flagged one.
+  const playsOther = !!flagged && flagged.Index !== audioIndex
+  // Without a flagged track the server skips the audio codec check unless the request names one.
+  const unchecked = !flagged && selection.audioIndex == null
+  if (!playsOther && !unchecked) return session
+  const pinned = { ...selection, audioIndex }
+  // An account that may only play files directly still gets the file.
+  return negotiatePlayback(
+    itemId,
+    mediaSourceId,
+    userId,
+    pinned,
+    startTime,
+    signal,
+    !playsOther,
+  ).catch(() => session)
 }
 
 const PLAYBACK_ERRORS: Record<NonNullable<PlaybackInfoResponse['ErrorCode']>, string> = {
