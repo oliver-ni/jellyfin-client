@@ -5,6 +5,7 @@ import { Devices, MagnifyingGlass, SignOut } from '@phosphor-icons/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Menu, MenuItem, MenuTrigger, Popover, Button as AriaButton } from 'react-aria-components'
 import { BrandMark } from '@/components/BrandMark'
+import { DownloadsButton } from '@/components/Downloads'
 import { QuickConnectDialog } from '@/components/QuickConnectDialog'
 import { SearchPalette } from '@/components/SearchPalette'
 import { useRouteGhost } from '@/hooks/useRouteGhost'
@@ -107,6 +108,7 @@ function TopNav({ session }: { session: Session }) {
         {seerr?.state !== 'unavailable' && <NavLink to="/watch/requests">Requests</NavLink>}
       </nav>
       <div {...stylex.props(styles.right)}>
+        <DownloadsButton />
         <AriaButton
           aria-label="Search"
           onPress={() => setSearchOpen(true)}

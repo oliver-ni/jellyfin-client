@@ -9,7 +9,7 @@ import { Notice } from '@/components/Notice'
 import { RequestGroups, RequestRow } from '@/components/RequestGroups'
 import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
-import { Standing } from '@/components/Standing'
+import { HereCount, Standing } from '@/components/Standing'
 import { episodes as episodeCount } from '@/lib/format'
 import { requestLink, titleLink } from '@/lib/item-link'
 import { itemFor, queries } from '@/lib/queries'
@@ -105,7 +105,11 @@ function RequestList({ user }: { user: SeerrUser }) {
             .join(' · ')}
           title={standing.downloads.map((d) => d.title).join('\n') || undefined}
         >
-          <Standing standing={standing} style={styles.standing} />
+          {group !== 'downloading' ? (
+            <Standing standing={standing} style={styles.standing} />
+          ) : (
+            <HereCount standing={standing} film={r.type === 'movie'} />
+          )}
         </RequestRow>
       )
     return { key: titleKey(r), group, content }
