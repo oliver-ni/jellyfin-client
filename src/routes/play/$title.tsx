@@ -94,6 +94,7 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   const [selection, setSelection] = useState<PlaybackSelection>(() => ({
     ...rememberedTracks(item),
     qualityId: AUTO_QUALITY,
+    reencode: false,
   }))
   // Where the next session starts from.
   const [startTime, setStartTime] = useState(() =>
@@ -158,6 +159,15 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
     [select, session, item.SeriesId],
   )
 
+  const onDecodeError = useCallback(
+    (snap: PlaybackSnapshot) => {
+      if (selection.reencode) return false
+      select({ reencode: true }, snap)
+      return true
+    },
+    [select, selection.reencode],
+  )
+
   const code = useEpisodeCode(item)
   const nextCode = useEpisodeCode(nextEpisode.data)
   const next = useMemo(() => toNextItem(nextEpisode.data, nextCode), [nextEpisode.data, nextCode])
@@ -202,6 +212,7 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
         onSubtitleChange={onSubtitleChange}
         onQualityChange={onQualityChange}
         onProgress={onProgress}
+        onDecodeError={onDecodeError}
         style={styles.player}
       />
     </div>

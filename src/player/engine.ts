@@ -26,6 +26,12 @@ export class PlayerEngine {
     this.onProgress = onProgress
   }
 
+  private onDecodeError?: (snapshot: PlaybackSnapshot) => boolean
+
+  setOnDecodeError(onDecodeError: typeof this.onDecodeError) {
+    this.onDecodeError = onDecodeError
+  }
+
   private hls: Hls | null = null
   private source: PlayerSource | null = null
   private loadId = 0
@@ -106,8 +112,18 @@ export class PlayerEngine {
       on('ratechange', () => this.store.setState({ rate: video.playbackRate })),
       on('ended', () => this.end()),
       on('error', () => {
-        if (this.hls) return
         const code = video.error?.code ?? 0
+        if (code === MediaError.MEDIA_ERR_DECODE) {
+          const snapshot = { ...this.snapshot(), time: this.pendingSeek ?? this.time.get() }
+          if (this.onDecodeError?.(snapshot)) {
+            // The browser pauses the broken video next; that must not hold back the new source.
+            if (!snapshot.paused) this.store.setState({ status: 'loading', waiting: true })
+            this.destroyHls()
+            return
+          }
+        }
+        // hls.js recovers on its own.
+        if (this.hls) return
         this.fail(MEDIA_ERRORS[code] ?? 'Playback failed.')
       }),
       on('enterpictureinpicture', () => this.store.setState({ pip: true })),
