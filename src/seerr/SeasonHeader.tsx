@@ -1,7 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
 import { leading, open } from '@/arr/state'
-import { Standing } from '@/components/Standing'
+import { HereCount, Standing } from '@/components/Standing'
 import { episodes } from '@/lib/format'
 import type { SeasonEntry } from '@/lib/seasons'
 import { colors, space } from '@/theme/tokens.stylex'
@@ -9,22 +9,26 @@ import { colors, space } from '@/theme/tokens.stylex'
 /**
  * The line over a season's episodes while some of it isn't here: how long it is, unless the
  * standing counts what's here out of that, and to the right where the rest stands, or the
- * caller's `request` when asking is what's left to do.
+ * caller's `request` when asking is what's left to do. Downloads have a button of their own.
  */
 export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?: ReactNode }) {
   const { standing, episodeCount, item } = entry
   if (!standing || leading(standing.counts) === 'here') return null
+  const downloading = leading(standing.counts) === 'downloading'
+  if (downloading && item && !standing.searches.length) return null
   return (
     <div {...stylex.props(styles.root)}>
       <p {...stylex.props(styles.meta)}>
+        {downloading && <HereCount standing={standing} />}
+        {downloading && !item && ' · '}
         {[
-          !standing.counts.here && episodeCount && episodes(episodeCount),
+          !downloading && !standing.counts.here && episodeCount && episodes(episodeCount),
           !item && 'Not in your library',
         ]
           .filter(Boolean)
           .join(' · ')}
       </p>
-      {open(standing) ? request : <Standing standing={standing} />}
+      {open(standing) ? request : !downloading && <Standing standing={standing} />}
     </div>
   )
 }

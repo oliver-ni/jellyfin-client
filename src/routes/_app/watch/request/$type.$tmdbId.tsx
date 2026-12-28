@@ -7,6 +7,7 @@ import { useStandings } from '@/arr/queries'
 import { open } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { DetailHero } from '@/components/DetailHero'
+import { DownloadsButton } from '@/components/Downloads'
 import { Notice } from '@/components/Notice'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { titleLink } from '@/lib/item-link'
@@ -92,6 +93,7 @@ function RequestPage() {
         genres={t.genres}
       >
         <HeroAction title={t} />
+        {t.type === 'tv' && <DownloadsButton show={t} />}
       </DetailHero>
 
       <m.div
