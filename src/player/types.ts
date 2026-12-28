@@ -1,7 +1,6 @@
 export interface AudioTrack {
   id: string
   label: string
-  language?: string
 }
 
 export type SubtitleKind =
@@ -15,13 +14,10 @@ export type SubtitleKind =
 export interface SubtitleTrack {
   id: string
   label: string
-  language?: string
   kind: SubtitleKind
   url?: string
   /** Extra font files to load for ASS rendering (embedded MKV attachments, etc). */
   fonts?: string[]
-  default?: boolean
-  forced?: boolean
 }
 
 export interface QualityOption {
@@ -40,12 +36,13 @@ export interface Segment {
   label: string
   /** `skip` jumps to `end`; `next` offers the next item (with autoplay countdown). */
   action: 'skip' | 'next'
+  /** Skipped without asking when the viewer has "Always skip intro" on. */
+  intro?: boolean
 }
 
 export interface NextItem {
   title: string
   subtitle?: string
-  image?: string
 }
 
 export interface Thumbnail {
@@ -56,8 +53,8 @@ export interface Thumbnail {
   height: number
 }
 
+/** What the media element loads; a new one reloads it. */
 export interface PlayerSource {
-  /** Changing this reloads the media element. */
   id: string
   url: string
   protocol: 'native' | 'hls'
@@ -65,16 +62,19 @@ export interface PlayerSource {
   startTime?: number
   /** Known duration, for transcodes where the element doesn't report one up front. */
   duration?: number
-  audioTracks: AudioTrack[]
-  subtitleTracks: SubtitleTrack[]
-  audioTrackId: string | null
-  subtitleTrackId: string | null
-  qualityOptions?: QualityOption[]
-  qualityId?: string | null
   /** Short description of how the media is being delivered, shown in the settings menu. */
   deliveryLabel?: string
-  /** CORS mode for the media element; required for canvas/VideoFrame access to cross-origin media. */
-  crossOrigin?: 'anonymous' | 'use-credentials'
+}
+
+/** The tracks and qualities on offer and the selected one of each, which the host owns. */
+export interface PlayerTracks {
+  audioTracks: AudioTrack[]
+  audioTrackId: string | null
+  subtitleTracks: SubtitleTrack[]
+  /** `null` when subtitles are off. */
+  subtitleTrackId: string | null
+  qualityOptions: QualityOption[]
+  qualityId: string | null
 }
 
 export interface PlaybackSnapshot {
@@ -82,8 +82,6 @@ export interface PlaybackSnapshot {
   paused: boolean
   muted: boolean
   volume: number
-  audioTrackId: string | null
-  subtitleTrackId: string | null
 }
 
-export type ProgressReason = 'start' | 'tick' | 'play' | 'pause' | 'seek' | 'unload'
+export type ProgressReason = 'tick' | 'play' | 'pause' | 'seek' | 'unload'

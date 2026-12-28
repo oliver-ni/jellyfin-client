@@ -1,30 +1,32 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, createFileRoute, notFound } from '@tanstack/react-router'
-import { Check, Prohibit } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
 import { useState } from 'react'
+import { useStandings } from '@/arr/queries'
+import { open } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { DetailHero } from '@/components/DetailHero'
-import { RequestButton } from '@/components/RequestButton'
+import { DownloadsButton } from '@/components/Downloads'
 import { Notice } from '@/components/Notice'
 import { SeasonTabs } from '@/components/SeasonTabs'
 import { titleLink } from '@/lib/item-link'
 import { fadeUp, stagger } from '@/lib/motion'
+import { itemFor, queries } from '@/lib/queries'
 import { defaultSeason, seasonEntries } from '@/lib/seasons'
+import { useRequiredSession } from '@/lib/session'
 import * as seerr from '@/seerr/api'
+import { Ask } from '@/seerr/Ask'
 import { Gate } from '@/seerr/Gate'
-import { AVAILABILITY_LABEL, MEDIA_TYPE_LABEL, progress, releaseNames } from '@/seerr/labels'
 import { MissingSeason } from '@/seerr/MissingSeason'
-import { Progress } from '@/components/Progress'
-import { requestTitle, seerrQueries, useSeerr } from '@/seerr/queries'
+import { Standing } from '@/components/Standing'
+import { seerrQueries, useSeerr } from '@/seerr/queries'
 import { detail } from '@/theme/detail'
-import { playPill } from '@/theme/media'
 import { space } from '@/theme/tokens.stylex'
 
 /**
- * A film or series the library lacks, as Seerr knows it. Titles Seerr has matched to a
- * library item send the visitor on to that item's page, which carries the request state.
+ * A film or series the library lacks, as TMDB lists it. A title Jellyfin has sends the visitor
+ * on to its page there.
  */
 export const Route = createFileRoute('/_app/watch/request/$type/$tmdbId')({
   params: {
@@ -49,6 +51,7 @@ export const Route = createFileRoute('/_app/watch/request/$type/$tmdbId')({
 function RequestPage() {
   const { type, tmdbId } = Route.useParams()
   const session = useSeerr()
+  const library = useQuery(queries.titleIds(useRequiredSession().userId))
   const title = useQuery({
     ...seerrQueries.title(type, tmdbId),
     enabled: session?.state === 'signedIn',
@@ -69,17 +72,18 @@ function RequestPage() {
   }
   if (!title.data) return <div {...stylex.props(detail.heroSkeleton)} />
   const t = title.data
-  if (t.jellyfinId) return <Navigate {...titleLink(t.jellyfinId, t.name)} replace />
+  const item = itemFor(library.data, { type, tmdbId })
+  if (item?.Id) return <Navigate {...titleLink(item.Id, t.name)} replace />
 
   return (
-    <article {...stylex.props(detail.page)}>
+    <article key={`${type}/${tmdbId}`} {...stylex.props(detail.page)}>
       <DetailHero
         backdrop={t.backdrop ? { url: t.backdrop } : null}
         tile={t.poster ? { url: t.poster } : null}
         title={t.name}
         tagline={t.tagline}
         meta={[
-          MEDIA_TYPE_LABEL[t.type],
+          seerr.MEDIA_TYPE_LABEL[t.type],
           t.year,
           t.type === 'movie'
             ? t.runtimeMinutes && `${t.runtimeMinutes} min`
@@ -89,6 +93,7 @@ function RequestPage() {
         genres={t.genres}
       >
         <HeroAction title={t} />
+        {t.type === 'tv' && <DownloadsButton show={t} />}
       </DetailHero>
 
       <m.div
@@ -117,55 +122,36 @@ function RequestPage() {
  * every open season, which each season's tab also offers on its own.
  */
 function HeroAction({ title }: { title: seerr.MovieDetails | seerr.TvDetails }) {
-  if (title.type === 'tv') {
-    const open = seerr.openSeasons(title).map((s) => s.number)
-    if (open.length === 0) return null
-    return (
-      <RequestButton request={() => requestTitle(title, open)} size="lg">
-        {open.length > 1
-          ? `Request all ${open.length} seasons`
-          : title.seasons.length > 1
-            ? `Request season ${open[0]}`
-            : 'Request'}
-      </RequestButton>
-    )
+  const standings = useStandings([title])
+  if (!standings) return null
+  if (title.type === 'movie') {
+    const film = standings(title, false)
+    return open(film) ? <Ask title={title} size="lg" /> : <Standing standing={film} size="lg" />
   }
-  if (seerr.requestable(title.availability)) {
-    return (
-      <RequestButton request={() => requestTitle(title, [])} size="lg">
-        Request
-      </RequestButton>
-    )
-  }
-  const download = progress(title.downloads)
-  if (download) {
-    return <Progress value={download} title={releaseNames(title.downloads)} size="lg" />
-  }
-  const label = AVAILABILITY_LABEL[title.availability]
-  if (!label) return null
+  const asking = title.seasons
+    .map((s) => s.number)
+    .filter((n) => open(standings(title, false, [n])))
+  if (asking.length === 0) return null
   return (
-    <span {...stylex.props(playPill.base, playPill.secondary)}>
-      {title.availability === 'blocklisted' ? (
-        <Prohibit size={16} weight="bold" />
-      ) : (
-        <Check size={16} weight="bold" />
-      )}
-      {label}
-    </span>
+    <Ask title={title} seasons={asking} size="lg">
+      {asking.length > 1
+        ? `Request all ${asking.length} seasons`
+        : title.seasons.length > 1
+          ? `Request season ${asking[0]}`
+          : 'Request'}
+    </Ask>
   )
 }
 
-/** Every season as a tab, each with its state and a request where Seerr still allows one. */
+/** Every season as a tab, each with where it stands and a request where one is left to make. */
 function Seasons({ title }: { title: seerr.TvDetails }) {
-  const entries = seasonEntries([], title)
+  const entries = seasonEntries([], title, useStandings([title]))
   const [selected, setSelected] = useState<number>()
   const active = defaultSeason(entries, selected)
   if (!active) return null
   return (
     <SeasonTabs entries={entries} selected={active} onSelect={setSelected}>
-      {(entry) =>
-        entry.kind === 'missing' && <MissingSeason title={entry.title} season={entry.season} />
-      }
+      {(entry) => <MissingSeason title={title} entry={entry} />}
     </SeasonTabs>
   )
 }

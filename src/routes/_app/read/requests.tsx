@@ -7,7 +7,7 @@ import { Card } from '@/components/Card'
 import { Notice } from '@/components/Notice'
 import { RequestGroups, RequestRow } from '@/components/RequestGroups'
 import { Gate } from '@/seerr/Gate'
-import { Progress } from '@/components/Progress'
+import { ProgressLine } from '@/components/Standing'
 import { TextField } from '@/components/TextField'
 import { useSeerr } from '@/seerr/queries'
 import { thumbnail } from '@/suwayomi/api'
@@ -43,22 +43,23 @@ function RequestList() {
   const requests = useQuery(suwayomiQueries.requests())
   const entries = (requests.data ?? []).map((m) => {
     const bar = mangaProgress(m)
+    const group = mangaGroup(m)
     return {
       key: String(m.id),
-      group: mangaGroup(m),
-      card: (
-        <Card
-          link={MANGA_LINK}
-          image={{ url: thumbnail(m.id) }}
-          name={m.title}
-          subtitle={chapters(m.chapters)}
-        />
-      ),
-      row: (
-        <RequestRow link={MANGA_LINK} poster={thumbnail(m.id)} name={m.title} meta={m.source}>
-          {bar ? <Progress value={bar} /> : 'Finding chapters'}
-        </RequestRow>
-      ),
+      group,
+      content:
+        group === 'here' ? (
+          <Card
+            link={MANGA_LINK}
+            image={{ url: thumbnail(m.id) }}
+            name={m.title}
+            subtitle={chapters(m.chapters)}
+          />
+        ) : (
+          <RequestRow link={MANGA_LINK} poster={thumbnail(m.id)} name={m.title} meta={m.source}>
+            {bar ? <ProgressLine {...bar} /> : 'Finding chapters'}
+          </RequestRow>
+        ),
     }
   })
 

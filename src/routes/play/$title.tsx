@@ -4,13 +4,15 @@ import { createFileRoute, notFound, redirect, useNavigate, useRouter } from '@ta
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { titleHead } from '@/brand'
-import { episodeCode } from '@/lib/format'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
 import { idFromHandle } from '@/lib/handle'
 import { itemLink, playLink } from '@/lib/item-link'
 import { invalidateUserData, queries } from '@/lib/queries'
 import {
+  audioIndexOf,
   AUTO_QUALITY,
   playbackQueries,
+  QUALITY_OPTIONS,
   reportProgress,
   reportStart,
   reportStopped,
@@ -24,7 +26,7 @@ import {
 } from '@/lib/playback'
 import { getSession, requireSession, useRequiredSession } from '@/lib/session'
 import { rememberedTracks, rememberTracks } from '@/lib/track-choice'
-import { Player, type PlaybackSnapshot, type PlayerSource, type ProgressReason } from '@/player'
+import { Player, type PlaybackSnapshot, type PlayerTracks, type ProgressReason } from '@/player'
 import { fonts } from '@/theme/tokens.stylex'
 
 export const Route = createFileRoute('/play/$title')({
@@ -71,6 +73,9 @@ function useBack(item: BaseItemDto | undefined) {
   }, [router, navigate, item])
 }
 
+/** The player's id for a server stream index; no stream (`null`, or `-1` for subtitles off) has none. */
+const trackId = (index: number | null) => (index === null || index < 0 ? null : String(index))
+
 interface ItemPlayerProps {
   item: BaseItemDto
   userId: string
@@ -79,7 +84,6 @@ interface ItemPlayerProps {
 
 function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   const itemId = item.Id ?? ''
-  const mediaSourceId = item.MediaSources?.[0]?.Id ?? undefined
   const navigate = useNavigate()
   const segments = useQuery(playbackQueries.segments(itemId))
   const nextEpisode = useQuery({
@@ -87,78 +91,84 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
     enabled: Boolean(item.SeriesId),
   })
 
-  // Server-side selection: changing any of these opens a new play session.
   const [selection, setSelection] = useState<PlaybackSelection>(() => ({
     ...rememberedTracks(item),
     qualityId: AUTO_QUALITY,
-    startTime: ticksToSeconds(item.UserData?.PlaybackPositionTicks),
   }))
-  // Client-rendered subtitle choice; `undefined` defers to the server's default.
-  const [subtitleId, setSubtitleId] = useState<string | null | undefined>(undefined)
+  // Where the next session starts from.
+  const [startTime, setStartTime] = useState(() =>
+    ticksToSeconds(item.UserData?.PlaybackPositionTicks),
+  )
   // The previous session keeps playing until the new one is ready.
   const negotiation = useQuery({
-    ...playbackQueries.session(itemId, mediaSourceId, userId, selection),
+    ...playbackQueries.session(item, userId, selection, startTime),
     placeholderData: keepPreviousData,
   })
   const session = negotiation.data ?? null
-  const error = negotiation.error?.message ?? null
+  // A track the server won't play must not make the episode unplayable: back to its own picks,
+  // the audio first.
+  const rejected =
+    negotiation.isError && (selection.audioIndex !== null || selection.subtitleIndex !== -1)
+  if (rejected) {
+    setSelection({
+      ...selection,
+      ...(selection.audioIndex === null ? { subtitleIndex: -1 } : { audioIndex: null }),
+    })
+  }
+  const error = rejected ? null : (negotiation.error?.message ?? null)
 
-  const source = useMemo<PlayerSource | null>(() => {
-    if (!session) return null
-    if (subtitleId === undefined) return session.source
-    return { ...session.source, subtitleTrackId: subtitleId }
-  }, [session, subtitleId])
+  const tracks = useMemo<PlayerTracks | null>(
+    () =>
+      session && {
+        audioTracks: session.audioTracks,
+        audioTrackId: trackId(audioIndexOf(session, selection)),
+        subtitleTracks: session.subtitleTracks,
+        subtitleTrackId: trackId(selection.subtitleIndex),
+        qualityOptions: QUALITY_OPTIONS,
+        qualityId: selection.qualityId,
+      },
+    [session, selection],
+  )
 
-  const onProgress = usePlaybackReporting(session, itemId)
+  const onProgress = usePlaybackReporting(session, selection, itemId)
 
-  const renegotiate = useCallback((patch: Partial<PlaybackSelection>, snap: PlaybackSnapshot) => {
-    setSubtitleId(undefined)
-    setSelection((prev) => ({
-      ...prev,
-      subtitleIndex: snap.subtitleTrackId !== null ? Number(snap.subtitleTrackId) : -1,
-      ...patch,
-      startTime: snap.time,
-    }))
+  const select = useCallback((patch: Partial<PlaybackSelection>, snap: PlaybackSnapshot) => {
+    setStartTime(snap.time)
+    setSelection((prev) => ({ ...prev, ...patch }))
   }, [])
 
   const onAudioChange = useCallback(
     (id: string, snap: PlaybackSnapshot) => {
-      const track = source?.audioTracks.find((t) => t.id === id)
+      const track = session?.audioTracks.find((t) => t.id === id)
       if (item.SeriesId && track) rememberTracks(item.SeriesId, { audio: track })
-      renegotiate({ audioIndex: Number(id) }, snap)
+      select({ audioIndex: Number(id) }, snap)
     },
-    [renegotiate, source, item.SeriesId],
+    [select, session, item.SeriesId],
   )
   const onQualityChange = useCallback(
-    (id: string, snap: PlaybackSnapshot) => renegotiate({ qualityId: id }, snap),
-    [renegotiate],
+    (id: string, snap: PlaybackSnapshot) => select({ qualityId: id }, snap),
+    [select],
   )
   const onSubtitleChange = useCallback(
     (id: string | null, snap: PlaybackSnapshot) => {
-      const tracks = source?.subtitleTracks ?? []
-      if (item.SeriesId) {
-        rememberTracks(item.SeriesId, { subtitle: tracks.find((t) => t.id === id) ?? null })
-      }
-      const kindOf = (trackId: string | null) => tracks.find((t) => t.id === trackId)?.kind
-      // Burned-in tracks (and leaving one) need the server to start a new stream.
-      if (kindOf(id) === 'source' || kindOf(snap.subtitleTrackId) === 'source') {
-        renegotiate({ subtitleIndex: id !== null ? Number(id) : -1 }, snap)
-      } else {
-        setSubtitleId(id)
-      }
+      const track = session?.subtitleTracks.find((t) => t.id === id) ?? null
+      if (item.SeriesId) rememberTracks(item.SeriesId, { subtitle: track })
+      select({ subtitleIndex: id !== null ? Number(id) : -1 }, snap)
     },
-    [renegotiate, source, item.SeriesId],
+    [select, session, item.SeriesId],
   )
 
-  const next = useMemo(() => toNextItem(nextEpisode.data), [nextEpisode.data])
+  const code = useEpisodeCode(item)
+  const nextCode = useEpisodeCode(nextEpisode.data)
+  const next = useMemo(() => toNextItem(nextEpisode.data, nextCode), [nextEpisode.data, nextCode])
   const onNext = useCallback(() => {
     const episode = nextEpisode.data
     if (episode) void navigate({ ...playLink(episode), replace: true })
   }, [navigate, nextEpisode.data])
 
   const playerSegments = useMemo(
-    () => toSegments(segments.data ?? [], source?.duration, Boolean(next)),
-    [segments.data, source?.duration, next],
+    () => toSegments(segments.data ?? [], session?.source.duration, Boolean(next)),
+    [segments.data, session, next],
   )
   const thumbnailAt = useMemo(
     () => (session ? trickplayThumbnailer(item, session.mediaSourceId) : undefined),
@@ -166,12 +176,12 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   )
 
   if (error) return <Fallback message={error} onBack={onBack} />
-  if (!source) return <Fallback />
+  if (!session || !tracks) return <Fallback />
 
   const isEpisode = item.Type === 'Episode'
   const title = isEpisode ? item.SeriesName : item.Name
   const subtitle = isEpisode
-    ? [episodeCode(item), item.Name].filter(Boolean).join(' · ')
+    ? [code, item.Name].filter(Boolean).join(' · ')
     : item.ProductionYear
       ? String(item.ProductionYear)
       : undefined
@@ -179,7 +189,8 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
   return (
     <div {...stylex.props(styles.page)}>
       <Player
-        source={source}
+        source={session.source}
+        tracks={tracks}
         title={title}
         subtitle={subtitle}
         segments={playerSegments}
@@ -201,14 +212,18 @@ function ItemPlayer({ item, userId, onBack }: ItemPlayerProps) {
  * Reports start / progress / stop for whichever session is current, including a final stop when
  * the tab closes (which skips React cleanup). Refs, so the player's callback identity is stable.
  */
-function usePlaybackReporting(session: PlaybackSession | null, itemId: string) {
+function usePlaybackReporting(
+  session: PlaybackSession | null,
+  selection: PlaybackSelection,
+  itemId: string,
+) {
   const queryClient = useQueryClient()
-  const sessionRef = useRef(session)
+  const latest = useRef({ session, selection })
   const startedFor = useRef<string | null>(null)
   const lastSnapshot = useRef<PlaybackSnapshot | null>(null)
   useEffect(() => {
-    sessionRef.current = session
-  }, [session])
+    latest.current = { session, selection }
+  }, [session, selection])
 
   const stop = useCallback(
     (s: PlaybackSession, snap: PlaybackSnapshot) => {
@@ -221,7 +236,8 @@ function usePlaybackReporting(session: PlaybackSession | null, itemId: string) {
 
   useEffect(() => {
     const flush = () => {
-      if (sessionRef.current && lastSnapshot.current) stop(sessionRef.current, lastSnapshot.current)
+      const s = latest.current.session
+      if (s && lastSnapshot.current) stop(s, lastSnapshot.current)
     }
     window.addEventListener('pagehide', flush)
     return () => window.removeEventListener('pagehide', flush)
@@ -229,14 +245,14 @@ function usePlaybackReporting(session: PlaybackSession | null, itemId: string) {
 
   return useCallback(
     (snap: PlaybackSnapshot, reason: ProgressReason) => {
-      const s = sessionRef.current
+      const { session: s, selection } = latest.current
       if (!s) return
       lastSnapshot.current = snap
       if (reason === 'unload') stop(s, snap)
       else if (startedFor.current !== s.playSessionId) {
         startedFor.current = s.playSessionId
-        void reportStart(s, itemId, snap)
-      } else void reportProgress(s, itemId, snap)
+        void reportStart(s, selection, itemId, snap)
+      } else void reportProgress(s, selection, itemId, snap)
     },
     [itemId, stop],
   )

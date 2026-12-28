@@ -10,9 +10,14 @@ import {
   getSimilarItemsOptions,
   getUserViewsOptions,
 } from '@/api/gen/@tanstack/react-query.gen'
-import type { ImageType, ItemFields } from '@/api/gen/types.gen'
+import type { BaseItemDto, ImageType, ItemFields } from '@/api/gen/types.gen'
+import type { Title } from '@/seerr/api'
 
-export const CARD_FIELDS: ItemFields[] = ['PrimaryImageAspectRatio', 'MediaSourceCount']
+export const CARD_FIELDS: ItemFields[] = [
+  'PrimaryImageAspectRatio',
+  'MediaSourceCount',
+  'ProviderIds',
+]
 const HERO_FIELDS: ItemFields[] = [...CARD_FIELDS, 'Overview', 'Genres']
 const EPISODE_FIELDS: ItemFields[] = [...CARD_FIELDS, 'Overview', 'MediaStreams']
 const HERO_IMAGES: ImageType[] = ['Primary', 'Backdrop', 'Thumb', 'Logo']
@@ -40,6 +45,16 @@ export function invalidateUserData(queryClient: QueryClient) {
       isQuery(q.queryKey, /^get(Item|ResumeItems|NextUp|LatestMedia|Episodes|Seasons|Items)$/),
   })
 }
+
+/** The library's item for a TMDB title, from what `titleIds` answers. */
+export const itemFor = (
+  library: { Items?: BaseItemDto[] | null } | undefined,
+  { type, tmdbId }: Pick<Title, 'type' | 'tmdbId'>,
+) =>
+  library?.Items?.find(
+    (i) =>
+      i.Type === (type === 'tv' ? 'Series' : 'Movie') && Number(i.ProviderIds?.Tmdb) === tmdbId,
+  )
 
 export const queries = {
   views: (userId: string) => getUserViewsOptions({ query: { userId } }),
@@ -73,11 +88,31 @@ export const queries = {
       path: { seriesId },
       query: { userId, fields: [...CARD_FIELDS, 'ChildCount'], enableImageTypes: CARD_IMAGES },
     }),
-  episodes: (userId: string, seriesId: string, seasonId: string) =>
+  episodes: (userId: string, seriesId: string, seasonId?: string) =>
     getEpisodesOptions({
       path: { seriesId },
-      query: { userId, seasonId, fields: EPISODE_FIELDS, enableImageTypes: CARD_IMAGES },
+      query: {
+        userId,
+        seasonId,
+        fields: seasonId ? EPISODE_FIELDS : [...CARD_FIELDS, 'Overview'],
+        enableImageTypes: CARD_IMAGES,
+      },
     }),
+  /** Every film's and show's external ids and nothing else. */
+  titleIds: (userId: string) => ({
+    ...getItemsOptions({
+      query: {
+        userId,
+        recursive: true,
+        includeItemTypes: ['Movie', 'Series'],
+        fields: ['ProviderIds'],
+        enableImages: false,
+        enableUserData: false,
+        enableTotalRecordCount: false,
+      },
+    }),
+    staleTime: 5 * 60_000,
+  }),
   search: (userId: string, searchTerm: string) =>
     getItemsOptions({
       query: {

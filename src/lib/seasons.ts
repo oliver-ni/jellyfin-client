@@ -1,45 +1,45 @@
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { incoming, type Season, type TvDetails } from '@/seerr/api'
+import type { useStandings } from '@/arr/queries'
+import type { Standing } from '@/arr/state'
+import type { TvDetails } from '@/seerr/api'
 
 /**
- * A series' seasons as one list keyed by season number: those in the library, each with
- * Seerr's view of it when Seerr tracks it, and those only Seerr knows about, which can be
- * requested.
+ * One of a series' seasons: Jellyfin's `item` when the library has it, TMDB's `episodeCount` and
+ * where it stands when Seerr is connected.
  */
-export type SeasonEntry =
-  | { number: number; kind: 'library'; item: BaseItemDto; season: Season | null }
-  | { number: number; kind: 'missing'; title: TvDetails; season: Season }
+export interface SeasonEntry {
+  number: number
+  name: string
+  item?: BaseItemDto
+  episodeCount?: number
+  standing?: Standing
+}
 
+/** The library's seasons and the ones TMDB lists besides, specials last. */
 export function seasonEntries(
   library: readonly BaseItemDto[],
   title: TvDetails | null,
+  standings: ReturnType<typeof useStandings>,
 ): SeasonEntry[] {
-  const known = new Map(title?.seasons.map((s) => [s.number, s]))
-  const owned = library.map((item): SeasonEntry => {
-    const number = item.IndexNumber ?? 0
-    return { number, kind: 'library', item, season: known.get(number) ?? null }
-  })
-  for (const s of owned) known.delete(s.number)
-  const missing = title
-    ? [...known.values()]
-        .filter((s) => s.availability !== 'available')
-        .map((season): SeasonEntry => ({ number: season.number, kind: 'missing', title, season }))
-    : []
-
-  // Specials (season 0) last.
-  return [...owned, ...missing].sort((a, b) => {
-    if ((a.number === 0) !== (b.number === 0)) return a.number === 0 ? 1 : -1
-    return a.number - b.number
-  })
+  const items = new Map(library.map((item) => [item.IndexNumber ?? 0, item]))
+  const listed = new Map(title?.seasons.map((s) => [s.number, s]))
+  return [...new Set([...items.keys(), ...listed.keys()])]
+    .sort((a, b) => (a === 0 ? 1 : b === 0 ? -1 : a - b))
+    .map((number) => {
+      const item = items.get(number)
+      return {
+        number,
+        name: item?.Name ?? listed.get(number)?.name ?? `Season ${number}`,
+        item,
+        episodeCount: listed.get(number)?.episodeCount,
+        standing: title ? standings?.(title, item !== undefined, [number]) : undefined,
+      }
+    })
 }
-
-/** Seerr's season when it still has news on this one: not here at all, or on its way. */
-export const newsFor = (e: SeasonEntry): Season | null =>
-  e.kind === 'missing' || (e.season && incoming(e.season.availability)) ? e.season : null
 
 const unplayed = (item: BaseItemDto) => item.UserData?.UnplayedItemCount ?? 0
 
 export const defaultSeason = (entries: SeasonEntry[], number: number | undefined) =>
   entries.find((e) => e.number === number) ??
-  entries.find((e) => e.kind === 'library' && unplayed(e.item) > 0) ??
+  entries.find((e) => e.item && unplayed(e.item) > 0) ??
   entries[0]

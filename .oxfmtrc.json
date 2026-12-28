@@ -3,5 +3,5 @@
   "semi": false,
   "singleQuote": true,
   "printWidth": 100,
-  "ignorePatterns": ["src/api/gen/**", "src/routeTree.gen.ts", "api/openapi.json"]
+  "ignorePatterns": ["src/api/gen/**", "src/routeTree.gen.ts"]
 }

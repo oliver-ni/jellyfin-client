@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { MagnifyingGlass } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
@@ -17,12 +17,14 @@ import {
   Text,
 } from 'react-aria-components'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { episodeCode, itemKindLabel } from '@/lib/format'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
+import { itemKindLabel } from '@/lib/format'
 import { itemImage } from '@/lib/images'
-import { itemLink } from '@/lib/item-link'
-import { queries } from '@/lib/queries'
-import type { Title } from '@/seerr/api'
-import { AVAILABILITY_LABEL, MEDIA_TYPE_LABEL } from '@/seerr/labels'
+import { itemLink, requestLink } from '@/lib/item-link'
+import { itemFor, queries } from '@/lib/queries'
+import { useStandings } from '@/arr/queries'
+import { leading, STATE_LABEL } from '@/arr/state'
+import { canViewAllRequests, MEDIA_TYPE_LABEL, titleKey, type Title } from '@/seerr/api'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
 import { glass, overlay } from '@/theme/glass'
 import { text } from '@/theme/text'
@@ -57,20 +59,18 @@ function rank(items: readonly BaseItemDto[], query: string): BaseItemDto[] {
   return [...items].sort((a, b) => score(a) - score(b))
 }
 
-function subtitle(item: BaseItemDto): string {
+function subtitle(item: BaseItemDto, code: string | null): string {
   if (item.Type === 'Episode') {
-    return [item.SeriesName, episodeCode(item)].filter(Boolean).join(' · ')
+    return [item.SeriesName, code].filter(Boolean).join(' · ')
   }
   return [itemKindLabel(item), item.ProductionYear].filter(Boolean).join(' · ')
 }
 
-const titleKey = (t: Title) => `${t.type}/${t.tmdbId}`
-
 /**
  * Global search, opened with `/` or the header's search capsule, over the library and then what
  * it lacks. Jellyfin results navigate to the item; with Seerr signed in, titles the library lacks
- * follow in a second section and open their request page. Seerr titles already matched to a
- * library item are left to the library results, whose series page carries the missing seasons.
+ * follow in a second section and open their request page. Titles Seerr finds that the library
+ * does have join the library results, whose series page carries the missing seasons.
  */
 export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPaletteProps) {
   const navigate = useNavigate()
@@ -92,14 +92,31 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
     placeholderData: keepPreviousData,
   })
 
-  const items = query ? rank(library.data?.Items ?? [], query) : []
-  const titles = query
-    ? (discover.data ?? [])
-        .filter((t) => !t.jellyfinId && t.availability !== 'available')
-        .slice(0, MAX_TITLES)
-    : []
+  const owned = useQuery({ ...queries.titleIds(userId), enabled: enabled && signedIn })
+  const inLibrary = (t: Title) => itemFor(owned.data, t)
+
+  // Seerr also knows titles by their other names, which Jellyfin's search misses. Each is loaded on
+  // its own because Jellyfin's list endpoint skips library access for explicit ids.
+  const found = library.data?.Items ?? []
+  const otherIds = new Set((discover.data ?? []).flatMap((t) => inLibrary(t)?.Id ?? []))
+  for (const it of found) otherIds.delete(it.Id ?? '')
+  const others = useQueries({
+    queries: [...otherIds].map((id) => ({
+      ...queries.item(userId, id),
+      enabled: enabled && signedIn && library.isSuccess,
+      retry: false,
+    })),
+    combine: (results) => ({
+      items: results.flatMap((r) => (r.isSuccess ? [r.data] : [])),
+      isFetching: results.some((r) => r.isFetching),
+    }),
+  })
+
+  const items = query ? rank([...found, ...others.items], query) : []
+  const titles =
+    query && signedIn ? (discover.data ?? []).filter((t) => !inLibrary(t)).slice(0, MAX_TITLES) : []
   const empty = items.length === 0 && titles.length === 0
-  const fetching = library.isFetching || discover.isFetching
+  const fetching = library.isFetching || discover.isFetching || others.isFetching
 
   const open = (next: boolean) => {
     onOpenChange(next)
@@ -149,11 +166,7 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
                 if (!item && !title) return
                 open(false)
                 if (item) void navigate(itemLink(item))
-                if (title)
-                  void navigate({
-                    to: '/watch/request/$type/$tmdbId',
-                    params: { type: title.type, tmdbId: title.tmdbId },
-                  })
+                if (title) void navigate(requestLink(title))
               }}
               {...stylex.props(styles.list, !empty && styles.listOpen)}
             >
@@ -185,6 +198,7 @@ export function SearchPalette({ userId, isOpen, onOpenChange }: SearchPalettePro
 
 function ItemResult({ item }: { item: BaseItemDto }) {
   const image = itemImage(item, 'Primary', THUMB_W * 2)
+  const code = useEpisodeCode(item)
   const landscape = item.Type === 'Episode'
   return (
     <ListBoxItem id={item.Id ?? ''} textValue={item.Name ?? ''} {...stylex.props(styles.item)}>
@@ -200,14 +214,33 @@ function ItemResult({ item }: { item: BaseItemDto }) {
           {item.Name}
         </Text>
         <Text slot="description" {...stylex.props(text.ellipsis, styles.meta)}>
-          {subtitle(item)}
+          {subtitle(item, code)}
         </Text>
       </span>
     </ListBoxItem>
   )
 }
 
+/** Where a title the library lacks stands, in the words Requests groups by; nothing if unasked. */
+function useStateLabel(title: Title) {
+  const seerr = useSeerr()
+  const user = seerr?.state === 'signedIn' ? seerr.user : undefined
+  const requests = useQuery({
+    ...seerrQueries.requests(user && canViewAllRequests(user) ? undefined : user?.id),
+    enabled: !!user,
+  })
+  const asked = {
+    ...title,
+    requests: (requests.data ?? []).filter((r) => titleKey(r) === titleKey(title)),
+  }
+  const standing = useStandings([asked])?.(asked, false)
+  if (title.blocklisted) return 'Unavailable'
+  const state = standing && leading(standing.counts)
+  return state && state !== 'absent' ? STATE_LABEL[state] : null
+}
+
 function TitleResult({ title }: { title: Title }) {
+  const state = useStateLabel(title)
   return (
     <ListBoxItem id={titleKey(title)} textValue={title.name} {...stylex.props(styles.item)}>
       <BlurImage
@@ -221,9 +254,7 @@ function TitleResult({ title }: { title: Title }) {
           {title.name}
         </Text>
         <Text slot="description" {...stylex.props(text.ellipsis, styles.meta)}>
-          {[MEDIA_TYPE_LABEL[title.type], title.year, AVAILABILITY_LABEL[title.availability]]
-            .filter(Boolean)
-            .join(' · ')}
+          {[MEDIA_TYPE_LABEL[title.type], title.year, state].filter(Boolean).join(' · ')}
         </Text>
       </span>
     </ListBoxItem>

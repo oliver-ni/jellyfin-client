@@ -11,22 +11,15 @@ import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 export interface TextFieldProps extends Omit<AriaTextFieldProps, 'className' | 'style'> {
   label: string
   placeholder?: string
-  errorMessage?: string
   autoFocus?: boolean
 }
 
-export function TextField({
-  label,
-  placeholder,
-  errorMessage,
-  autoFocus,
-  ...props
-}: TextFieldProps) {
+export function TextField({ label, placeholder, autoFocus, ...props }: TextFieldProps) {
   return (
     <AriaTextField {...props} {...stylex.props(styles.field)}>
       <Label {...stylex.props(styles.label)}>{label}</Label>
       <Input placeholder={placeholder} autoFocus={autoFocus} {...stylex.props(styles.input)} />
-      <FieldError {...stylex.props(styles.error)}>{errorMessage}</FieldError>
+      <FieldError {...stylex.props(styles.error)} />
     </AriaTextField>
   )
 }

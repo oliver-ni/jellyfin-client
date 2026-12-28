@@ -9,7 +9,7 @@ import {
   SelectValue,
   type Key,
 } from 'react-aria-components'
-import { colors } from '@/theme/tokens.stylex'
+import { colors, space } from '@/theme/tokens.stylex'
 import { focus } from '@/theme/focus'
 import { glass, overlay } from '@/theme/glass'
 import { menu } from '@/theme/menu'
@@ -27,6 +27,18 @@ export interface SelectProps<K extends Key> {
   value: K
   options: readonly SelectOption<K>[]
   onChange: (key: K) => void
+}
+
+// Select preserves its collection between opens, so restored focus may not scroll again.
+function revealInitialOption(list: HTMLDivElement | null) {
+  if (!list) return
+  requestAnimationFrame(() => {
+    if (!list.isConnected) return
+    const option =
+      list.querySelector<HTMLElement>('[role="option"][data-focused]') ??
+      list.querySelector<HTMLElement>('[role="option"][aria-selected="true"]')
+    option?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
 }
 
 /** Compact text-style dropdown ("Sort  Recently added ⌄") for toolbars. */
@@ -54,9 +66,14 @@ export function Select<K extends Key>({
       <Popover
         placement="bottom start"
         offset={6}
-        {...stylex.props(glass.panel, overlay.popover, menu.popover)}
+        maxHeight={360}
+        {...stylex.props(glass.panel, overlay.popover, menu.popover, styles.popover)}
       >
-        <ListBox items={options} {...stylex.props(menu.list)}>
+        <ListBox
+          ref={revealInitialOption}
+          items={options}
+          {...stylex.props(menu.list, styles.list)}
+        >
           {(opt) => (
             <ListBoxItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
               {({ isSelected }) => (
@@ -76,6 +93,16 @@ export function Select<K extends Key>({
 }
 
 const styles = stylex.create({
+  popover: {
+    padding: 0,
+    overflowY: 'hidden',
+  },
+  // React Aria uses the listbox's viewport for Page Up/Down navigation.
+  list: {
+    maxHeight: 'inherit',
+    overflowY: 'auto',
+    padding: space.xs,
+  },
   root: {
     display: 'inline-flex',
   },

@@ -26,10 +26,6 @@ export function episodeCode(item: BaseItemDto): string | null {
   return s != null && e != null ? `S${s} E${e}` : null
 }
 
-export function episodeLabel(item: BaseItemDto): string {
-  return [episodeCode(item)?.replace(' ', ':'), item.Name].filter(Boolean).join(' · ')
-}
-
 export function itemKindLabel(item: BaseItemDto): string | null {
   switch (item.Type) {
     case 'Movie':
@@ -67,15 +63,31 @@ export function timeAgo(iso: string, now = new Date()): string {
   return formatDate(iso) ?? ''
 }
 
-const languageNames =
-  typeof Intl !== 'undefined' && 'DisplayNames' in Intl
-    ? new Intl.DisplayNames(undefined, { type: 'language', fallback: 'none' })
-    : null
+export const episodes = (n: number) => `${n} ${n === 1 ? 'episode' : 'episodes'}`
+
+/** Sonarr's and Radarr's `D.HH:MM:SS` estimate, in minutes. */
+function minutesLeft(estimate: string): number {
+  const [s = 0, min = 0, h = 0, d = 0] = estimate.split(/[.:]/).map(Number).reverse()
+  return d * 1440 + h * 60 + min + (s >= 30 ? 1 : 0)
+}
+
+/** The longest of some downloads' estimates as `1h 12m left`, or `null` when none has one. */
+export function timeLeft(estimates: (string | null | undefined)[]): string | null {
+  const known = estimates.flatMap((e) => (e ? [minutesLeft(e)] : []))
+  if (known.length === 0) return null
+  const minutes = Math.max(...known)
+  if (minutes < 1) return 'under a minute left'
+  const [d, h, min] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60]
+  const parts = d ? [`${d}d`, `${h}h`] : h ? [`${h}h`, `${min}m`] : [`${min}m`]
+  return `${parts.join(' ')} left`
+}
+
+const languageNames = new Intl.DisplayNames(undefined, { type: 'language', fallback: 'none' })
 
 export function languageName(code: string | null | undefined): string | null {
   if (!code || code === 'und') return null
   try {
-    return languageNames?.of(code) ?? code
+    return languageNames.of(code) ?? code
   } catch {
     return code
   }
@@ -167,17 +179,10 @@ export function unique<T>(xs: readonly (T | null | undefined)[]): T[] {
 /** Overviews from some metadata providers contain HTML; flatten to plain text with newlines. */
 export function plainText(html: string | null | undefined): string | null {
   if (!html) return null
-  const text = html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>\s*<p[^>]*>/gi, '\n\n')
-    .replace(/<[^>]+>/g, '')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, ' ')
-    .trim()
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  for (const br of body.querySelectorAll('br')) br.replaceWith('\n')
+  for (const p of body.querySelectorAll('p + p')) p.prepend('\n\n')
+  const text = body.textContent.replace(/\n\s*\n/g, '\n\n').trim()
   return text || null
 }
 
@@ -195,4 +200,14 @@ export function trackLabel(s: MediaStream): string {
     .split(/[^a-z0-9.]+/)
     .some((w) => w && !known.includes(w))
   return novel && tech ? `${title} · ${tech}` : novel ? title : tech
+}
+
+/** An item's video, audio and subtitle streams as shown in its facts. */
+export function streamLabels(item: BaseItemDto) {
+  const of = (type: string) => (item.MediaStreams ?? []).filter((s) => s.Type === type)
+  return {
+    video: of('Video').map(videoStreamLabel)[0],
+    audio: unique(of('Audio').map(audioStreamLabel)),
+    subtitles: unique(of('Subtitle').map((s) => languageName(s.Language) ?? s.Title)),
+  }
 }

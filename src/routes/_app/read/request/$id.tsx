@@ -1,14 +1,14 @@
 import * as stylex from '@stylexjs/stylex'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound } from '@tanstack/react-router'
-import { Check } from '@phosphor-icons/react'
+import { Check, Plus } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
 import { useState } from 'react'
 import { titleHead } from '@/brand'
 import { DetailHero } from '@/components/DetailHero'
 import { Notice } from '@/components/Notice'
 import { Select } from '@/components/Select'
-import { RequestButton } from '@/components/RequestButton'
+import { Button } from '@/components/Button'
 import { fadeUp, stagger } from '@/lib/motion'
 import { Gate } from '@/seerr/Gate'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
@@ -17,6 +17,7 @@ import { MANGA_STATUS_LABEL, chapters } from '@/suwayomi/labels'
 import { requestManga, suwayomiQueries } from '@/suwayomi/queries'
 import { detail } from '@/theme/detail'
 import { playPill } from '@/theme/media'
+import { colors } from '@/theme/tokens.stylex'
 
 /** A manga on one of the request service's sources, with a request for the whole series. */
 export const Route = createFileRoute('/_app/read/request/$id')({
@@ -60,6 +61,7 @@ function MangaRequestPage() {
 
 function Details({ manga: t }: { manga: MangaDetails }) {
   const [group, setGroup] = useState(t.groups[0]?.name)
+  const request = useMutation({ mutationFn: () => requestManga(t.id, group) })
 
   return (
     <article {...stylex.props(detail.page)}>
@@ -86,9 +88,21 @@ function Details({ manga: t }: { manga: MangaDetails }) {
           </span>
         ) : (
           <>
-            <RequestButton request={() => requestManga(t.id, group)} size="lg">
-              Request
-            </RequestButton>
+            <Button
+              variant="primary"
+              size="lg"
+              style={playPill.base}
+              isPending={request.isPending}
+              onPress={() => request.mutate()}
+            >
+              <Plus size={18} weight="bold" />
+              {request.isPending ? 'Requesting…' : 'Request'}
+            </Button>
+            {request.isError && (
+              <span role="alert" {...stylex.props(styles.error)}>
+                {request.error.message}
+              </span>
+            )}
             {t.groups.length > 1 && (
               <Select
                 label="Translation"
@@ -120,3 +134,5 @@ function Details({ manga: t }: { manga: MangaDetails }) {
     </article>
   )
 }
+
+const styles = stylex.create({ error: { fontSize: 13, color: colors.danger } })

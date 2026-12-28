@@ -22,6 +22,7 @@ import type {
   NextItem,
   PlaybackSnapshot,
   PlayerSource,
+  PlayerTracks,
   ProgressReason,
   Segment,
   Thumbnail,
@@ -29,14 +30,13 @@ import type {
 
 export interface PlayerProps {
   source: PlayerSource
+  tracks: PlayerTracks
   title?: ReactNode
   subtitle?: ReactNode
   segments?: Segment[]
   next?: NextItem | null
   /** Preview frame for a playhead position, used by the scrubber tooltip. */
   thumbnailAt?: (time: number) => Thumbnail | null
-  /** Seconds between `onProgress` ticks while playing. */
-  progressInterval?: number
   onBack?: () => void
   onNext?: () => void
   onAudioChange?: (id: string, snapshot: PlaybackSnapshot) => void
@@ -44,28 +44,24 @@ export interface PlayerProps {
   onSubtitleChange?: (id: string | null, snapshot: PlaybackSnapshot) => void
   onQualityChange?: (id: string, snapshot: PlaybackSnapshot) => void
   onProgress?: (snapshot: PlaybackSnapshot, reason: ProgressReason) => void
-  onEnded?: () => void
-  onError?: (message: string) => void
   /** Extra StyleX styles for the outer element (theme overrides, sizing). */
   style?: stylex.StyleXStyles
 }
 
 export function Player({
   source,
+  tracks,
   title,
   subtitle,
   segments,
   next,
   thumbnailAt,
-  progressInterval = 10,
   onBack,
   onNext,
   onAudioChange,
   onSubtitleChange,
   onQualityChange,
   onProgress,
-  onEnded,
-  onError,
   style,
 }: PlayerProps) {
   const container = useRef<HTMLDivElement>(null)
@@ -75,11 +71,11 @@ export function Player({
     const prefs = usePlayerPrefs.getState()
     return createPlayerStore({ volume: prefs.volume, muted: prefs.muted, rate: prefs.rate })
   })
-  const [engine] = useState(() => new PlayerEngine(store, time, progressInterval))
+  const [engine] = useState(() => new PlayerEngine(store, time))
 
   useEffect(() => {
-    engine.setCallbacks({ onProgress, onEnded, onError })
-  }, [engine, onProgress, onEnded, onError])
+    engine.setOnProgress(onProgress)
+  }, [engine, onProgress])
 
   useEffect(() => {
     const video = videoRef.current
@@ -89,16 +85,10 @@ export function Player({
     return () => engine.destroy()
   }, [engine])
 
-  // Only a new media URL reloads the element; track/metadata changes are adopted in place.
-  const sourceRef = useRef(source)
   useEffect(() => {
-    sourceRef.current = source
-    engine.updateSource(source)
-  }, [engine, source])
-  useEffect(() => {
-    void engine.load(sourceRef.current)
+    void engine.load(source)
     return () => engine.unload()
-  }, [engine, source.id, source.url])
+  }, [engine, source])
 
   // Persist volume/mute/rate as they change.
   useEffect(
@@ -115,7 +105,7 @@ export function Player({
   const revealing = useRef(false)
 
   useFullscreenState(container, store)
-  useSegments(store, segments)
+  useSegments(engine, store, segments)
   const { handlers, hidden } = useControlsVisibility(store)
   useKeyboard(engine, store, container, {
     onBack,
@@ -123,8 +113,8 @@ export function Player({
   })
 
   const ctx = useMemo<PlayerContextValue>(
-    () => ({ store, engine, time, source, container }),
-    [store, engine, time, source],
+    () => ({ store, engine, time, source, tracks, container }),
+    [store, engine, time, source, tracks],
   )
 
   return (

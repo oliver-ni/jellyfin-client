@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { fadeUp, stagger } from '@/lib/motion'
 import { railMarker } from '@/theme/markers.stylex'
 import { focus } from '@/theme/focus'
+import { heading } from '@/theme/text'
 import { colors, motion, radii, sizes, space } from '@/theme/tokens.stylex'
 
 export interface RailProps {
@@ -51,11 +52,11 @@ export function Rail({ title, link, children }: RailProps) {
       <m.header variants={fadeUp} {...stylex.props(styles.header)}>
         {link ? (
           <Link {...link} {...stylex.props(focus.ring, styles.titleLink)}>
-            <h2 {...stylex.props(styles.title)}>{title}</h2>
+            <h2 {...stylex.props(heading.section)}>{title}</h2>
             <CaretRight size={16} {...stylex.props(styles.titleChevron)} />
           </Link>
         ) : (
-          <h2 {...stylex.props(styles.title)}>{title}</h2>
+          <h2 {...stylex.props(heading.section)}>{title}</h2>
         )}
         <div
           {...stylex.props(
@@ -109,12 +110,6 @@ const styles = stylex.create({
     color: colors.text,
     borderRadius: radii.sm,
     outlineOffset: 4,
-  },
-  title: {
-    fontSize: 17,
-    fontWeight: 600,
-    letterSpacing: '-0.01em',
-    color: colors.text,
   },
   titleChevron: {
     color: colors.textFaint,

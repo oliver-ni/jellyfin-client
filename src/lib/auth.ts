@@ -33,27 +33,19 @@ export interface Server {
 
 export async function probeServer(input: string): Promise<Server> {
   const serverUrl = normalizeServerUrl(input)
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 8000)
-  try {
-    const { data, response } = await getPublicSystemInfo({
-      baseUrl: serverUrl,
-      signal: controller.signal,
-    })
-    if (data?.Id) {
-      return { serverUrl, serverName: data.ServerName ?? serverUrl, serverId: data.Id }
-    }
-    const status = response?.status
-    throw new AuthError(
-      status
-        ? `Server responded with ${status}`
-        : controller.signal.aborted
-          ? 'Timed out connecting to server'
-          : 'Could not reach server (check the URL and CORS)',
-    )
-  } finally {
-    clearTimeout(timeout)
+  const signal = AbortSignal.timeout(8000)
+  const { data, response } = await getPublicSystemInfo({ baseUrl: serverUrl, signal })
+  if (data?.Id) {
+    return { serverUrl, serverName: data.ServerName ?? serverUrl, serverId: data.Id }
   }
+  const status = response?.status
+  throw new AuthError(
+    status
+      ? `Server responded with ${status}`
+      : signal.aborted
+        ? 'Timed out connecting to server'
+        : 'Could not reach server (check the URL and CORS)',
+  )
 }
 
 async function startSession(

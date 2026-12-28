@@ -9,7 +9,6 @@ import {
   Play,
   SkipForward,
   SlidersHorizontal,
-  Subtitles,
   Waveform,
 } from '@phosphor-icons/react'
 import { motion as m } from 'motion/react'
@@ -21,8 +20,9 @@ import { usePlayerPrefs } from '../store'
 import { player } from '../tokens.stylex'
 import type { NextItem, Segment, Thumbnail } from '../types'
 import { ControlButton } from './ControlButton'
-import { NONE_KEY, OptionSection, PlayerMenuList, PlayerMenuTrigger, ToggleSection } from './Menus'
+import { OptionSection, PlayerMenuList, PlayerMenuTrigger, ToggleSection } from './Menus'
 import { Scrubber } from './Scrubber'
+import { SubtitleMenu } from './SubtitleMenu'
 import { VolumeControl } from './VolumeControl'
 
 export interface ControlsProps {
@@ -36,11 +36,6 @@ export interface ControlsProps {
 }
 
 const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
-const SUBTITLE_SIZES = [
-  { id: '0.85', label: 'Small' },
-  { id: '1', label: 'Default' },
-  { id: '1.25', label: 'Large' },
-]
 
 export function Controls({
   segments,
@@ -51,7 +46,7 @@ export function Controls({
   onSubtitleChange,
   onQualityChange,
 }: ControlsProps) {
-  const { engine, store, source, container } = usePlayerContext()
+  const { engine, store, source, tracks, container } = usePlayerContext()
   const visible = usePlayerState((s) => s.controlsVisible)
   const paused = usePlayerState((s) => s.paused)
   const currentTime = usePlayerState((s) => s.currentTime)
@@ -59,10 +54,7 @@ export function Controls({
   const fullscreen = usePlayerState((s) => s.fullscreen)
   const pip = usePlayerState((s) => s.pip)
   const rate = usePlayerState((s) => s.rate)
-  const audioTrackId = usePlayerState((s) => s.audioTrackId)
-  const subtitleTrackId = usePlayerState((s) => s.subtitleTrackId)
   const prefs = usePlayerPrefs()
-  const subtitleKind = source.subtitleTracks.find((t) => t.id === subtitleTrackId)?.kind
 
   const pipSupported = typeof document !== 'undefined' && 'pictureInPictureEnabled' in document
   const hasHours = duration >= 3600
@@ -116,15 +108,15 @@ export function Controls({
         </div>
 
         <div {...stylex.props(styles.group)}>
-          {source.audioTracks.length > 1 && (
+          {tracks.audioTracks.length > 1 && (
             <PlayerMenuTrigger
               id="audio"
               menu={
                 <PlayerMenuList label="Audio">
                   <OptionSection
                     title="Audio"
-                    options={source.audioTracks.map((t) => ({ id: t.id, label: t.label }))}
-                    selected={audioTrackId}
+                    options={tracks.audioTracks}
+                    selected={tracks.audioTrackId}
                     onSelect={(id) => onAudioChange?.(id)}
                   />
                 </PlayerMenuList>
@@ -135,35 +127,7 @@ export function Controls({
               </ControlButton>
             </PlayerMenuTrigger>
           )}
-          {source.subtitleTracks.length > 0 && (
-            <PlayerMenuTrigger
-              id="subtitles"
-              menu={
-                <PlayerMenuList label="Subtitles">
-                  <OptionSection
-                    title="Subtitles"
-                    none="Off"
-                    options={source.subtitleTracks.map((t) => ({ id: t.id, label: t.label }))}
-                    selected={subtitleTrackId}
-                    onSelect={(id) => onSubtitleChange?.(id === NONE_KEY ? null : id)}
-                  />
-                  {/* ASS and burned-in tracks carry their own size. */}
-                  {subtitleKind === 'vtt' && (
-                    <OptionSection
-                      title="Size"
-                      options={SUBTITLE_SIZES}
-                      selected={String(prefs.subtitleScale)}
-                      onSelect={(id) => prefs.set({ subtitleScale: Number(id) })}
-                    />
-                  )}
-                </PlayerMenuList>
-              }
-            >
-              <ControlButton label="Subtitles" shortcut="C" active={subtitleTrackId !== null}>
-                <Subtitles size={22} />
-              </ControlButton>
-            </PlayerMenuTrigger>
-          )}
+          {tracks.subtitleTracks.length > 0 && <SubtitleMenu onChange={onSubtitleChange} />}
           <PlayerMenuTrigger
             id="settings"
             menu={
@@ -177,14 +141,19 @@ export function Controls({
                   selected={String(rate)}
                   onSelect={(id) => engine.setRate(Number(id))}
                 />
-                {source.qualityOptions && source.qualityOptions.length > 1 && (
+                {tracks.qualityOptions.length > 1 && (
                   <OptionSection
                     title="Quality"
-                    options={source.qualityOptions}
-                    selected={source.qualityId ?? null}
+                    options={tracks.qualityOptions}
+                    selected={tracks.qualityId}
                     onSelect={(id) => onQualityChange?.(id)}
                   />
                 )}
+                <ToggleSection
+                  label="Always skip intro"
+                  checked={prefs.skipIntro}
+                  onChange={(skipIntro) => prefs.set({ skipIntro })}
+                />
                 {next && (
                   <ToggleSection
                     label="Autoplay next episode"

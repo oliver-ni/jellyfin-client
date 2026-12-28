@@ -20,7 +20,6 @@ export interface FilterMenuProps<K extends Key> {
   options: readonly { key: K; label: string }[]
   selected: readonly K[]
   onChange: (keys: K[]) => void
-  emptyMessage?: string
 }
 
 /** Multi-select dropdown for a filter facet (genres, years). Shows a count badge when active. */
@@ -29,7 +28,6 @@ export function FilterMenu<K extends Key>({
   options,
   selected,
   onChange,
-  emptyMessage = 'Nothing to filter by',
 }: FilterMenuProps<K>) {
   const active = selected.length > 0
   return (
@@ -49,10 +47,11 @@ export function FilterMenu<K extends Key>({
       <Popover
         placement="bottom start"
         offset={6}
+        maxHeight={360}
         {...stylex.props(glass.panel, overlay.popover, menu.popover)}
       >
         {options.length === 0 ? (
-          <div {...stylex.props(styles.empty)}>{emptyMessage}</div>
+          <div {...stylex.props(styles.empty)}>Nothing to filter by</div>
         ) : (
           <Menu
             items={options}

@@ -4,11 +4,13 @@ import { Info, Play } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
 import type { ReactNode } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
-import { episodeCode, formatRuntime, itemKindLabel, remainingMinutes } from '@/lib/format'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
+import { formatRuntime, itemKindLabel, remainingMinutes } from '@/lib/format'
 import { backdropImage, logoImage } from '@/lib/images'
 import { itemLink, playLink } from '@/lib/item-link'
 import { fadeUp, stagger, vanish } from '@/lib/motion'
 import { focus } from '@/theme/focus'
+import { hero } from '@/theme/hero'
 import { media, playPill } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, sizes, space } from '@/theme/tokens.stylex'
@@ -35,6 +37,7 @@ const releaseBackdrop = { opacity: 0, transition: { duration: 0.1, delay: BACKDR
 export function Hero({ item, eyebrow, children }: HeroProps) {
   const backdrop = backdropImage(item, 1920)
   const logo = logoImage(item)
+  const code = useEpisodeCode(item)
   const isEpisode = item.Type === 'Episode'
   const title = isEpisode ? (item.SeriesName ?? item.Name) : item.Name
   const remaining = remainingMinutes(item)
@@ -51,7 +54,7 @@ export function Hero({ item, eyebrow, children }: HeroProps) {
 
   return (
     <section {...stylex.props(styles.hero)}>
-      <div {...stylex.props(styles.art)}>
+      <div {...stylex.props(hero.art)}>
         <AnimatePresence initial={false}>
           <m.div
             key={itemId}
@@ -88,27 +91,31 @@ export function Hero({ item, eyebrow, children }: HeroProps) {
               {eyebrow}
             </m.span>
           )}
-          <m.h1 variants={fadeUp} {...stylex.props(logo ? styles.logoTitle : styles.title)}>
+          <m.h1
+            variants={fadeUp}
+            {...stylex.props(...(logo ? [styles.logoTitle] : [hero.title, styles.title]))}
+          >
             {logo ? (
-              <img src={logo} alt={title ?? ''} draggable={false} {...stylex.props(styles.logo)} />
+              <img
+                src={logo}
+                alt={title ?? ''}
+                draggable={false}
+                {...stylex.props(hero.logo, styles.logo)}
+              />
             ) : (
               title
             )}
           </m.h1>
           {isEpisode && (
-            <Facts
-              items={[episodeCode(item), item.Name]}
-              variants={fadeUp}
-              style={styles.episode}
-            />
+            <Facts items={[code, item.Name]} variants={fadeUp} style={styles.episode} />
           )}
-          <Facts items={meta} variants={fadeUp} style={styles.meta} />
+          <Facts items={meta} variants={fadeUp} style={hero.meta} />
           {item.Overview && (
             <m.p variants={fadeUp} {...stylex.props(text.clamp3, styles.overview)}>
               {item.Overview}
             </m.p>
           )}
-          <m.div variants={fadeUp} {...stylex.props(styles.actions)}>
+          <m.div variants={fadeUp} {...stylex.props(hero.actions)}>
             <Link
               {...(playable ? playLink(item) : itemLink(item))}
               {...stylex.props(focus.ring, playPill.base)}
@@ -138,11 +145,6 @@ const styles = stylex.create({
     height: 'clamp(520px, 78vh, 860px)',
     display: 'grid',
     alignItems: 'end',
-  },
-  art: {
-    position: 'absolute',
-    inset: 0,
-    overflow: 'hidden',
   },
   fadeBottom: {
     position: 'absolute',
@@ -186,39 +188,20 @@ const styles = stylex.create({
     display: 'block',
     maxWidth: 'min(420px, 70%)',
     maxHeight: 160,
-    objectFit: 'contain',
-    objectPosition: 'left bottom',
-    filter: 'drop-shadow(0 4px 24px rgba(0,0,0,0.5))',
   },
   title: {
     fontSize: 'clamp(36px, 4.5vw, 60px)',
-    fontWeight: 700,
-    letterSpacing: '-0.03em',
-    lineHeight: 1.02,
-    color: colors.heroText,
-    textWrap: 'balance',
   },
   episode: {
     fontSize: 17,
     fontWeight: 500,
     color: colors.heroText,
   },
-  meta: {
-    fontSize: 14,
-    fontWeight: 500,
-    color: colors.heroTextMuted,
-  },
   overview: {
     fontSize: 15,
     lineHeight: 1.5,
     color: colors.heroTextMuted,
     maxWidth: 560,
-  },
-  actions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: space.md,
-    marginTop: space.sm,
   },
   info: {
     display: 'grid',

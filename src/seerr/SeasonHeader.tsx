@@ -1,64 +1,35 @@
 import * as stylex from '@stylexjs/stylex'
 import type { ReactNode } from 'react'
-import { requestable, type Season } from './api'
-import {
-  AVAILABILITY_ICON,
-  AVAILABILITY_LABEL,
-  progress,
-  releaseNames,
-  seasonLabel,
-} from './labels'
-import { Progress } from '@/components/Progress'
-import { useHoldup } from '@/sonarr/queries'
-import { statusPill } from '@/theme/status'
+import { leading, open } from '@/arr/state'
+import { HereCount, Standing } from '@/components/Standing'
+import { episodes } from '@/lib/format'
+import type { SeasonEntry } from '@/lib/seasons'
 import { colors, space } from '@/theme/tokens.stylex'
 
 /**
- * The line over a season's episodes: how much of it is here, and to the right what's happening
- * to the rest — its download, why Sonarr (`sonarrId`) hasn't started one, Seerr's state, or the
- * caller's `request` when it's still open.
+ * The line over a season's episodes while some of it isn't here: how long it is, unless the
+ * standing counts what's here out of that, and to the right where the rest stands, or the
+ * caller's `request` when asking is what's left to do. Downloads have a button of their own.
  */
-export function SeasonHeader({
-  season,
-  owned = 0,
-  sonarrId = null,
-  request,
-}: {
-  season: Season
-  owned?: number
-  sonarrId?: number | null
-  request?: ReactNode
-}) {
-  const download = progress(season.downloads, season.episodeCount)
-  const holdup = useHoldup(
-    season.availability === 'processing' || season.availability === 'partial' ? sonarrId : null,
-    [season.number],
-  )
+export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?: ReactNode }) {
+  const { standing, episodeCount, item } = entry
+  if (!standing || leading(standing.counts) === 'here') return null
+  const downloading = leading(standing.counts) === 'downloading'
+  if (downloading && item && !standing.searches.length) return null
   return (
     <div {...stylex.props(styles.root)}>
-      <p {...stylex.props(styles.meta)}>{seasonLabel(season, owned)}</p>
-      {download ? (
-        <Progress value={download} title={releaseNames(season.downloads)} />
-      ) : holdup ? (
-        <p {...stylex.props(styles.holdup)}>{holdup}</p>
-      ) : requestable(season.availability) ? (
-        request
-      ) : (
-        <StatePill availability={season.availability} />
-      )}
+      <p {...stylex.props(styles.meta)}>
+        {downloading && <HereCount standing={standing} />}
+        {downloading && !item && ' · '}
+        {[
+          !downloading && !standing.counts.here && episodeCount && episodes(episodeCount),
+          !item && 'Not in your library',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+      {open(standing) ? request : !downloading && <Standing standing={standing} />}
     </div>
-  )
-}
-
-function StatePill({ availability }: { availability: Season['availability'] }) {
-  const Icon = AVAILABILITY_ICON[availability]
-  const label = AVAILABILITY_LABEL[availability]
-  if (!Icon || !label) return null
-  return (
-    <span {...stylex.props(statusPill.base)}>
-      <Icon size={14} weight="bold" aria-hidden />
-      {label}
-    </span>
   )
 }
 
@@ -73,11 +44,6 @@ const styles = stylex.create({
   },
   meta: {
     fontSize: 15,
-    color: colors.textMuted,
-  },
-  holdup: {
-    fontSize: 13,
-    fontWeight: 500,
     color: colors.textMuted,
   },
 })

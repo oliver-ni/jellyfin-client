@@ -1,8 +1,8 @@
 import * as stylex from '@stylexjs/stylex'
 import { useRef } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
+import { useEpisodeCode } from '@/hooks/useEpisodeCode'
 import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
-import { episodeLabel } from '@/lib/format'
 import { itemImage, landscapeImage } from '@/lib/images'
 import { itemLink, landingId, opensLink } from '@/lib/item-link'
 import type { MorphShape } from '@/lib/motion'
@@ -20,6 +20,7 @@ export interface ItemCardProps {
 /** A Jellyfin item as a card: its artwork morphs into the page it opens. */
 export function ItemCard({ item, shape = 'poster', width, showProgress }: ItemCardProps) {
   const isEpisode = item.Type === 'Episode'
+  const code = useEpisodeCode(item)?.replace(' ', ':')
   const isSeason = item.Type === 'Season'
   const image =
     shape === 'landscape' ? landscapeImage(item, width * 2) : itemImage(item, 'Primary', width * 2)
@@ -36,7 +37,13 @@ export function ItemCard({ item, shape = 'poster', width, showProgress }: ItemCa
       link={link}
       image={image}
       name={(isEpisode || isSeason ? item.SeriesName : null) ?? item.Name ?? ''}
-      subtitle={isEpisode ? episodeLabel(item) : isSeason ? item.Name : item.ProductionYear}
+      subtitle={
+        isEpisode
+          ? [code, item.Name].filter(Boolean).join(' · ')
+          : isSeason
+            ? item.Name
+            : item.ProductionYear
+      }
       shape={shape}
       width={width}
       settled={source !== null}

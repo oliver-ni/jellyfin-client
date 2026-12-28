@@ -1,9 +1,9 @@
 #!/bin/sh
 # Writes the same-origin proxies nginx.conf includes: /sso/ to the Jellyfin at $JELLYFIN_URL with
 # the Host kept, so its SSO plugin's pages run on this origin (see src/lib/sso.ts); /seerr/ to the
-# Seerr at $SEERR_URL so the client can use its cookie session without CORS; and a read-only
-# /sonarr/ to $SONARR_URL with $SONARR_API_KEY added here, open only to requests carrying a Seerr
-# session. Each is skipped when its variables are unset.
+# Seerr at $SEERR_URL so the client can use its cookie session without CORS; and read-only
+# /sonarr/ and /radarr/ to $SONARR_URL and $RADARR_URL with their API keys added here, open only to
+# requests carrying a Seerr session. Each is skipped when its variables are unset.
 set -e
 : > /etc/nginx/proxies.conf
 [ -z "$JELLYFIN_URL" ] || cat >> /etc/nginx/proxies.conf <<CONF
@@ -29,14 +29,21 @@ location = /seerr-session {
   proxy_set_header Content-Length "";
 }
 CONF
-[ -z "$SONARR_URL" ] || [ -z "$SONARR_API_KEY" ] || [ -z "$SEERR_URL" ] || cat >> /etc/nginx/proxies.conf <<CONF
-location ~ ^/sonarr/api/v3/(system/status|series/[0-9]+|episode|queue)$ {
+arr() { # arr <name> <url> <api key> <paths> [query]
+  [ -z "$2" ] || [ -z "$3" ] || [ -z "$SEERR_URL" ] || cat >> /etc/nginx/proxies.conf <<CONF
+location ~ ^/$1/api/v3/($4)\$ {
   limit_except GET { deny all; }
+  if (\$args !~ "${5:-.*}") { return 404; }
   auth_request /seerr-session;
-  rewrite ^/sonarr(/.*)$ \$1 break;
-  proxy_pass ${SONARR_URL%/};
+  rewrite ^/$1(/.*)\$ \$1 break;
+  proxy_pass ${2%/};
   proxy_ssl_server_name on;
-  proxy_set_header X-Api-Key "${SONARR_API_KEY}";
+  proxy_set_header X-Api-Key "$3";
   proxy_set_header Cookie "";
 }
 CONF
+}
+arr sonarr "$SONARR_URL" "$SONARR_API_KEY" 'series|episode|queue'
+# Imports only: other history events carry download links with indexer keys.
+arr sonarr "$SONARR_URL" "$SONARR_API_KEY" 'history/series' '^seriesId=[0-9]+&eventType=3$'
+arr radarr "$RADARR_URL" "$RADARR_API_KEY" 'movie|queue'

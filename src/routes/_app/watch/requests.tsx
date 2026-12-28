@@ -1,35 +1,31 @@
 import * as stylex from '@stylexjs/stylex'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
+import { useStandings } from '@/arr/queries'
+import { leading } from '@/arr/state'
 import { titleHead } from '@/brand'
 import { Card } from '@/components/Card'
 import { Notice } from '@/components/Notice'
 import { RequestGroups, RequestRow } from '@/components/RequestGroups'
 import { Segmented } from '@/components/Segmented'
 import { Select } from '@/components/Select'
-import { titleLink } from '@/lib/item-link'
-import { queries } from '@/lib/queries'
+import { HereCount, Standing } from '@/components/Standing'
+import { episodes as episodeCount } from '@/lib/format'
+import { requestLink, titleLink } from '@/lib/item-link'
+import { itemFor, queries } from '@/lib/queries'
 import { useRequiredSession } from '@/lib/session'
 import {
   byTitle,
   canViewAllRequests,
-  coverage,
-  requestGroup,
+  MEDIA_TYPE_LABEL,
   titleKey,
-  type Coverage,
-  type Request,
   type RequestSort,
   type SeerrUser,
-  type Title,
 } from '@/seerr/api'
 import { Gate } from '@/seerr/Gate'
-import { MEDIA_TYPE_LABEL, episodes, releaseNames, requestProgress } from '@/seerr/labels'
-import { Progress } from '@/components/Progress'
 import { seerrQueries, useSeerr } from '@/seerr/queries'
-import { DOWNLOADING, holdup } from '@/sonarr/api'
-import { sonarrQueries } from '@/sonarr/queries'
 import { list } from '@/theme/list'
-import { colors, space } from '@/theme/tokens.stylex'
+import { space } from '@/theme/tokens.stylex'
 
 export const Route = createFileRoute('/_app/watch/requests')({
   validateSearch: (raw: Record<string, unknown>) => ({
@@ -59,76 +55,64 @@ function RequestList({ user }: { user: SeerrUser }) {
     ...seerrQueries.requests(everyone ? undefined : user.id, sort),
     select: byTitle,
   })
-  // Requests only carry ids; the titles behind them come from Seerr.
+  const shown = requests.data ?? []
+  // Requests only carry ids; the names and posters behind them come from TMDB, through Seerr.
   const titles = useQueries({
-    queries: (requests.data ?? []).map((r) => seerrQueries.title(r.type, r.tmdbId)),
+    queries: shown.map((r) => seerrQueries.title(r.type, r.tmdbId)),
     combine: (results) => ({
       pending: results.some((t) => t.isPending),
       byKey: new Map(results.flatMap((t) => (t.data ? [[titleKey(t.data), t.data] as const] : []))),
     }),
   })
-  // How many episodes of each show are actually here comes from Jellyfin's seasons.
-  const series = (requests.data ?? []).flatMap((r) =>
-    r.type === 'tv' && r.jellyfinId ? [r.jellyfinId] : [],
-  )
-  const owned = useQueries({
-    queries: series.map((id) => queries.seasons(userId, id)),
-    combine: (results) => ({
-      pending: results.some((s) => s.isPending),
-      bySeries: new Map(
-        results.map((s, i) => [
-          series[i],
-          new Map(s.data?.Items?.map((item) => [item.IndexNumber ?? 0, item.ChildCount ?? 0])),
-        ]),
-      ),
-    }),
+  // Checked as often as Sonarr and Radarr, so a film that just arrived opens to play.
+  const library = useQuery({
+    ...queries.titleIds(userId),
+    staleTime: 60_000,
+    refetchInterval: 60_000,
   })
+  const standings = useStandings(shown)
   // Seerr hands requests back in the chosen order, which holds within each group.
-  const idle = (requests.data ?? []).map((r) => {
+  const entries = shown.flatMap((r) => {
     const title = titles.byKey.get(titleKey(r))
-    const c =
-      title?.type === 'tv'
-        ? coverage(r.seasons, title, owned.bySeries.get(r.jellyfinId ?? ''))
-        : null
-    return { r, title, c, group: requestGroup(r, c) }
-  })
-  // Why a show isn't downloading is Sonarr's to say, when there is one to ask.
-  const sonarr = useQuery(sonarrQueries.configured())
-  const stuck = idle.flatMap(({ r, group }) =>
-    sonarr.data && r.sonarrId !== null && (group === 'partial' || group === 'waiting') ? [r] : [],
-  )
-  const holdups = useQueries({
-    queries: stuck.map((r) => sonarrQueries.series(r.sonarrId ?? 0)),
-    combine: (results) =>
-      new Map(
-        results.flatMap((s, i) =>
-          s.data ? [[titleKey(stuck[i]), holdup(stuck[i].seasons, s.data)] as const] : [],
-        ),
-      ),
-  })
-  const entries = idle.map(({ r, title, c, group }) => {
-    const why = holdups.get(titleKey(r)) ?? null
-    return {
-      key: titleKey(r),
-      group: why === DOWNLOADING ? ('downloading' as const) : group,
-      card: (
+    const item = itemFor(library.data, r)
+    const standing = standings?.(r, item !== undefined, r.seasons)
+    if (!standing) return []
+    const link = item?.Id ? titleLink(item.Id, title?.name) : requestLink(r)
+    const name = title?.name ?? 'Unknown title'
+    const group = leading(standing.counts) ?? 'absent'
+    const content =
+      group === 'here' ? (
         <Card
-          link={requestLink(r, title)}
+          link={link}
           image={{ url: title?.poster }}
-          name={title?.name ?? 'Unknown title'}
-          subtitle={c?.total ? episodes(c.total) : title?.year}
+          name={name}
+          subtitle={
+            r.type === 'tv' && standing.tracked ? episodeCount(standing.tracked) : title?.year
+          }
         />
-      ),
-      row: (
-        <TitleRow
-          request={r}
-          title={title}
-          coverage={c}
-          holdup={why}
-          requester={everyone ? r.requestedBy : null}
-        />
-      ),
-    }
+      ) : (
+        <RequestRow
+          link={link}
+          poster={title?.poster}
+          name={name}
+          meta={[
+            everyone && r.requestedBy,
+            MEDIA_TYPE_LABEL[r.type],
+            title?.year,
+            seasonList(r.seasons),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          title={standing.downloads.map((d) => d.title).join('\n') || undefined}
+        >
+          {group !== 'downloading' ? (
+            <Standing standing={standing} style={styles.standing} />
+          ) : (
+            <HereCount standing={standing} film={r.type === 'movie'} />
+          )}
+        </RequestRow>
+      )
+    return { key: titleKey(r), group, content }
   })
   const total = requests.data?.length
 
@@ -166,7 +150,7 @@ function RequestList({ user }: { user: SeerrUser }) {
           title="Nothing requested yet"
           text="Search with / for something the library is missing and request it."
         />
-      ) : requests.data && !titles.pending && !owned.pending ? (
+      ) : requests.data && standings && !titles.pending && !library.isPending ? (
         <RequestGroups entries={entries} animateKey={`${everyone}/${sort}`} />
       ) : null}
     </div>
@@ -190,41 +174,6 @@ const seasonList = (seasons: number[]) =>
       ? `Season ${seasons[0]}`
       : `Seasons ${seasons.join(', ')}`
 
-interface RowProps {
-  request: Request
-  title: Pick<Title, 'name' | 'year' | 'poster'> | undefined
-  coverage: Coverage | null
-  holdup: string | null
-  requester: string | null
-}
-
-const requestLink = (r: Request, title: RowProps['title']) =>
-  r.jellyfinId
-    ? titleLink(r.jellyfinId, title?.name)
-    : ({ to: '/watch/request/$type/$tmdbId', params: { type: r.type, tmdbId: r.tmdbId } } as const)
-
-function TitleRow({ request: r, title, coverage: c, holdup, requester }: RowProps) {
-  const bar = requestProgress(r, c, holdup)
-  return (
-    <RequestRow
-      link={requestLink(r, title)}
-      poster={title?.poster}
-      name={title?.name ?? 'Unknown title'}
-      meta={[requester, MEDIA_TYPE_LABEL[r.type], title?.year, seasonList(r.seasons)]
-        .filter(Boolean)
-        .join(' · ')}
-    >
-      {r.status === 'failed' ? (
-        <span {...stylex.props(styles.failed)}>Failed</span>
-      ) : bar ? (
-        <Progress value={bar} title={releaseNames(r.downloads)} />
-      ) : (
-        holdup
-      )}
-    </RequestRow>
-  )
-}
-
 const styles = stylex.create({
   page: {
     maxWidth: 960,
@@ -235,9 +184,7 @@ const styles = stylex.create({
     flexWrap: 'wrap',
     gap: space.sm,
   },
-  failed: {
-    fontSize: 13,
-    fontWeight: 500,
-    color: colors.danger,
+  standing: {
+    alignItems: { default: 'flex-end', '@media (max-width: 720px)': 'flex-start' },
   },
 })

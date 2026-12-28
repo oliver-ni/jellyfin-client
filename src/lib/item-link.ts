@@ -2,6 +2,7 @@ import type { ParsedLocation } from '@tanstack/react-router'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { toHandle } from '@/lib/handle'
 import type { ItemSearch } from '@/routes/_app/watch/$title'
+import type { Title } from '@/seerr/api'
 
 export interface ItemLink {
   to: '/watch/$title'
@@ -14,6 +15,9 @@ export const titleLink = (
   name: string | null | undefined,
   search: ItemSearch = {},
 ): ItemLink => ({ to: '/watch/$title', params: { title: toHandle(id, name) }, search })
+
+export const requestLink = ({ type, tmdbId }: Pick<Title, 'type' | 'tmdbId'>) =>
+  ({ to: '/watch/request/$type/$tmdbId', params: { type, tmdbId } }) as const
 
 /**
  * Where an item opens. Seasons and episodes have no page of their own: they open the series

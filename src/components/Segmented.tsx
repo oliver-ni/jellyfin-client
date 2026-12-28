@@ -1,15 +1,14 @@
 import * as stylex from '@stylexjs/stylex'
-import { motion as m } from 'motion/react'
-import { useId } from 'react'
+import type { ReactNode } from 'react'
 import { ToggleButton, ToggleButtonGroup, type Key } from 'react-aria-components'
-import { springs } from '@/lib/motion'
 import { focus } from '@/theme/focus'
 import { glass } from '@/theme/glass'
+import { pill } from '@/theme/pill'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 
 export interface SegmentedProps<K extends Key> {
   label: string
-  options: readonly { key: K; label: string }[]
+  options: readonly { key: K; label: string; icon?: ReactNode }[]
   selected: K
   onChange: (key: K) => void
   /** Overrides for the capsule, e.g. a height to match the controls beside it. */
@@ -24,7 +23,6 @@ export function Segmented<K extends Key>({
   onChange,
   style,
 }: SegmentedProps<K>) {
-  const pill = useId()
   return (
     <ToggleButtonGroup
       aria-label={label}
@@ -35,23 +33,21 @@ export function Segmented<K extends Key>({
         const next = options.find((o) => keys.has(o.key))
         if (next) onChange(next.key)
       }}
-      {...stylex.props(glass.surface, styles.group, style)}
+      {...stylex.props(glass.surface, pill.group, styles.group, style)}
     >
       {options.map((o) => (
         <ToggleButton
           key={o.key}
           id={o.key}
-          {...stylex.props(focus.ring, styles.option, o.key === selected && styles.selected)}
-        >
-          {o.key === selected && (
-            <m.span
-              layoutId={pill}
-              layoutCrossfade={false}
-              transition={springs.gentle}
-              {...stylex.props(styles.pill)}
-            />
+          aria-label={o.icon ? o.label : undefined}
+          {...stylex.props(
+            focus.ring,
+            styles.option,
+            o.key === selected && styles.selected,
+            o.key === selected && pill.selected,
           )}
-          <span {...stylex.props(styles.label)}>{o.label}</span>
+        >
+          <span {...stylex.props(styles.label)}>{o.icon ?? o.label}</span>
         </ToggleButton>
       ))}
     </ToggleButtonGroup>
@@ -64,6 +60,7 @@ const styles = stylex.create({
     height: 36,
     padding: 3,
     borderRadius: radii.full,
+    '--pill-color': colors.accent,
   },
   option: {
     position: 'relative',
@@ -91,13 +88,8 @@ const styles = stylex.create({
       '[data-hovered]': colors.accentText,
     },
   },
-  pill: {
-    position: 'absolute',
-    inset: 0,
-    borderRadius: radii.full,
-    backgroundColor: colors.accent,
-  },
   label: {
     position: 'relative',
+    display: 'inline-flex',
   },
 })

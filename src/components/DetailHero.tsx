@@ -5,6 +5,7 @@ import { useRef, type ReactNode } from 'react'
 import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
 import type { ResolvedImage } from '@/lib/images'
 import { fadeUp, pop, stagger } from '@/lib/motion'
+import { hero } from '@/theme/hero'
 import { media } from '@/theme/media'
 import { colors, radii, shadows, sizes, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
@@ -14,8 +15,6 @@ const TILE_W = 190
 
 export interface DetailHeroProps {
   backdrop?: ResolvedImage | null
-  /** Blur the backdrop: for portrait covers that would otherwise show as a giant crop. */
-  blurBackdrop?: boolean
   tile?: ResolvedImage | null
   /** Item whose poster card the tile morphs from and back to. */
   morphId?: string
@@ -34,7 +33,6 @@ export interface DetailHeroProps {
 /** Full-bleed artwork with a poster tile and title block; the top of every detail page. */
 export function DetailHero({
   backdrop,
-  blurBackdrop,
   tile,
   morphId = '',
   logo,
@@ -51,14 +49,14 @@ export function DetailHero({
 
   return (
     <section {...stylex.props(styles.hero)}>
-      <div {...stylex.props(styles.art)}>
+      <div {...stylex.props(hero.art)}>
         <BlurImage
           src={backdrop?.url}
           blurhash={backdrop?.blurhash}
           alt=""
           loading="eager"
           fetchPriority="high"
-          style={[media.fill, blurBackdrop && styles.blurredArt]}
+          style={media.fill}
         />
         <div {...stylex.props(styles.fadeBottom)} />
         <div {...stylex.props(styles.fadeLeft)} />
@@ -90,11 +88,11 @@ export function DetailHero({
               variants={fadeUp}
               src={logo}
               alt={title}
-              {...stylex.props(styles.logo)}
+              {...stylex.props(hero.logo, styles.logo)}
               draggable={false}
             />
           ) : (
-            <m.h1 variants={fadeUp} {...stylex.props(styles.title)}>
+            <m.h1 variants={fadeUp} {...stylex.props(hero.title, styles.title)}>
               {title}
             </m.h1>
           )}
@@ -114,7 +112,7 @@ export function DetailHero({
               ) : null,
             ]}
             variants={fadeUp}
-            style={styles.meta}
+            style={hero.meta}
           />
           {genres.length > 0 && (
             <m.p variants={fadeUp} {...stylex.props(styles.genres)}>
@@ -122,7 +120,7 @@ export function DetailHero({
             </m.p>
           )}
           {children && (
-            <m.div variants={fadeUp} {...stylex.props(styles.actions)}>
+            <m.div variants={fadeUp} {...stylex.props(hero.actions)}>
               {children}
             </m.div>
           )}
@@ -139,15 +137,6 @@ const styles = stylex.create({
     minHeight: 'clamp(460px, 72vh, 820px)',
     display: 'flex',
     alignItems: 'flex-end',
-  },
-  art: {
-    position: 'absolute',
-    inset: 0,
-    overflow: 'hidden',
-  },
-  blurredArt: {
-    filter: 'blur(48px) saturate(1.4)',
-    transform: 'scale(1.2)',
   },
   fadeBottom: {
     position: 'absolute',
@@ -195,26 +184,13 @@ const styles = stylex.create({
   logo: {
     maxWidth: 'min(460px, 75%)',
     maxHeight: 180,
-    objectFit: 'contain',
-    objectPosition: 'left bottom',
-    filter: 'drop-shadow(0 4px 24px rgba(0,0,0,0.5))',
   },
   title: {
     fontSize: 'clamp(34px, 4.5vw, 64px)',
-    fontWeight: 700,
-    letterSpacing: '-0.03em',
-    lineHeight: 1.02,
-    color: colors.heroText,
-    textWrap: 'balance',
   },
   tagline: {
     fontSize: 17,
     fontStyle: 'italic',
-    color: colors.heroTextMuted,
-  },
-  meta: {
-    fontSize: 14,
-    fontWeight: 500,
     color: colors.heroTextMuted,
   },
   rating: {
@@ -226,11 +202,5 @@ const styles = stylex.create({
     fontSize: 14,
     color: colors.heroTextMuted,
     marginTop: `calc(-1 * ${space.sm})`,
-  },
-  actions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: space.md,
-    marginTop: space.sm,
   },
 })

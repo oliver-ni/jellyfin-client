@@ -61,8 +61,8 @@ export function Scrubber({ segments, thumbnailAt }: ScrubberProps) {
     if (!store.getState().scrubbing) return
     e.currentTarget.releasePointerCapture(e.pointerId)
     const t = timeAt(e.clientX)
-    store.setState({ scrubbing: false })
     engine.seek(t)
+    store.setState({ scrubbing: false })
   }
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.shiftKey ? 30 : 5

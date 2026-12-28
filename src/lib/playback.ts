@@ -28,9 +28,8 @@ import type {
   Thumbnail,
 } from '@/player'
 import { buildDeviceProfile } from './device-profile'
-import { codecLabel, episodeCode, resolutionLabel, trackLabel } from './format'
+import { codecLabel, resolutionLabel, trackLabel } from './format'
 import { CARD_FIELDS } from './queries'
-import { landscapeImage } from './images'
 import { getDeviceId, getSession } from './session'
 
 const TICKS_PER_SECOND = 10_000_000
@@ -46,7 +45,7 @@ function secondsToTicks(seconds: number): number {
 export const AUTO_QUALITY = 'auto'
 const MAX_BITRATE = 120_000_000
 
-const QUALITY_OPTIONS: QualityOption[] = [
+export const QUALITY_OPTIONS: QualityOption[] = [
   { id: AUTO_QUALITY, label: 'Auto' },
   { id: '20000000', label: '1080p · 20 Mbps' },
   { id: '10000000', label: '1080p · 10 Mbps' },
@@ -56,12 +55,13 @@ const QUALITY_OPTIONS: QualityOption[] = [
   { id: '1000000', label: '360p · 1 Mbps' },
 ]
 
+/** What the viewer has picked, as server stream indexes. */
 export interface PlaybackSelection {
+  /** `null` leaves the pick to the server. */
   audioIndex: number | null
-  subtitleIndex: number | null
+  /** `-1` when subtitles are off. */
+  subtitleIndex: number
   qualityId: string
-  /** Position to resume from, in seconds. */
-  startTime: number
 }
 
 export interface PlaybackSession {
@@ -70,6 +70,13 @@ export interface PlaybackSession {
   mediaSourceId: string
   playMethod: PlayMethod
   source: PlayerSource
+  audioTracks: AudioTrack[]
+  subtitleTracks: SubtitleTrack[]
+}
+
+/** The audio stream a session plays for a selection. */
+export function audioIndexOf(session: PlaybackSession, selection: PlaybackSelection) {
+  return selection.audioIndex ?? session.mediaSource.DefaultAudioStreamIndex ?? null
 }
 
 function serverBase(): string {
@@ -90,7 +97,9 @@ async function negotiatePlayback(
   mediaSourceId: string | undefined,
   userId: string,
   selection: PlaybackSelection,
+  startTime: number,
   signal?: AbortSignal,
+  allowDirect = true,
 ): Promise<PlaybackSession> {
   const maxBitrate =
     selection.qualityId === AUTO_QUALITY ? MAX_BITRATE : Number(selection.qualityId)
@@ -101,12 +110,12 @@ async function negotiatePlayback(
       UserId: userId,
       DeviceProfile: buildDeviceProfile(maxBitrate),
       MaxStreamingBitrate: maxBitrate,
-      StartTimeTicks: secondsToTicks(selection.startTime),
+      StartTimeTicks: secondsToTicks(startTime),
       AudioStreamIndex: selection.audioIndex,
       SubtitleStreamIndex: selection.subtitleIndex,
       MediaSourceId: mediaSourceId,
-      EnableDirectPlay: true,
-      EnableDirectStream: true,
+      EnableDirectPlay: allowDirect,
+      EnableDirectStream: allowDirect,
       EnableTranscoding: true,
       AllowVideoStreamCopy: true,
       AllowAudioStreamCopy: true,
@@ -115,7 +124,25 @@ async function negotiatePlayback(
     signal,
   })
   if (error || !data) throw new Error('Could not get playback info from the server.')
-  return toPlaybackSession(itemId, data, selection)
+  const session = toPlaybackSession(itemId, data, startTime)
+  const audioIndex = audioIndexOf(session, selection)
+  if (allowDirect && session.playMethod !== 'Transcode' && !playsAudio(session, audioIndex)) {
+    const pinned = { ...selection, audioIndex }
+    // An account that may only play files directly still gets the file.
+    return negotiatePlayback(itemId, mediaSourceId, userId, pinned, startTime, signal, false).catch(
+      () => session,
+    )
+  }
+  return session
+}
+
+/**
+ * Whether the untouched file plays the chosen audio. Browsers may start on the track flagged as
+ * default, while the server only checks that the chosen one comes first in the file.
+ */
+function playsAudio({ mediaSource }: PlaybackSession, audioIndex: number | null): boolean {
+  const flagged = mediaSource.MediaStreams?.find((s) => s.Type === 'Audio' && s.IsDefault)
+  return !flagged || audioIndex === null || flagged.Index === audioIndex
 }
 
 const PLAYBACK_ERRORS: Record<NonNullable<PlaybackInfoResponse['ErrorCode']>, string> = {
@@ -127,7 +154,7 @@ const PLAYBACK_ERRORS: Record<NonNullable<PlaybackInfoResponse['ErrorCode']>, st
 function toPlaybackSession(
   itemId: string,
   info: PlaybackInfoResponse,
-  selection: PlaybackSelection,
+  startTime: number,
 ): PlaybackSession {
   if (info.ErrorCode) throw new Error(PLAYBACK_ERRORS[info.ErrorCode])
   const mediaSource = info.MediaSources?.[0]
@@ -164,14 +191,6 @@ function toPlaybackSession(
     .filter((s) => s.Type === 'Subtitle')
     .map((s) => toSubtitleTrack(s, itemId, mediaSource))
 
-  const audioIndex = selection.audioIndex ?? mediaSource.DefaultAudioStreamIndex ?? null
-  const subtitleIndex = selection.subtitleIndex ?? mediaSource.DefaultSubtitleStreamIndex ?? null
-  const audioTrackId = audioTracks.find((t) => t.id === String(audioIndex))?.id ?? null
-  const subtitleTrackId =
-    subtitleIndex !== null && subtitleIndex >= 0
-      ? (subtitleTracks.find((t) => t.id === String(subtitleIndex))?.id ?? null)
-      : null
-
   return {
     playSessionId,
     mediaSource,
@@ -181,17 +200,12 @@ function toPlaybackSession(
       id: playSessionId,
       url,
       protocol,
-      startTime: selection.startTime,
+      startTime,
       duration: ticksToSeconds(mediaSource.RunTimeTicks) || undefined,
-      audioTracks,
-      subtitleTracks,
-      audioTrackId,
-      subtitleTrackId,
-      qualityOptions: QUALITY_OPTIONS,
-      qualityId: selection.qualityId,
       deliveryLabel: deliveryLabel(playMethod, mediaSource),
-      crossOrigin: 'anonymous',
     },
+    audioTracks,
+    subtitleTracks,
   }
 }
 
@@ -207,7 +221,7 @@ function deliveryLabel(method: PlayMethod, ms: MediaSourceInfo): string {
 }
 
 function toAudioTrack(s: MediaStream): AudioTrack {
-  return { id: String(s.Index ?? 0), label: trackLabel(s), language: s.Language ?? undefined }
+  return { id: String(s.Index ?? 0), label: trackLabel(s) }
 }
 
 const FONT_EXT = /\.(ttf|otf|ttc|woff2?)$/i
@@ -218,12 +232,9 @@ function toSubtitleTrack(s: MediaStream, itemId: string, ms: MediaSourceInfo): S
   const base: SubtitleTrack = {
     id: String(index),
     label: trackLabel(s),
-    language: s.Language ?? undefined,
     kind: 'source',
-    default: s.IsDefault ?? false,
-    forced: s.IsForced ?? false,
   }
-  if (s.DeliveryMethod === 'Encode' || !s.IsTextSubtitleStream) return base
+  if (!s.IsTextSubtitleStream) return base
 
   const streamUrl = (format: string) =>
     withAuth(`/Videos/${itemId}/${ms.Id}/Subtitles/${index}/0/Stream.${format}`)
@@ -248,33 +259,35 @@ function toSubtitleTrack(s: MediaStream, itemId: string, ms: MediaSourceInfo): S
 const SEGMENT_TYPES = ['Intro', 'Outro', 'Recap', 'Preview', 'Commercial'] as const
 
 export const playbackQueries = {
-  /** Opens a server play session for `selection`; one per selection, never cached or persisted. */
-  session: (
-    itemId: string,
-    mediaSourceId: string | undefined,
-    userId: string,
-    selection: PlaybackSelection,
-  ) =>
-    queryOptions({
-      queryKey: ['playback-session', itemId, mediaSourceId, selection],
-      queryFn: ({ signal }) => {
-        const negotiate = (s: PlaybackSelection) =>
-          negotiatePlayback(itemId, mediaSourceId, userId, s, signal)
-        // A track the server won't play must not make the episode unplayable.
-        return negotiate(selection).catch((error: unknown) => {
-          // Subtitles turned off (-1) stay off.
-          const subtitleIndex = selection.subtitleIndex === -1 ? -1 : null
-          if (selection.audioIndex === null && selection.subtitleIndex === subtitleIndex) {
-            throw error
-          }
-          return negotiate({ ...selection, audioIndex: null, subtitleIndex })
-        })
-      },
+  /**
+   * Opens a server play session for `selection` that starts at `startTime` seconds; never cached
+   * or persisted. Only what changes the stream is in the key, so a new start time alone or a
+   * different text subtitle keeps the session.
+   */
+  session: (item: BaseItemDto, userId: string, selection: PlaybackSelection, startTime: number) => {
+    const mediaSource = item.MediaSources?.[0]
+    // The player draws text subtitles itself, so only the others are part of the stream.
+    const inStream = mediaSource?.MediaStreams?.some(
+      (s) => s.Index === selection.subtitleIndex && !s.IsTextSubtitleStream,
+    )
+    const stream = inStream ? selection : { ...selection, subtitleIndex: -1 }
+    return queryOptions({
+      queryKey: ['playback-session', item.Id, mediaSource?.Id, stream],
+      queryFn: ({ signal }) =>
+        negotiatePlayback(
+          item.Id ?? '',
+          mediaSource?.Id ?? undefined,
+          userId,
+          stream,
+          startTime,
+          signal,
+        ),
       staleTime: Infinity,
       gcTime: 0,
       retry: false,
       persister: undefined,
-    }),
+    })
+  },
   segments: (itemId: string) =>
     queryOptions({
       queryKey: ['segments', itemId],
@@ -335,7 +348,7 @@ export function toSegments(
     const range = { id: s.Id, start, end }
     switch (s.Type) {
       case 'Intro':
-        out.push({ ...range, name: 'Intro', label: 'Skip intro', action: 'skip' })
+        out.push({ ...range, name: 'Intro', label: 'Skip intro', action: 'skip', intro: true })
         break
       case 'Recap':
         out.push({ ...range, name: 'Recap', label: 'Skip recap', action: 'skip' })
@@ -369,13 +382,14 @@ export function toSegments(
   return out.sort((a, b) => a.start - b.start)
 }
 
-export function toNextItem(item: BaseItemDto | null | undefined): NextItem | null {
+export function toNextItem(
+  item: BaseItemDto | null | undefined,
+  code: string | null,
+): NextItem | null {
   if (!item?.Id) return null
-  const code = episodeCode(item)
   return {
     title: item.Name ?? 'Next episode',
     subtitle: [item.SeriesName, code].filter(Boolean).join(' · ') || undefined,
-    image: landscapeImage(item, 480)?.url,
   }
 }
 
@@ -419,7 +433,12 @@ export function trickplayThumbnailer(
 // ---------------------------------------------------------------------------
 // Progress reporting
 
-function reportBody(session: PlaybackSession, itemId: string, snap: PlaybackSnapshot) {
+function reportBody(
+  session: PlaybackSession,
+  selection: PlaybackSelection,
+  itemId: string,
+  snap: PlaybackSnapshot,
+) {
   return {
     ItemId: itemId,
     MediaSourceId: session.mediaSourceId,
@@ -428,19 +447,19 @@ function reportBody(session: PlaybackSession, itemId: string, snap: PlaybackSnap
     IsPaused: snap.paused,
     IsMuted: snap.muted,
     VolumeLevel: Math.round(snap.volume * 100),
-    AudioStreamIndex: snap.audioTrackId !== null ? Number(snap.audioTrackId) : null,
-    SubtitleStreamIndex: snap.subtitleTrackId !== null ? Number(snap.subtitleTrackId) : -1,
+    AudioStreamIndex: audioIndexOf(session, selection),
+    SubtitleStreamIndex: selection.subtitleIndex,
     PlayMethod: session.playMethod,
     CanSeek: true,
   }
 }
 
-export function reportStart(session: PlaybackSession, itemId: string, snap: PlaybackSnapshot) {
-  return reportPlaybackStart({ body: reportBody(session, itemId, snap) })
+export function reportStart(...args: Parameters<typeof reportBody>) {
+  return reportPlaybackStart({ body: reportBody(...args) })
 }
 
-export function reportProgress(session: PlaybackSession, itemId: string, snap: PlaybackSnapshot) {
-  return reportPlaybackProgress({ body: reportBody(session, itemId, snap) })
+export function reportProgress(...args: Parameters<typeof reportBody>) {
+  return reportPlaybackProgress({ body: reportBody(...args) })
 }
 
 export function reportStopped(session: PlaybackSession, itemId: string, snap: PlaybackSnapshot) {

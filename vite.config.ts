@@ -11,13 +11,28 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 const srcDir = fileURLToPath(new URL('./src', import.meta.url))
 
-// Reads Sonarr allows through the proxy; the API key stays on this side of it.
-const SONARR_READS = /^\/sonarr\/api\/v3\/(system\/status|series\/\d+|episode|queue)(\?|$)/
+// Reads Sonarr and Radarr allow through their proxies; the API keys stay on this side of them.
+const ARR_READS = {
+  sonarr:
+    /^\/sonarr\/api\/v3\/((series|episode|queue)(\?|$)|history\/series\?seriesId=\d+&eventType=3$)/,
+  radarr: /^\/radarr\/api\/v3\/(movie|queue)(\?|$)/,
+}
 
-// Seerr sends no CORS headers and Sonarr wants an API key, so the client reaches both through
-// same-origin `/seerr` and `/sonarr` proxies: these in development, nginx (see nginx.conf) in
-// the container. The SSO plugin's pages have to run on this origin too (see src/lib/sso.ts), so
-// `/sso` is passed through with the Host header kept.
+const arrProxy = (app: keyof typeof ARR_READS, target: string, key = '') => ({
+  [`/${app}`]: {
+    target,
+    changeOrigin: true,
+    rewrite: (p: string) => p.slice(app.length + 1),
+    headers: { 'X-Api-Key': key },
+    bypass: (req: { method?: string; url?: string }) =>
+      req.method === 'GET' && ARR_READS[app].test(req.url ?? '') ? undefined : false,
+  },
+})
+
+// Seerr sends no CORS headers and Sonarr and Radarr want an API key, so the client reaches them
+// through same-origin `/seerr`, `/sonarr` and `/radarr` proxies: these in development, nginx (see
+// nginx.conf) in the container. The SSO plugin's pages have to run on this origin too (see
+// src/lib/sso.ts), so `/sso` is passed through with the Host header kept.
 const proxies = (env: Record<string, string>) => ({
   ...(env.SUWAYOMI_REQUESTS_URL && {
     '/suwayomi': {
@@ -31,16 +46,11 @@ const proxies = (env: Record<string, string>) => ({
   ...(env.SEERR_URL && {
     '/seerr': { target: env.SEERR_URL, changeOrigin: true, rewrite: (p: string) => p.slice(6) },
   }),
-  ...(env.SONARR_URL && {
-    '/sonarr': {
-      target: env.SONARR_URL,
-      changeOrigin: true,
-      rewrite: (p: string) => p.slice(7),
-      headers: { 'X-Api-Key': env.SONARR_API_KEY ?? '' },
-      bypass: (req: { method?: string; url?: string }) =>
-        req.method === 'GET' && SONARR_READS.test(req.url ?? '') ? undefined : false,
-    },
+  ...(env.WATCH_PROGRESS_URL && {
+    '/watch-progress': { target: env.WATCH_PROGRESS_URL, rewrite: (p: string) => p.slice(15) },
   }),
+  ...(env.SONARR_URL && arrProxy('sonarr', env.SONARR_URL, env.SONARR_API_KEY)),
+  ...(env.RADARR_URL && arrProxy('radarr', env.RADARR_URL, env.RADARR_API_KEY)),
 })
 
 export default defineConfig(({ mode }) => ({

@@ -55,22 +55,53 @@ Jellyfin one through Quick Connect, so nobody types a password twice; turn Quick
 server's settings.
 
 With Sonarr reachable too, the request pages say why a show isn't downloading (unmonitored, not
-aired, last searched, import blocked). It's read through a same-origin `/sonarr` proxy that adds the
-API key on the way and admits only a handful of GETs, so the key never reaches the browser:
-`SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`. The Docker image does the same
-from the same variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` block.
+aired, last searched, import blocked). It and Radarr are read through same-origin `/sonarr` and
+`/radarr` proxies that add the API key on the way and admit only a handful of GETs, so the keys
+never reach the browser: `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`, and
+`RADARR_URL` with `RADARR_API_KEY` the same way. The Docker image does the same from the same
+variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` and `/radarr/`
+blocks.
 
-### Throwaway Jellyfin + Seerr + Sonarr
+The same reads fill the source menu on a show or film: each file's release or original name, quality
+and release group. Sonarr keeps original names in its import history, so the proxy also has to allow
+`history/series`, but only with `eventType=3`: other events carry download links with indexer keys.
 
-`dev/seed.sh` brings up all three in Docker (needs `docker compose`, `ffmpeg`, `jq`), generates a
+What Sonarr's and Radarr's searches found, and why they rejected it, shows when the host serves a
+`/request-reasons.json` in the shape of `src/lib/request-reasons.ts`. Neither app keeps that, so it
+has to be collected from their debug logs.
+
+Who else has watched each episode of a show, and how far in they are, shows when the host serves
+`/watch-progress/<series id>` in the shape of `src/lib/watch-progress.ts`. Jellyfin only tells a user
+their own progress, so it has to be read with an admin's API key, which stays on the server. Point the
+dev proxy at one with `WATCH_PROGRESS_URL`.
+
+Episodes show as a list, one season at a time, or as a grid of every season at once, which opens at
+the episode you're on. Grid tiles show details on hover or keyboard focus, and tapping opens a detail
+sheet; full metadata is fetched only for the open episode, not every tile. The view and selection
+survive reloads. Continuous anime is numbered by absolute episode number, as in home, search and the
+player; the list keeps the original season/episode coordinates beside it.
+
+Absolute numbering needs Sonarr, and a Seerr session to reach it. It is not enabled just because a show is anime:
+the bundled [Anime-Lists](https://github.com/Anime-Lists/anime-lists) snapshot must explicitly mark it
+absolute, or map it to a single regular AniDB run, and Sonarr must have multiple regular seasons
+and unique absolute numbers covering the library, joined by TVDB **episode ids** rather than
+potentially different season orders. Episodes without a match keep their number in the season. No media files or server settings change.
+To update the snapshot, change `REVISION` in `dev/update-episode-numbering.py` to the desired upstream
+commit, then run `python3 dev/update-episode-numbering.py` and `npm run fmt`.
+
+### Throwaway Jellyfin + Seerr + Sonarr + Radarr
+
+`dev/seed.sh` brings up all four in Docker (needs `docker compose`, `ffmpeg`, `jq`), generates a
 small library of test-pattern clips filed under real titles so metadata and artwork resolve, and
-completes the setup wizards. Sonarr has no indexer, so requests stay stuck at "not searched yet".
+completes the setup wizards. Sonarr and Radarr have no indexer, so requests stay stuck at "not searched yet".
 Re-running it is a no-op for everything already done; data lives in `dev/data`.
 
 ```sh
 ./dev/seed.sh
-SEERR_URL=http://localhost:5055 SONARR_URL=http://localhost:8989 \
-  SONARR_API_KEY=$(sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' dev/data/sonarr/config.xml) npm run dev
+key() { sed -n 's:.*<ApiKey>\(.*\)</ApiKey>.*:\1:p' "dev/data/$1/config.xml"; }
+SEERR_URL=http://localhost:5055 \
+  SONARR_URL=http://localhost:8989 SONARR_API_KEY=$(key sonarr) \
+  RADARR_URL=http://localhost:7878 RADARR_API_KEY=$(key radarr) npm run dev
 ```
 
 Sign in with server `http://localhost:8096`, user `devin`, password `devin`. Haikyu!! and Mob Psycho
@@ -78,11 +109,11 @@ Sign in with server `http://localhost:8096`, user `devin`, password `devin`. Hai
 
 ## Regenerate the API client
 
-`api/openapi.json` is a pinned copy of the server's `/api-docs/openapi.json` with the `servers` entry removed.
+`src/api/gen` holds only the endpoints listed in `openapi-ts.config.ts`, generated from a running
+server's own API description:
 
 ```sh
-curl -s "$JELLYFIN_URL/api-docs/openapi.json" | jq 'del(.servers)' > api/openapi.json
-npm run generate
+JELLYFIN_URL=http://localhost:8096 npm run generate
 ```
 
 ## Scripts

@@ -1,29 +1,24 @@
 import * as stylex from '@stylexjs/stylex'
+import { useQuery } from '@tanstack/react-query'
 import { createLink, Link } from '@tanstack/react-router'
 import { Check, Play } from '@phosphor-icons/react'
 import { AnimatePresence, motion as m } from 'motion/react'
-import { useLayoutEffect, useRef, type Ref } from 'react'
+import { useCallback, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import { useMorphHandoff, useMorphTarget } from '@/hooks/useMorphTarget'
-import {
-  audioStreamLabel,
-  formatDate,
-  formatRuntime,
-  languageName,
-  plainText,
-  remainingMinutes,
-  unique,
-  videoStreamLabel,
-} from '@/lib/format'
+import { formatDate, formatRuntime, plainText, remainingMinutes, streamLabels } from '@/lib/format'
 import { landscapeImage } from '@/lib/images'
 import { itemLink, onPage, playLink } from '@/lib/item-link'
 import { fadeUp, springs, stagger, vanish } from '@/lib/motion'
+import { queries } from '@/lib/queries'
+import { useWatchers, type Watcher } from '@/lib/watch-progress'
 import { episode as ep, STILL_WIDTH } from '@/theme/episode'
 import { focus } from '@/theme/focus'
 import { media, playPill } from '@/theme/media'
 import { text } from '@/theme/text'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { BlurImage } from './BlurImage'
+import { EpisodeWatcherAvatars, EpisodeWatchers } from './EpisodeWatchers'
 import { Facts } from './Facts'
 import { UserDataToggles } from './UserDataToggles'
 
@@ -32,13 +27,27 @@ export interface EpisodeListProps {
   userId: string
   /** Number of the episode whose details are open in place. */
   expanded?: number
+  expandedSeason?: number
+  /** Scroll to the expanded episode when the list mounts with it already open. */
+  revealOnMount: boolean
+  /** By TVDB episode id. */
+  absoluteNumbers: Map<string, number> | null
   /** Root element; needed by `AnimatePresence mode="popLayout"` to take an exiting list out of flow. */
   ref?: Ref<HTMLOListElement>
 }
 
 const MotionLink = createLink(m.a)
 
-export function EpisodeList({ episodes, userId, expanded, ref }: EpisodeListProps) {
+export function EpisodeList({
+  episodes,
+  userId,
+  expanded,
+  expandedSeason,
+  revealOnMount,
+  absoluteNumbers,
+  ref,
+}: EpisodeListProps) {
+  const watchers = useWatchers(userId, episodes[0]?.SeriesId)
   return (
     <m.ol
       ref={ref}
@@ -53,7 +62,14 @@ export function EpisodeList({ episodes, userId, expanded, ref }: EpisodeListProp
           key={e.Id}
           episode={e}
           userId={userId}
-          expanded={expanded !== undefined && e.IndexNumber === expanded}
+          people={watchers.get(e.Id ?? '')}
+          expanded={
+            expanded !== undefined &&
+            e.IndexNumber === expanded &&
+            (expandedSeason === undefined || e.ParentIndexNumber === expandedSeason)
+          }
+          revealOnMount={revealOnMount}
+          absoluteNumber={absoluteNumbers?.get(e.ProviderIds?.Tvdb ?? '')}
         />
       ))}
     </m.ol>
@@ -63,41 +79,58 @@ export function EpisodeList({ episodes, userId, expanded, ref }: EpisodeListProp
 interface EpisodeRowProps {
   episode: BaseItemDto
   userId: string
+  /** The others on this episode. */
+  people?: readonly Watcher[]
   expanded: boolean
+  revealOnMount: boolean
+  absoluteNumber?: number
 }
 
-function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
+function EpisodeRow({
+  episode,
+  userId,
+  people,
+  expanded,
+  revealOnMount,
+  absoluteNumber,
+}: EpisodeRowProps) {
+  const details = useQuery({ ...queries.item(userId, episode.Id ?? ''), enabled: expanded })
   const id = episode.Id ?? ''
   const link = itemLink(episode)
   const still = landscapeImage(episode, STILL_WIDTH * 2)
   const progress = episode.UserData?.PlayedPercentage ?? 0
   const played = episode.UserData?.Played ?? false
   const overview = plainText(episode.Overview)
-  const sub = [formatRuntime(episode.RunTimeTicks), formatDate(episode.PremiereDate)]
+  const sub = [
+    absoluteNumber && `S${episode.ParentIndexNumber} E${episode.IndexNumber}`,
+    formatRuntime(episode.RunTimeTicks),
+    formatDate(episode.PremiereDate),
+  ]
     .filter(Boolean)
     .join('  ·  ')
   const rowRef = useRef<HTMLLIElement>(null)
   const stillRef = useRef<HTMLAnchorElement>(null)
 
-  // Scrolls the open row into view a frame after the router's scroll reset; declared before the
-  // morph target so it runs first in that frame and the target is measured where the row ends up.
-  // Jumps when the row mounted open (arriving by link) and glides when it opened in place.
+  const scrollIntoView = useCallback((behavior: ScrollBehavior) => {
+    const row = rowRef.current
+    if (!row) return
+    const { top, bottom } = row.getBoundingClientRect()
+    const viewport = window.innerHeight
+    if (top >= 0 && bottom <= viewport) return
+    const far = Math.abs((top + bottom) / 2 - viewport / 2) > viewport
+    row.scrollIntoView({ block: 'center', behavior: far ? 'instant' : behavior })
+  }, [])
+
+  // A list remounted by navigating within the page scrolls after layout; opening the page stays at the top.
+  // In-place expansion glides after its height animation; Motion's measurements cancel earlier glides.
   const lastExpanded = useRef(expanded)
   useLayoutEffect(() => {
-    const row = rowRef.current
     const arriving = lastExpanded.current === expanded
     lastExpanded.current = expanded
-    if (!expanded || !row) return
-    const frame = requestAnimationFrame(() => {
-      const { top, bottom } = row.getBoundingClientRect()
-      const viewport = window.innerHeight
-      if (top >= 0 && bottom <= viewport) return
-      const far = Math.abs((top + bottom) / 2 - viewport / 2) > viewport
-      const behavior = arriving || far ? 'instant' : 'smooth'
-      row.scrollIntoView({ block: 'center', behavior })
-    })
+    if (!expanded || !arriving || !revealOnMount) return
+    const frame = requestAnimationFrame(() => scrollIntoView('instant'))
     return () => cancelAnimationFrame(frame)
-  }, [expanded])
+  }, [expanded, revealOnMount, scrollIntoView])
 
   const source = useMorphTarget(id, 'landscape', stillRef)
   useMorphHandoff(stillRef, id, 'landscape', still?.url, (to) => !onPage(to, link))
@@ -116,7 +149,7 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
         aria-label={`Play ${episode.Name ?? 'episode'}`}
         {...stylex.props(focus.ring, ep.still)}
       >
-        <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" style={media.fill} />
+        <BlurImage src={still?.url} blurhash={still?.blurhash} alt="" trimBars style={media.fill} />
         <span {...stylex.props(media.hoverScrim)}>
           <span {...stylex.props(media.playBadge)}>
             <Play size={18} weight="fill" />
@@ -127,6 +160,11 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
             <Check size={12} weight="bold" />
           </span>
         )}
+        {people && (
+          <span {...stylex.props(media.fill, styles.stillWatchers)}>
+            <EpisodeWatcherAvatars people={people} size={18} max={4} overlap />
+          </span>
+        )}
         {progress > 0 && (
           <span {...stylex.props(media.progressTrack)}>
             <span {...stylex.props(media.progressBar)} style={{ width: `${progress}%` }} />
@@ -134,19 +172,22 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
         )}
       </MotionLink>
       <div {...stylex.props(ep.body)}>
-        <Link
-          {...link}
-          search={expanded ? { season: link.search.season } : link.search}
-          replace
-          resetScroll={false}
-          aria-expanded={expanded}
-          {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
-        >
-          <span {...stylex.props(ep.number)}>{episode.IndexNumber ?? '–'}</span>
-          <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
-            {episode.Name}
-          </span>
-        </Link>
+        <div {...stylex.props(styles.top)}>
+          <Link
+            {...link}
+            search={expanded ? { season: link.search.season } : link.search}
+            replace
+            resetScroll={false}
+            aria-expanded={expanded}
+            {...stylex.props(focus.ring, ep.heading, styles.titleLink)}
+          >
+            <span {...stylex.props(ep.number)}>{absoluteNumber ?? episode.IndexNumber ?? '–'}</span>
+            <span {...stylex.props(ep.title, styles.title, played && styles.titlePlayed)}>
+              {episode.Name}
+            </span>
+          </Link>
+          <EpisodeWatchers people={people} max={3} names={false} style={styles.watchers} />
+        </div>
         {sub && <p {...stylex.props(ep.sub)}>{sub}</p>}
         {overview && (
           <p {...stylex.props(ep.overview, expanded ? styles.overviewFull : text.clamp2)}>
@@ -161,9 +202,12 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={springs.gentle}
+              onAnimationComplete={() => {
+                if (lastExpanded.current) scrollIntoView('smooth')
+              }}
               {...stylex.props(styles.details)}
             >
-              <EpisodeDetails episode={episode} userId={userId} />
+              <EpisodeDetails episode={details.data ?? episode} userId={userId} />
             </m.div>
           )}
         </AnimatePresence>
@@ -172,27 +216,32 @@ function EpisodeRow({ episode, userId, expanded }: EpisodeRowProps) {
   )
 }
 
-function EpisodeDetails({ episode, userId }: { episode: BaseItemDto; userId: string }) {
+export function EpisodeDetails({
+  episode,
+  userId,
+  showActions = true,
+}: {
+  episode: BaseItemDto
+  userId: string
+  showActions?: boolean
+}) {
   const remaining = remainingMinutes(episode)
-  const streams = episode.MediaStreams ?? []
-  const video = streams.find((s) => s.Type === 'Video')
-  const audio = unique(streams.filter((s) => s.Type === 'Audio').map(audioStreamLabel))
-  const subs = unique(
-    streams.filter((s) => s.Type === 'Subtitle').map((s) => languageName(s.Language) ?? s.Title),
-  )
+  const { video, audio, subtitles } = streamLabels(episode)
 
   return (
     <div {...stylex.props(styles.detailsInner)}>
-      <div {...stylex.props(styles.actions)}>
-        <Link {...playLink(episode)} {...stylex.props(focus.ring, playPill.base, playPill.small)}>
-          <Play size={16} weight="fill" />
-          {remaining ? `Resume · ${remaining} min left` : 'Play'}
-        </Link>
-        <UserDataToggles userId={userId} item={episode} size={16} />
-      </div>
+      {showActions && (
+        <div {...stylex.props(styles.actions)}>
+          <Link {...playLink(episode)} {...stylex.props(focus.ring, playPill.base, playPill.small)}>
+            <Play size={16} weight="fill" />
+            {remaining ? `Resume · ${remaining} min left` : 'Play'}
+          </Link>
+          <UserDataToggles userId={userId} item={episode} size={16} />
+        </div>
+      )}
       <div {...stylex.props(styles.facts)}>
-        <Facts items={[video && videoStreamLabel(video), audio.join(', ')]} />
-        {subs.length > 0 && <p>Subtitles: {subs.join(', ')}</p>}
+        <Facts items={[video, audio.join(', ')]} />
+        {subtitles.length > 0 && <p>Subtitles: {subtitles.join(', ')}</p>}
       </div>
     </div>
   )
@@ -210,7 +259,32 @@ const styles = stylex.create({
   rowExpanded: {
     backgroundColor: colors.surface,
   },
+  top: {
+    position: 'relative',
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: space.md,
+  },
+  // On phones they show on the still, which is a link with its own label; this stays for screen readers.
+  watchers: {
+    position: { default: 'static', '@media (max-width: 720px)': 'absolute' },
+    clipPath: { default: 'none', '@media (max-width: 720px)': 'inset(50%)' },
+    flexShrink: 0,
+    columnGap: space.xs,
+    justifyContent: 'flex-end',
+    maxWidth: '60%',
+  },
+  stillWatchers: {
+    display: { default: 'none', '@media (max-width: 720px)': 'flex' },
+    alignItems: 'flex-end',
+    justifyContent: 'flex-end',
+    padding: 6,
+    backgroundImage:
+      'linear-gradient(to top, rgba(0, 0, 0, 0.95), rgba(0, 0, 0, 0.85) 40%, rgba(0, 0, 0, 0.3))',
+  },
   titleLink: {
+    minWidth: 0,
     borderRadius: radii.xs,
   },
   title: {

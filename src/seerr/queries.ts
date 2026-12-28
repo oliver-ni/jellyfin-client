@@ -26,12 +26,14 @@ function setUser(user: seerr.SeerrUser | null) {
 }
 
 export const seerrQueries = {
+  /** Asked again until it gets an answer, so a dropped request doesn't hide Seerr for good. */
   configured: () =>
     queryOptions({
       queryKey: ['seerr', 'configured'],
       queryFn: seerr.isConfigured,
       staleTime: 5 * 60_000,
       retry: false,
+      refetchInterval: (query) => (query.state.status === 'error' ? 5_000 : false),
     }),
   /**
    * Cached like the rest so the shell renders signed-in at once; a 401 anywhere corrects it. With
@@ -65,7 +67,7 @@ export const seerrQueries = {
       queryFn: () => withSession(() => seerr.episodes(tmdbId, season)),
       staleTime: 60 * 60_000,
     }),
-  /** Kept fresh while on screen so download progress moves. */
+  /** Kept fresh while on screen so new requests and approvals show. */
   requests: (userId?: number, sort: seerr.RequestSort = 'modified') =>
     queryOptions({
       queryKey: ['seerr', 'requests', userId ?? 'all', sort],
@@ -118,7 +120,7 @@ export async function signOut() {
   setUser(null)
 }
 
-/** Sends a request, then refetches the title so its availability moves to `pending`/`processing`. */
+/** Sends a request, then refetches what it changes: the title, the requests and Sonarr's and Radarr's rows. */
 export function requestTitle(title: seerr.Title, seasons: number[]) {
   return withSession(() =>
     title.type === 'movie'
@@ -127,6 +129,9 @@ export function requestTitle(title: seerr.Title, seasons: number[]) {
   ).then(() => {
     void queryClient.invalidateQueries({ queryKey: ['seerr', 'search'] })
     void queryClient.invalidateQueries({ queryKey: ['seerr', 'requests'] })
+    // An approved request is a new row in Sonarr or Radarr.
+    void queryClient.invalidateQueries({ queryKey: ['sonarr'] })
+    void queryClient.invalidateQueries({ queryKey: ['radarr'] })
     return queryClient.invalidateQueries({ queryKey: ['seerr', title.type, title.tmdbId] })
   })
 }

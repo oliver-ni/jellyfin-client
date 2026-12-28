@@ -2,7 +2,7 @@ name: jellyfin-client-dev
 
 services:
   jellyfin:
-    image: jellyfin/jellyfin:10.10.7
+    image: jellyfin/jellyfin:12.4
     ports:
       - '8096:8096'
     volumes:
@@ -27,4 +27,15 @@ services:
       - '8989:8989'
     volumes:
       - ./data/sonarr:/config
+      - ./data/media:/media
+
+  radarr:
+    image: lscr.io/linuxserver/radarr:6.0.4
+    environment:
+      PUID: '1000'
+      PGID: '1000'
+    ports:
+      - '7878:7878'
+    volumes:
+      - ./data/radarr:/config
       - ./data/media:/media
