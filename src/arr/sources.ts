@@ -19,7 +19,7 @@ export interface SeasonSources {
 
 const baseName = (path: string) =>
   path
-    .split('/')
+    .split(/[\\/]/)
     .at(-1)!
     .replace(/\.[^.]+$/, '')
 

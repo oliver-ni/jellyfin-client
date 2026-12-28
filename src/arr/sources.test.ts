@@ -62,6 +62,8 @@ describe('movieSource', () => {
   it('falls back to the file name from before the rename', () => {
     const movieFile = { ...file(), originalFilePath: 'Film 1995 BD/Film.1995.x264-GRP.mkv' }
     expect(movieSource({ ...movie, movieFile })?.name).toBe('Film.1995.x264-GRP')
+    const windows = { ...movieFile, originalFilePath: 'Film 1995 BD\\Film.1995.x264-GRP.mkv' }
+    expect(movieSource({ ...movie, movieFile: windows })?.name).toBe('Film.1995.x264-GRP')
     expect(movieSource(movie)).toBeUndefined()
   })
 })
