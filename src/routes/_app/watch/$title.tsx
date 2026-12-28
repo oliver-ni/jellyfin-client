@@ -62,7 +62,8 @@ export const Route = createFileRoute('/_app/watch/$title')({
     if (item?.SeriesId && (item.Type === 'Season' || item.Type === 'Episode')) {
       throw redirect({ ...itemLink(item), replace: true })
     }
-    if (item?.Type === 'Series' && (cause !== 'stay' || deps.episode !== undefined)) {
+    const wait = cause !== 'stay' || (deps.episode !== undefined && deps.view !== 'grid')
+    if (item?.Type === 'Series' && wait) {
       const seasons = await queryClient
         .ensureQueryData(queries.seasons(userId, id))
         .catch(() => null)
