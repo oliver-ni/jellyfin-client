@@ -1,5 +1,6 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
 import { radarr, seriesFor, sonarr } from './api'
+import { showSources } from './sources'
 import {
   byProgress,
   movieDownloads,
@@ -28,6 +29,18 @@ export const arrQueries = {
     queryOptions({
       queryKey: ['sonarr', 'episodes', seriesId],
       queryFn: () => sonarr.episodes(seriesId),
+      staleTime: 60_000,
+    }),
+  sources: (seriesId: number) =>
+    queryOptions({
+      queryKey: ['sonarr', 'sources', seriesId],
+      queryFn: async () => {
+        const [episodes, imports] = await Promise.all([
+          sonarr.episodesWithFiles(seriesId),
+          sonarr.imports(seriesId),
+        ])
+        return showSources(episodes, imports)
+      },
       staleTime: 60_000,
     }),
   // Kept fresh while on screen so download progress moves.

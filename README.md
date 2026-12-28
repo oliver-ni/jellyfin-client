@@ -62,6 +62,10 @@ never reach the browser: `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=â
 variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` and `/radarr/`
 blocks.
 
+The same reads fill the source menu on a show or film: each file's release or original name, quality
+and release group. Sonarr keeps original names in its import history, so the proxy also has to allow
+`history/series`, but only with `eventType=3`: other events carry download links with indexer keys.
+
 What Sonarr's and Radarr's searches found, and why they rejected it, shows when the host serves a
 `/request-reasons.json` in the shape of `src/lib/request-reasons.ts`. Neither app keeps that, so it
 has to be collected from their debug logs.

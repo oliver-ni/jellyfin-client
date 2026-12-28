@@ -13,7 +13,8 @@ const srcDir = fileURLToPath(new URL('./src', import.meta.url))
 
 // Reads Sonarr and Radarr allow through their proxies; the API keys stay on this side of them.
 const ARR_READS = {
-  sonarr: /^\/sonarr\/api\/v3\/(series|episode|queue)(\?|$)/,
+  sonarr:
+    /^\/sonarr\/api\/v3\/((series|episode|queue)(\?|$)|history\/series\?seriesId=\d+&eventType=3$)/,
   radarr: /^\/radarr\/api\/v3\/(movie|queue)(\?|$)/,
 }
 
