@@ -1,6 +1,7 @@
 import * as stylex from '@stylexjs/stylex'
 import { Check, X } from '@phosphor-icons/react'
 import { useQuery } from '@tanstack/react-query'
+import { useRouter } from '@tanstack/react-router'
 import { memo, useEffect, useId, useRef, useState, type Ref, type RefObject } from 'react'
 import {
   Button as AriaButton,
@@ -31,6 +32,7 @@ export function EpisodeGrid({
   seasons,
   userId,
   target,
+  revealOnMount,
   absoluteNumbers,
   onSelect,
   onClose,
@@ -38,6 +40,8 @@ export function EpisodeGrid({
   seasons: { number: number; name: string; episodes: BaseItemDto[] }[]
   userId: string
   target?: BaseItemDto
+  /** Scroll as soon as the grid mounts, rather than once the router has placed the page. */
+  revealOnMount: boolean
   /** By TVDB episode id. */
   absoluteNumbers: Map<string, number> | null
   onSelect: (episode: BaseItemDto) => void
@@ -58,10 +62,22 @@ export function EpisodeGrid({
     .filter((e) => e.LocationType !== 'Virtual')
   const current = regular[regular.findLastIndex((e) => e.UserData?.Played) + 1]
   const currentRef = useRef<HTMLLIElement>(null)
-  useEffect(() => {
-    currentRef.current?.scrollIntoView({ block: 'center' })
-  }, [])
   const selectedRef = useRef<HTMLButtonElement>(null)
+  const router = useRouter()
+  const [onArrival] = useState(!revealOnMount)
+  useEffect(() => {
+    const reveal = () => {
+      currentRef.current?.scrollIntoView({ block: 'center' })
+      selectedRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+    if (!onArrival) return reveal()
+    // Opening the page resets or restores its scroll, and a restored position wins.
+    const unsubscribe = router.subscribe('onRendered', () => {
+      unsubscribe()
+      if (window.scrollY === 0) reveal()
+    })
+    return unsubscribe
+  }, [router, onArrival])
   useEffect(() => {
     selectedRef.current?.scrollIntoView({ block: 'nearest' })
   }, [target?.Id])
