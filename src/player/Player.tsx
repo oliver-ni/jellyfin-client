@@ -44,6 +44,8 @@ export interface PlayerProps {
   onSubtitleChange?: (id: string | null, snapshot: PlaybackSnapshot) => void
   onQualityChange?: (id: string, snapshot: PlaybackSnapshot) => void
   onProgress?: (snapshot: PlaybackSnapshot, reason: ProgressReason) => void
+  /** Return `true` to bring another source; otherwise the player shows the error. */
+  onDecodeError?: (snapshot: PlaybackSnapshot) => boolean
   /** Extra StyleX styles for the outer element (theme overrides, sizing). */
   style?: stylex.StyleXStyles
 }
@@ -62,6 +64,7 @@ export function Player({
   onSubtitleChange,
   onQualityChange,
   onProgress,
+  onDecodeError,
   style,
 }: PlayerProps) {
   const container = useRef<HTMLDivElement>(null)
@@ -76,6 +79,10 @@ export function Player({
   useEffect(() => {
     engine.setOnProgress(onProgress)
   }, [engine, onProgress])
+
+  useEffect(() => {
+    engine.setOnDecodeError(onDecodeError)
+  }, [engine, onDecodeError])
 
   useEffect(() => {
     const video = videoRef.current

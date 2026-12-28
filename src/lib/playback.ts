@@ -62,6 +62,8 @@ export interface PlaybackSelection {
   /** `-1` when subtitles are off. */
   subtitleIndex: number
   qualityId: string
+  /** Has the server re-encode the video, for a file the browser failed to decode as it is. */
+  reencode: boolean
 }
 
 export interface PlaybackSession {
@@ -99,7 +101,7 @@ async function negotiatePlayback(
   selection: PlaybackSelection,
   startTime: number,
   signal?: AbortSignal,
-  allowDirect = true,
+  allowDirect = !selection.reencode,
 ): Promise<PlaybackSession> {
   const maxBitrate =
     selection.qualityId === AUTO_QUALITY ? MAX_BITRATE : Number(selection.qualityId)
@@ -117,7 +119,7 @@ async function negotiatePlayback(
       EnableDirectPlay: allowDirect,
       EnableDirectStream: allowDirect,
       EnableTranscoding: true,
-      AllowVideoStreamCopy: true,
+      AllowVideoStreamCopy: !selection.reencode,
       AllowAudioStreamCopy: true,
       AutoOpenLiveStream: true,
     },
