@@ -116,8 +116,19 @@ export function useDownloads(show?: { tvdbId?: number; tmdbId: number }): Downlo
   const radarrQueue = useQuery({ ...arrQueries.radarrQueue(), enabled: on && !show })
   const tv = (on && sonarrQueue.data) || []
   const films = (on && !show && radarrQueue.data) || []
-  const series = useQuery({ ...arrQueries.series(), enabled: tv.length > 0 })
-  const movies = useQuery({ ...arrQueries.movies(), enabled: films.length > 0 })
+  // A title added since the lists were read is in the queue before it is in them.
+  const series = useQuery({
+    ...arrQueries.series(),
+    enabled: tv.length > 0,
+    refetchInterval: ({ state: { data } }) =>
+      data && tv.some((q) => q.seriesId && !data.some((s) => s.id === q.seriesId)) && 15_000,
+  })
+  const movies = useQuery({
+    ...arrQueries.movies(),
+    enabled: films.length > 0,
+    refetchInterval: ({ state: { data } }) =>
+      data && films.some((q) => q.movieId && !data.some((m) => m.id === q.movieId)) && 15_000,
+  })
   const only = show && seriesFor(series.data, show)
   const shows = (series.data ?? []).filter(
     (s) => (!show || s === only) && tv.some((q) => q.seriesId === s.id),
