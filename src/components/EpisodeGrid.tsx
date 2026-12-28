@@ -351,7 +351,7 @@ const styles = stylex.create({
   /** Darkest where the number, check and people sit. */
   shade: {
     backgroundImage:
-      'linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.3) 50%, rgba(0, 0, 0, 0.75))',
+      'linear-gradient(to bottom, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.6) 50%, rgba(0, 0, 0, 0.85))',
   },
   front: { position: 'relative' },
   missing: { borderStyle: 'dashed', color: colors.textMuted },
