@@ -20,6 +20,7 @@ export interface FilterMenuProps<K extends Key> {
   options: readonly { key: K; label: string }[]
   selected: readonly K[]
   onChange: (keys: K[]) => void
+  onOpenChange: (isOpen: boolean) => void
 }
 
 /** Multi-select dropdown for a filter facet (genres, years). Shows a count badge when active. */
@@ -28,10 +29,11 @@ export function FilterMenu<K extends Key>({
   options,
   selected,
   onChange,
+  onOpenChange,
 }: FilterMenuProps<K>) {
   const active = selected.length > 0
   return (
-    <MenuTrigger>
+    <MenuTrigger onOpenChange={onOpenChange}>
       <AriaButton
         {...stylex.props(
           focus.ring,

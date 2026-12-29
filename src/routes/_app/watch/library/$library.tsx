@@ -1,9 +1,9 @@
 import * as stylex from '@stylexjs/stylex'
 import { hashKey, useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { createFileRoute, notFound } from '@tanstack/react-router'
+import { createFileRoute, notFound, useRouter } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp } from '@phosphor-icons/react'
 import { AnimatePresence } from 'motion/react'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { Button as AriaButton } from 'react-aria-components'
 import { titleHead } from '@/brand'
 import { Button } from '@/components/Button'
@@ -51,6 +51,7 @@ function LibraryPage() {
   const { id: libraryId } = Route.useLoaderData()
   const search = Route.useSearch()
   const navigate = Route.useNavigate()
+  const router = useRouter()
   const { userId } = useRequiredSession()
 
   const library = useQuery(queries.item(userId, libraryId))
@@ -85,12 +86,33 @@ function LibraryPage() {
       resetScroll: true,
     })
 
+  // Menu picks apply once every menu is closed: new results scroll the page, which closes any menu.
+  const [picks, setPicks] = useState<Pick<LibrarySearch, 'genre' | 'year'> | null>(null)
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const trackMenu = (menu: string) => (isOpen: boolean) =>
+    setOpenMenu((prev) => (isOpen ? menu : prev === menu ? null : prev))
+  const applyPicks = useEffectEvent((pathname: string) => {
+    if (!picks) return
+    setPicks(null)
+    // The click that closed the menu may have opened another page.
+    if (router.latestLocation.pathname === pathname) update(picks)
+  })
+  useEffect(() => {
+    if (openMenu) return
+    // Wait out the click that closed the menu, which may be opening another one.
+    const timer = setTimeout(applyPicks, 0, router.latestLocation.pathname)
+    return () => clearTimeout(timer)
+  }, [openMenu, router])
+  const { genre = [], year = [] } = { ...search, ...picks }
+
   const sort = sortOption(search.sort ?? 'added')
   const order: Order = search.order ?? sort.defaultOrder
   const filterCount = activeFilterCount(search)
 
-  const clearFilters = () =>
+  const clearFilters = () => {
+    setPicks(null)
     update({ genre: undefined, year: undefined, unplayed: undefined, favorite: undefined })
+  }
 
   const genres = (facets.data?.Genres ?? []).map((g) => ({ key: g, label: g }))
   const years = [...(facets.data?.Years ?? [])]
@@ -114,6 +136,7 @@ function LibraryPage() {
             value={sort.key}
             options={SORT_CHOICES}
             onChange={(key) => update({ sort: key, order: undefined })}
+            onOpenChange={trackMenu('sort')}
           />
           {sort.key !== 'random' && (
             <AriaButton
@@ -132,14 +155,16 @@ function LibraryPage() {
           <FilterMenu
             label="Genre"
             options={genres}
-            selected={search.genre ?? []}
-            onChange={(genre) => update({ genre })}
+            selected={genre}
+            onChange={(genre) => setPicks({ ...picks, genre })}
+            onOpenChange={trackMenu('genre')}
           />
           <FilterMenu
             label="Year"
             options={years}
-            selected={search.year ?? []}
-            onChange={(year) => update({ year })}
+            selected={year}
+            onChange={(year) => setPicks({ ...picks, year })}
+            onOpenChange={trackMenu('year')}
           />
           <FilterToggle selected={!!search.unplayed} onChange={(v) => update({ unplayed: v })}>
             Unplayed

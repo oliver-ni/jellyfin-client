@@ -1,6 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { useContext, useRef, type ReactNode, type RefObject } from 'react'
-import { useInteractOutside } from 'react-aria'
+import { useFocusVisible, useInteractOutside } from 'react-aria'
 import {
   OverlayTriggerStateContext,
   Popover,
@@ -23,13 +23,14 @@ export function DropdownPopover({
 }) {
   const triggerRef = useSlottedContext(PopoverContext)?.triggerRef
   const ref = useRef<HTMLElement>(null)
+  const { isFocusVisible } = useFocusVisible()
 
   return (
     <Popover
       ref={ref}
       isNonModal
-      // Pressing the trigger focuses it, which must not close the popover before the click does.
-      shouldCloseOnInteractOutside={(target) => !triggerRef?.current?.contains(target)}
+      // Called when focus leaves. Tab closes; a press waits for its click, handled below.
+      shouldCloseOnInteractOutside={() => isFocusVisible}
       placement="bottom start"
       offset={6}
       maxHeight={360}
