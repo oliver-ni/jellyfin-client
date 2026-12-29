@@ -24,8 +24,9 @@ const INLINE_ALIGN_RE = /\\an?\s*(\d+)/
 const INLINE_SIZE_RE = /\\(fs(?!-)|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
 const INLINE_RESET_RE = /\\r([^\\}]+)/g
 const INLINE_FONT_RE = /\\fn[^\\}]*/g
-const INLINE_COLOR_RE = /\\1?c(?:&[^\\})]*)?(?=[\\})])/g
-const INLINE_EDGE_RE = /\\(?:[xy]?bord|[xy]?shad|[34]c|[34]a)[^\\})]*/g
+const INLINE_COLOR_RE = /\\1?c\s*(?:&[^\\})]*)?(?=[\\})])/g
+/** Blur softens the authored edge; on a box it would blur the letters instead. */
+const INLINE_EDGE_RE = /\\(?:[xy]?bord|[xy]?shad|[34]c|[34]a|blur|be)[^\\})]*/g
 const SCALED_FIELDS = ['fontsize', 'spacing', 'outline', 'shadow']
 /** libass's script height when the file doesn't give one. */
 const DEFAULT_HEIGHT = 288
@@ -79,6 +80,7 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     const copy = fields.map((value, i) => {
       if (format[i] === 'name') return name + SUFFIX
       if (format[i] in replaced) return replaced[format[i]]
+      if (edge && format[i] === 'primarycolour') return legible(value)
       if (SCALED_FIELDS.includes(format[i])) return multiply(value, scale)
       if (format[i] === 'marginv' && bottom) return String(Number(value) + raise)
       return value
@@ -113,7 +115,11 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
       let tags = block
       if (font) tags = tags.replace(INLINE_FONT_RE, '')
       if (color) tags = tags.replace(INLINE_COLOR_RE, '')
-      if (edge) tags = tags.replace(INLINE_EDGE_RE, '')
+      if (edge) {
+        tags = tags
+          .replace(INLINE_EDGE_RE, '')
+          .replace(INLINE_COLOR_RE, (tag) => tag.replace(/&H[\da-f]+/i, legible))
+      }
       return tags
         .replace(INLINE_SIZE_RE, (_, tag, value) => `\\${tag}${multiply(value, scale)}`)
         .replace(INLINE_RESET_RE, (tag, to) => (styles.has(to.trim()) ? tag + SUFFIX : tag))
@@ -225,6 +231,20 @@ function splitFields(line: string, count = Infinity): string[] {
 function assColor(hex: string): string {
   const [, r, g, b] = /^#(..)(..)(..)$/.exec(hex) ?? []
   return `&H00${b}${g}${r}`.toUpperCase()
+}
+
+/**
+ * An ASS color, or white with its transparency when it is too dark to read on our black edges
+ * (WCAG contrast under 4.5).
+ */
+function legible(color: string): string {
+  const hex = /&H([\da-f]+)/i.exec(color)?.[1]
+  const abgr = hex ? parseInt(hex, 16) : parseInt(color, 10)
+  if (Number.isNaN(abgr)) return color
+  const [r, g, b] = [abgr, abgr >> 8, abgr >> 16].map((c) => ((c & 255) / 255) ** 2.2)
+  if (0.2126 * r + 0.7152 * g + 0.0722 * b >= 0.175) return color
+  const alpha = (abgr >>> 24).toString(16).padStart(2, '0')
+  return `&H${alpha}FFFFFF`.toUpperCase()
 }
 
 function multiply(value: string | number, by: number): string {

@@ -40,8 +40,8 @@ function text(s: StandingValue): string | null {
 
 /**
  * Where something stands, drawn the same wherever it shows: a line, under how much is here when
- * part of it is, over a bar while there is a part or a download to measure. The bar is solid while
- * something is downloading and faint when nothing is.
+ * part of it is, over a bar while there is a part or a download to measure. The bar is how much of
+ * the downloads has arrived while there are any, and otherwise, faint, how much is here.
  */
 export function Standing({
   standing: s,
@@ -77,10 +77,7 @@ export function Standing({
           {progress}
         </>
       }
-      fraction={here ? here / s.tracked : arrived}
-      secondaryFraction={
-        here > 0 && s.counts.downloading > 0 ? s.counts.downloading / s.tracked : undefined
-      }
+      fraction={moving ? arrived : here / s.tracked}
       faint={!moving}
       size={size}
       style={style}
@@ -93,7 +90,6 @@ export function ProgressLine({
   label,
   detail,
   fraction,
-  secondaryFraction,
   faint,
   size,
   style,
@@ -102,34 +98,31 @@ export function ProgressLine({
   label: ReactNode
   detail?: ReactNode
   fraction: number
-  secondaryFraction?: number
   faint?: boolean
   size?: 'lg'
   style?: stylex.StyleXStyles
   ref?: Ref<HTMLSpanElement>
 }) {
-  const width = (value: number) => ({ width: `${value * 100}%` })
   return (
     <span ref={ref} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
       <span>{label}</span>
       <span {...stylex.props(styles.detail)}>{detail}</span>
       <span {...stylex.props(styles.track)}>
-        <span {...stylex.props(styles.bar, faint && styles.faint)} style={width(fraction)} />
-        {secondaryFraction !== undefined && (
-          <span {...stylex.props(styles.bar, styles.faint)} style={width(secondaryFraction)} />
-        )}
+        <span
+          {...stylex.props(styles.bar, faint && styles.faint)}
+          style={{ width: `${fraction * 100}%` }}
+        />
       </span>
     </span>
   )
 }
 
 /** How much of something downloading is here, opening what its searches found. */
-export function HereCount({ standing: s, film }: { standing: StandingValue; film?: boolean }) {
+export function HereCount({ standing: s }: { standing: StandingValue }) {
   const { here } = s.counts
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
-  if (film && !searches) return null
   const count = here ? `${here} of ${episodes(s.tracked)}` : episodes(s.tracked)
-  return <Reason text={film ? 'Downloading' : count} searches={searches} />
+  return <Reason text={count} searches={searches} />
 }
 
 const styles = stylex.create({
