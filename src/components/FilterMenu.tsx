@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { CaretDown, Check } from '@phosphor-icons/react'
+import { useRef } from 'react'
 import {
   Button as AriaButton,
   Menu,
@@ -32,6 +33,13 @@ export function FilterMenu<K extends Key>({
   onOpenChange,
 }: FilterMenuProps<K>) {
   const active = selected.length > 0
+  const menuRef = useRef<HTMLDivElement>(null)
+  const clear = () => {
+    onChange([])
+    // The clear button is about to unmount; without focus in the menu, Escape wouldn't close it.
+    menuRef.current?.focus()
+  }
+
   return (
     <MenuTrigger onOpenChange={onOpenChange}>
       <AriaButton
@@ -48,6 +56,7 @@ export function FilterMenu<K extends Key>({
       </AriaButton>
       <DropdownPopover>
         <Menu
+          ref={menuRef}
           items={options}
           renderEmptyState={() => <div {...stylex.props(styles.empty)}>Nothing to filter by</div>}
           selectionMode="multiple"
@@ -72,7 +81,7 @@ export function FilterMenu<K extends Key>({
           )}
         </Menu>
         {active && (
-          <button type="button" onClick={() => onChange([])} {...stylex.props(styles.clear)}>
+          <button type="button" onClick={clear} {...stylex.props(styles.clear)}>
             Clear
           </button>
         )}
