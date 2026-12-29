@@ -45,33 +45,30 @@ export function FilterMenu<K extends Key>({
         <CaretDown size={14} {...stylex.props(styles.chevron)} />
       </AriaButton>
       <DropdownPopover>
-        {options.length === 0 ? (
-          <div {...stylex.props(styles.empty)}>Nothing to filter by</div>
-        ) : (
-          <Menu
-            items={options}
-            selectionMode="multiple"
-            selectedKeys={selected}
-            onSelectionChange={(keys) => {
-              if (keys === 'all') onChange(options.map((o) => o.key))
-              else onChange([...keys] as K[])
-            }}
-            {...stylex.props(menu.list)}
-          >
-            {(opt) => (
-              <MenuItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
-                {({ isSelected }) => (
-                  <>
-                    <span {...stylex.props(menu.check)}>
-                      {isSelected && <Check size={14} weight="bold" />}
-                    </span>
-                    {opt.label}
-                  </>
-                )}
-              </MenuItem>
-            )}
-          </Menu>
-        )}
+        <Menu
+          items={options}
+          renderEmptyState={() => <div {...stylex.props(styles.empty)}>Nothing to filter by</div>}
+          selectionMode="multiple"
+          selectedKeys={selected}
+          onSelectionChange={(keys) => {
+            if (keys === 'all') onChange(options.map((o) => o.key))
+            else onChange([...keys] as K[])
+          }}
+          {...stylex.props(menu.list)}
+        >
+          {(opt) => (
+            <MenuItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
+              {({ isSelected }) => (
+                <>
+                  <span {...stylex.props(menu.check)}>
+                    {isSelected && <Check size={14} weight="bold" />}
+                  </span>
+                  {opt.label}
+                </>
+              )}
+            </MenuItem>
+          )}
+        </Menu>
         {active && (
           <button type="button" onClick={() => onChange([])} {...stylex.props(styles.clear)}>
             Clear
