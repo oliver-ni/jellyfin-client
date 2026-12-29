@@ -5,13 +5,13 @@ import {
   Menu,
   MenuItem,
   MenuTrigger,
-  Popover,
   ToggleButton,
   type Key,
 } from 'react-aria-components'
 import { colors, radii, space } from '@/theme/tokens.stylex'
 import { focus } from '@/theme/focus'
-import { glass, overlay } from '@/theme/glass'
+import { DropdownPopover } from '@/components/DropdownPopover'
+import { glass } from '@/theme/glass'
 import { menu } from '@/theme/menu'
 import { toolbarControl } from '@/theme/toolbar'
 
@@ -44,12 +44,7 @@ export function FilterMenu<K extends Key>({
         {active && <span {...stylex.props(styles.badge)}>{selected.length}</span>}
         <CaretDown size={14} {...stylex.props(styles.chevron)} />
       </AriaButton>
-      <Popover
-        placement="bottom start"
-        offset={6}
-        maxHeight={360}
-        {...stylex.props(glass.panel, overlay.popover, menu.popover)}
-      >
+      <DropdownPopover>
         {options.length === 0 ? (
           <div {...stylex.props(styles.empty)}>Nothing to filter by</div>
         ) : (
@@ -82,7 +77,7 @@ export function FilterMenu<K extends Key>({
             Clear
           </button>
         )}
-      </Popover>
+      </DropdownPopover>
     </MenuTrigger>
   )
 }
