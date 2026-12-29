@@ -80,7 +80,7 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     const copy = fields.map((value, i) => {
       if (format[i] === 'name') return name + SUFFIX
       if (format[i] in replaced) return replaced[format[i]]
-      if (edge && format[i] === 'primarycolour' && isDark(value)) return '&H00FFFFFF'
+      if (edge && format[i] === 'primarycolour') return legible(value)
       if (SCALED_FIELDS.includes(format[i])) return multiply(value, scale)
       if (format[i] === 'marginv' && bottom) return String(Number(value) + raise)
       return value
@@ -118,7 +118,7 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
       if (edge) {
         tags = tags
           .replace(INLINE_EDGE_RE, '')
-          .replace(INLINE_COLOR_RE, (tag) => (isDark(tag) ? '\\c&HFFFFFF&' : tag))
+          .replace(INLINE_COLOR_RE, (tag) => tag.replace(/&H[\da-f]+/i, legible))
       }
       return tags
         .replace(INLINE_SIZE_RE, (_, tag, value) => `\\${tag}${multiply(value, scale)}`)
@@ -233,13 +233,18 @@ function assColor(hex: string): string {
   return `&H00${b}${g}${r}`.toUpperCase()
 }
 
-/** Whether an ASS color is too dark to read on our black edges (WCAG contrast under 4.5). */
-function isDark(color: string): boolean {
+/**
+ * An ASS color, or white with its transparency when it is too dark to read on our black edges
+ * (WCAG contrast under 4.5).
+ */
+function legible(color: string): string {
   const hex = /&H([\da-f]+)/i.exec(color)?.[1]
-  const bgr = hex ? parseInt(hex, 16) : parseInt(color, 10)
-  if (Number.isNaN(bgr)) return false
-  const [r, g, b] = [bgr, bgr >> 8, bgr >> 16].map((c) => ((c & 255) / 255) ** 2.2)
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.175
+  const abgr = hex ? parseInt(hex, 16) : parseInt(color, 10)
+  if (Number.isNaN(abgr)) return color
+  const [r, g, b] = [abgr, abgr >> 8, abgr >> 16].map((c) => ((c & 255) / 255) ** 2.2)
+  if (0.2126 * r + 0.7152 * g + 0.0722 * b >= 0.175) return color
+  const alpha = (abgr >>> 24).toString(16).padStart(2, '0')
+  return `&H${alpha}FFFFFF`.toUpperCase()
 }
 
 function multiply(value: string | number, by: number): string {

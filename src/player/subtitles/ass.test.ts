@@ -198,12 +198,12 @@ describe('adjustAss', () => {
       })
         .split('\n')
         .at(-1)
-    expect(styled('&H4B370001')).toBe('Style: Default (adjusted),&H00FFFFFF')
+    expect(styled('&H4B370001')).toBe('Style: Default (adjusted),&H4BFFFFFF')
     expect(styled('&H00CDFAFF')).toBe('Style: Default (adjusted),&H00CDFAFF')
     expect(styled('&H4B370001', { color: '#ffe14d' })).toBe('Style: Default (adjusted),&H004DE1FF')
     const text = '{\\c &H370001&}Hm{\\c&H00FFFF&}Oh{\\c}'
     expect(adjusted(line(text), 1, 0, { edge: 'box' })).toBe(
-      line('{\\c&HFFFFFF&}Hm{\\c&H00FFFF&}Oh{\\c}', 'Default (adjusted)'),
+      line('{\\c &H00FFFFFF&}Hm{\\c&H00FFFF&}Oh{\\c}', 'Default (adjusted)'),
     )
   })
 })
