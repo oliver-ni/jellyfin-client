@@ -43,6 +43,13 @@ export function EpisodeWatchers({
 const describe = ({ name, percent }: Pick<Watcher, 'name' | 'percent'>) =>
   `${name}, ${percent}% watched`
 
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.slice(0, 1).toUpperCase())
+    .join('')
+
 function fit(people: readonly Watcher[], max: number) {
   const shown = people.length > max ? people.slice(0, max - 1) : people
   return { shown, rest: people.length - shown.length }
@@ -79,7 +86,7 @@ export function EpisodeWatcherAvatars({
   )
 }
 
-/** A person's first letter on a circle that fills with how far into the episode they are, checked once they finish. */
+/** A person's initials on a circle that fills with how far into the episode they are, checked once they finish. */
 function Avatar({
   name,
   color,
@@ -90,7 +97,7 @@ function Avatar({
   const center = size / 2
   const finished = percent === 100
   const circle = { cx: center, cy: center, r: center, fill: color }
-  const badge = size * 0.21
+  const badge = size * 0.19
   return (
     <svg
       width={size}
@@ -106,13 +113,13 @@ function Avatar({
         y={center}
         dy="0.36em"
         textAnchor="middle"
-        fontSize={Math.round(size * 0.46)}
+        fontSize={Math.round(size * 0.4)}
         {...stylex.props(styles.letter)}
       >
-        {name.slice(0, 1).toUpperCase()}
+        {initials(name)}
       </text>
       {finished && (
-        <g transform={`translate(${size - badge} ${size - badge}) scale(${badge / 5})`}>
+        <g transform={`translate(${size - badge / 2} ${size - badge / 2}) scale(${badge / 5})`}>
           <circle r={5} {...stylex.props(styles.badge)} />
           <path d="M-2.1 0.1 L-0.6 1.6 L2.2 -1.4" {...stylex.props(styles.check)} />
         </g>
