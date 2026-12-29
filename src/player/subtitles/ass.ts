@@ -25,7 +25,8 @@ const INLINE_SIZE_RE = /\\(fs(?!-)|fsp|[xy]?bord|[xy]?shad)(-?\d*\.?\d+)/g
 const INLINE_RESET_RE = /\\r([^\\}]+)/g
 const INLINE_FONT_RE = /\\fn[^\\}]*/g
 const INLINE_COLOR_RE = /\\1?c(?:&[^\\})]*)?(?=[\\})])/g
-const INLINE_EDGE_RE = /\\(?:[xy]?bord|[xy]?shad|[34]c|[34]a)[^\\})]*/g
+/** Blur softens the authored edge; on a box it would blur the letters instead. */
+const INLINE_EDGE_RE = /\\(?:[xy]?bord|[xy]?shad|[34]c|[34]a|blur|be)[^\\})]*/g
 const SCALED_FIELDS = ['fontsize', 'spacing', 'outline', 'shadow']
 /** libass's script height when the file doesn't give one. */
 const DEFAULT_HEIGHT = 288
