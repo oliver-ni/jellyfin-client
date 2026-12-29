@@ -41,9 +41,15 @@ export function DropdownPopover({
       if (pressedOutside) close()
       pressedOutside = false
     }
+    // With no items to focus, focus stays on the trigger, where the popover never sees Escape.
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') close()
+    }
+    document.addEventListener('keydown', onKeyDown)
     document.addEventListener('pointerdown', onPointerDown, true)
     document.addEventListener('click', onClick, true)
     return () => {
+      document.removeEventListener('keydown', onKeyDown)
       document.removeEventListener('pointerdown', onPointerDown, true)
       document.removeEventListener('click', onClick, true)
     }
