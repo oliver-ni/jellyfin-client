@@ -87,13 +87,20 @@ function LibraryPage() {
     })
 
   // Menu picks apply once every menu is closed: new results scroll the page, which closes any menu.
-  const [picks, setPicks] = useState<Pick<LibrarySearch, 'genre' | 'year'> | null>(null)
+  const [pending, setPending] = useState<{
+    libraryId: string
+    picks: Pick<LibrarySearch, 'genre' | 'year'>
+  } | null>(null)
+  // This page stays mounted between libraries, so picks belong to the one they were made in.
+  const picks = pending?.libraryId === libraryId ? pending.picks : null
+  const pick = (patch: Pick<LibrarySearch, 'genre' | 'year'>) =>
+    setPending({ libraryId, picks: { ...picks, ...patch } })
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const trackMenu = (menu: string) => (isOpen: boolean) =>
     setOpenMenu((prev) => (isOpen ? menu : prev === menu ? null : prev))
   const applyPicks = useEffectEvent((pathname: string) => {
     if (!picks) return
-    setPicks(null)
+    setPending(null)
     // The click that closed the menu may have opened another page.
     if (router.latestLocation.pathname === pathname) update(picks)
   })
@@ -110,7 +117,7 @@ function LibraryPage() {
   const filterCount = activeFilterCount(search)
 
   const clearFilters = () => {
-    setPicks(null)
+    setPending(null)
     update({ genre: undefined, year: undefined, unplayed: undefined, favorite: undefined })
   }
 
@@ -156,14 +163,14 @@ function LibraryPage() {
             label="Genre"
             options={genres}
             selected={genre}
-            onChange={(genre) => setPicks({ ...picks, genre })}
+            onChange={(genre) => pick({ genre })}
             onOpenChange={trackMenu('genre')}
           />
           <FilterMenu
             label="Year"
             options={years}
             selected={year}
-            onChange={(year) => setPicks({ ...picks, year })}
+            onChange={(year) => pick({ year })}
             onOpenChange={trackMenu('year')}
           />
           <FilterToggle selected={!!search.unplayed} onChange={(v) => update({ unplayed: v })}>
