@@ -40,8 +40,8 @@ function text(s: StandingValue): string | null {
 
 /**
  * Where something stands, drawn the same wherever it shows: a line, under how much is here when
- * part of it is, over a bar while there is a part or a download to measure. The bar is solid while
- * something is downloading and faint when nothing is.
+ * part of it is, over a bar while there is a part or a download to measure. The bar is how much of
+ * the downloads has arrived while there are any, and otherwise, faint, how much is here.
  */
 export function Standing({
   standing: s,
@@ -66,7 +66,6 @@ export function Standing({
         .filter(Boolean)
         .join(' · ')
     : null
-  const width = (fraction: number) => ({ width: `${fraction * 100}%` })
   return (
     <span ref={root} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
       <span>{here ? `${here} of ${episodes(s.tracked)}` : status}</span>
@@ -78,14 +77,8 @@ export function Standing({
       <span {...stylex.props(styles.track)}>
         <span
           {...stylex.props(styles.bar, !moving && styles.faint)}
-          style={width(here ? here / s.tracked : arrived)}
+          style={{ width: `${(moving ? arrived : here / s.tracked) * 100}%` }}
         />
-        {here > 0 && s.counts.downloading > 0 && (
-          <span
-            {...stylex.props(styles.bar, styles.faint)}
-            style={width(s.counts.downloading / s.tracked)}
-          />
-        )}
       </span>
     </span>
   )
