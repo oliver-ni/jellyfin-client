@@ -92,12 +92,11 @@ export function Standing({
 }
 
 /** How much of something downloading is here, opening what its searches found. */
-export function HereCount({ standing: s, film }: { standing: StandingValue; film?: boolean }) {
+export function HereCount({ standing: s }: { standing: StandingValue }) {
   const { here } = s.counts
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
-  if (film && !searches) return null
   const count = here ? `${here} of ${episodes(s.tracked)}` : episodes(s.tracked)
-  return <Reason text={film ? 'Downloading' : count} searches={searches} />
+  return <Reason text={count} searches={searches} />
 }
 
 const styles = stylex.create({
