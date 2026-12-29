@@ -100,6 +100,7 @@ const styles = stylex.create({
   trigger: {
     position: 'relative',
     font: 'inherit',
+    textAlign: 'inherit',
     color: { default: 'inherit', ':hover': colors.text },
     textDecorationLine: 'underline',
     textDecorationStyle: 'dotted',
