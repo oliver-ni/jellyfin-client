@@ -6,6 +6,7 @@ export const menu = stylex.create({
   popover: {
     minWidth: 180,
     overflowY: 'auto',
+    overscrollBehavior: 'contain',
     borderRadius: radii.lg,
     padding: space.xs,
     outline: 'none',

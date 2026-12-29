@@ -55,8 +55,13 @@ export function DropdownPopover({
       isNonModal
       isOpen={isOpen}
       onOpenChange={() => {
-        // Picking a filter can scroll the page, which would otherwise close the menu after one pick.
-        if (window.event?.type !== 'scroll') state?.close()
+        // Scrolling closes the popover, except when picking a filter resets the page to the top.
+        // That moves a sticky trigger, and React Aria only repositions on resize.
+        if (window.event?.type === 'scroll' && window.scrollY === 0) {
+          window.dispatchEvent(new Event('resize'))
+        } else {
+          state?.close()
+        }
       }}
       // Pressing the trigger focuses it, which must not close the popover before the click does.
       shouldCloseOnInteractOutside={(target) => !triggerRef?.current?.contains(target)}
