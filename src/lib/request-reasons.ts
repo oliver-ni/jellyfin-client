@@ -39,6 +39,7 @@ export const requestReasonsQuery = () =>
       return res.json() as Promise<Search[]>
     },
     staleTime: 60_000,
+    refetchInterval: 60_000,
     retry: false,
   })
 
