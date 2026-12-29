@@ -80,6 +80,7 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
     const copy = fields.map((value, i) => {
       if (format[i] === 'name') return name + SUFFIX
       if (format[i] in replaced) return replaced[format[i]]
+      if (edge && format[i] === 'primarycolour' && isDark(value)) return '&H00FFFFFF'
       if (SCALED_FIELDS.includes(format[i])) return multiply(value, scale)
       if (format[i] === 'marginv' && bottom) return String(Number(value) + raise)
       return value
@@ -114,7 +115,11 @@ export function adjustAss(script: string, adjustments: AssAdjustments): string {
       let tags = block
       if (font) tags = tags.replace(INLINE_FONT_RE, '')
       if (color) tags = tags.replace(INLINE_COLOR_RE, '')
-      if (edge) tags = tags.replace(INLINE_EDGE_RE, '')
+      if (edge) {
+        tags = tags
+          .replace(INLINE_EDGE_RE, '')
+          .replace(INLINE_COLOR_RE, (tag) => (isDark(tag) ? '\\c&HFFFFFF&' : tag))
+      }
       return tags
         .replace(INLINE_SIZE_RE, (_, tag, value) => `\\${tag}${multiply(value, scale)}`)
         .replace(INLINE_RESET_RE, (tag, to) => (styles.has(to.trim()) ? tag + SUFFIX : tag))
@@ -226,6 +231,15 @@ function splitFields(line: string, count = Infinity): string[] {
 function assColor(hex: string): string {
   const [, r, g, b] = /^#(..)(..)(..)$/.exec(hex) ?? []
   return `&H00${b}${g}${r}`.toUpperCase()
+}
+
+/** Whether an ASS color is too dark to read on our black edges (WCAG contrast under 4.5). */
+function isDark(color: string): boolean {
+  const hex = /&H([\da-f]+)/i.exec(color)?.[1]
+  const bgr = hex ? parseInt(hex, 16) : parseInt(color, 10)
+  if (Number.isNaN(bgr)) return false
+  const [r, g, b] = [bgr, bgr >> 8, bgr >> 16].map((c) => ((c & 255) / 255) ** 2.2)
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.175
 }
 
 function multiply(value: string | number, by: number): string {

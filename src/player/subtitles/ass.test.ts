@@ -188,4 +188,22 @@ describe('adjustAss', () => {
     const text = '{\\fnArial\\c&H0000FF&\\3c&HFF&\\bord4\\blur3\\be1\\i1}Hi{\\c}'
     expect(adjusted(line(text), 1, 0, look)).toBe(line('{\\i1}Hi{}', 'Default (adjusted)'))
   })
+
+  it('turns dialogue too dark for a black edge white', () => {
+    const styled = (color: string, look = {}) =>
+      adjustAss(`[V4+ Styles]\nFormat: Name, PrimaryColour\nStyle: Default,${color}`, {
+        ...AUTHORED,
+        edge: 'box',
+        ...look,
+      })
+        .split('\n')
+        .at(-1)
+    expect(styled('&H4B370001')).toBe('Style: Default (adjusted),&H00FFFFFF')
+    expect(styled('&H00CDFAFF')).toBe('Style: Default (adjusted),&H00CDFAFF')
+    expect(styled('&H4B370001', { color: '#ffe14d' })).toBe('Style: Default (adjusted),&H004DE1FF')
+    const text = '{\\c&H370001&}Hm{\\c&H00FFFF&}Oh{\\c}'
+    expect(adjusted(line(text), 1, 0, { edge: 'box' })).toBe(
+      line('{\\c&HFFFFFF&}Hm{\\c&H00FFFF&}Oh{\\c}', 'Default (adjusted)'),
+    )
+  })
 })
