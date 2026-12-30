@@ -1,6 +1,6 @@
 import type { BaseItemDto } from '@/api/gen/types.gen'
 import type { useStandings } from '@/arr/queries'
-import type { Standing } from '@/arr/state'
+import { leading, type Standing } from '@/arr/state'
 import type { TvDetails } from '@/seerr/api'
 
 /**
@@ -33,13 +33,19 @@ export function seasonEntries(
       const fetching = title?.requests.some(
         (r) => r.status === 'approved' && r.seasons.includes(number),
       )
+      const expected = fetching ? standing?.counts.here : undefined
       return {
         number,
         name: item?.Name ?? listed.get(number)?.name ?? `Season ${number}`,
         item,
         episodeCount: listed.get(number)?.episodeCount,
-        standing,
-        expected: fetching ? standing?.counts.here : undefined,
+        standing:
+          standing &&
+          leading(standing.counts) === 'here' &&
+          catchUp(expected, item?.ChildCount ?? 0)
+            ? { ...standing, working: 'Adding to library' }
+            : standing,
+        expected,
       }
     })
 }
