@@ -17,6 +17,11 @@ export interface SeasonEntry {
   expected?: number
 }
 
+/** Seerr can see the last episodes in the library, and finish the request, before this page has. */
+const beingAdded = (r: TvDetails['requests'][number]) =>
+  r.status === 'approved' ||
+  (r.status === 'completed' && Date.now() - Date.parse(r.updatedAt) < 60_000)
+
 /** The library's seasons and the ones TMDB lists besides, specials last. */
 export function seasonEntries(
   library: readonly BaseItemDto[],
@@ -30,9 +35,7 @@ export function seasonEntries(
     .map((number) => {
       const item = items.get(number)
       const standing = title ? standings?.(title, item !== undefined, [number]) : undefined
-      const fetching = title?.requests.some(
-        (r) => r.status === 'approved' && r.seasons.includes(number),
-      )
+      const fetching = title?.requests.some((r) => r.seasons.includes(number) && beingAdded(r))
       const expected = fetching ? standing?.counts.here : undefined
       return {
         number,
