@@ -51,10 +51,17 @@ export const Route = createFileRoute('/_app/watch/request/$type/$tmdbId')({
 function RequestPage() {
   const { type, tmdbId } = Route.useParams()
   const session = useSeerr()
-  const library = useQuery(queries.titleIds(useRequiredSession().userId))
   const title = useQuery({
     ...seerrQueries.title(type, tmdbId),
     enabled: session?.state === 'signedIn',
+    refetchInterval: 15_000,
+  })
+  const standings = useStandings(title.data ? [title.data] : [])
+  // Something of it on disk means the page to play it on is about to exist.
+  const arrived = !!title.data && !!standings?.(title.data, false).counts.here
+  const library = useQuery({
+    ...queries.titleIds(useRequiredSession().userId),
+    refetchInterval: arrived && 5_000,
   })
 
   if (session === undefined) return <div {...stylex.props(detail.heroSkeleton)} />

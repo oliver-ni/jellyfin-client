@@ -1,5 +1,6 @@
 import type { Episode, Movie, QueueItem, Series } from './api'
 import { episodes as episodeCount } from '@/lib/format'
+import type { Asked } from '@/seerr/api'
 import { searchesFor, type Search } from '@/lib/request-reasons'
 
 /**
@@ -103,6 +104,36 @@ export interface Standing {
   lastSearch?: string
   /** When the next unaired episode airs. */
   nextAir?: string
+  /** What is going on between the apps, which none of them reports. */
+  working?: 'Requested' | 'Searching' | 'Adding to library'
+}
+
+type Asks = Asked['requests']
+
+/** When the latest request still being acted on was approved; a search takes minutes at most. */
+export function askedAt(requests: Asks, now = Date.now()) {
+  const at = Math.max(
+    ...requests.filter((r) => r.status === 'approved').map((r) => Date.parse(r.updatedAt)),
+  )
+  return now - at < 5 * 60_000 ? at : undefined
+}
+
+/** Whether the search a request made at `asked` starts has yet to end. */
+export const unsearched = (lastSearch: string | undefined, asked: number) =>
+  !lastSearch || Date.parse(lastSearch) < asked
+
+function workingOn(s: Standing, inLibrary: boolean, requests: Asks, now: number) {
+  const state = leading(s.counts)
+  if (state === 'here') {
+    const awaited = !inLibrary && requests.some((r) => r.status === 'approved')
+    return awaited ? 'Adding to library' : undefined
+  }
+  const asked = askedAt(requests, now)
+  if (asked === undefined) return undefined
+  if (state === 'requested') return 'Requested'
+  // What a search grabs takes a few seconds to show in the queue.
+  const searching = unsearched(s.lastSearch, asked) || now - Date.parse(s.lastSearch ?? '') < 20_000
+  return state === 'missing' && searching ? 'Searching' : undefined
 }
 
 /** Whether none of it is here or on its way, so that asking for it is what's left to do. */
@@ -181,9 +212,19 @@ export const untrackedStanding = (inLibrary: boolean, requests: string[]): Stand
  * Seerr's `requests`. A request still waiting on an admin speaks for what they've been told to
  * skip, since Sonarr only starts wanting a season once it is approved.
  */
-export function settled(known: Standing | undefined, inLibrary: boolean, requests: string[]) {
-  if (!known?.tracked) return untrackedStanding(inLibrary, requests)
-  return open(known) && requests.includes('pending') ? untrackedStanding(false, requests) : known
+export function settled(
+  known: Standing | undefined,
+  inLibrary: boolean,
+  requests: Asks,
+  now = Date.now(),
+): Standing {
+  const statuses = requests.map((r) => r.status)
+  const standing = !known?.tracked
+    ? untrackedStanding(inLibrary, statuses)
+    : open(known) && statuses.includes('pending')
+      ? untrackedStanding(false, statuses)
+      : known
+  return { ...standing, working: workingOn(standing, inLibrary, requests, now) }
 }
 
 /** One release in Sonarr's or Radarr's queue, with what it will bring. */

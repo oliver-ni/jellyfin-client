@@ -13,7 +13,7 @@ import { colors, space } from '@/theme/tokens.stylex'
  */
 export function SeasonHeader({ entry, request }: { entry: SeasonEntry; request?: ReactNode }) {
   const { standing, episodeCount, item } = entry
-  if (!standing || leading(standing.counts) === 'here') return null
+  if (!standing || (leading(standing.counts) === 'here' && !standing.working)) return null
   const downloading = leading(standing.counts) === 'downloading'
   if (downloading && item && !standing.searches.length) return null
   return (

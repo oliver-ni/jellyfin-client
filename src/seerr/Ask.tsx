@@ -1,9 +1,10 @@
 import * as stylex from '@stylexjs/stylex'
-import { Plus, Prohibit } from '@phosphor-icons/react'
+import { CircleNotch, Plus, Prohibit } from '@phosphor-icons/react'
 import { useMutation } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { Button } from '@/components/Button'
 import { playPill } from '@/theme/media'
+import { busy } from '@/theme/busy'
 import { colors, radii, space } from '@/theme/tokens.stylex'
 import type { Title } from './api'
 import { requestTitle } from './queries'
@@ -39,7 +40,11 @@ export function Ask({
         isPending={request.isPending}
         onPress={() => request.mutate()}
       >
-        <Plus size={lg ? 18 : 14} weight="bold" />
+        {request.isPending ? (
+          <CircleNotch size={lg ? 18 : 14} weight="bold" {...stylex.props(busy.spin)} />
+        ) : (
+          <Plus size={lg ? 18 : 14} weight="bold" />
+        )}
         {request.isPending ? 'Requesting…' : children}
       </Button>
       {request.isError && <span {...stylex.props(styles.error)}>{request.error.message}</span>}
