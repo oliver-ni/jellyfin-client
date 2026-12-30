@@ -3,7 +3,9 @@
 # the Host kept, so its SSO plugin's pages run on this origin (see src/lib/sso.ts); /seerr/ to the
 # Seerr at $SEERR_URL so the client can use its cookie session without CORS; and read-only
 # /sonarr/ and /radarr/ to $SONARR_URL and $RADARR_URL with their API keys added here, open only to
-# requests carrying a Seerr session. Each is skipped when its variables are unset.
+# requests carrying a Seerr session, plus a POST to /sonarr/refresh-downloads and
+# /radarr/refresh-downloads that sends the one command they take. Each is skipped when its variables
+# are unset.
 set -e
 : > /etc/nginx/proxies.conf
 [ -z "$JELLYFIN_URL" ] || cat >> /etc/nginx/proxies.conf <<CONF
@@ -43,7 +45,24 @@ location ~ ^/$1/api/v3/($4)\$ {
 }
 CONF
 }
+refresh() { # refresh <name> <url> <api key>
+  [ -z "$2" ] || [ -z "$3" ] || [ -z "$SEERR_URL" ] || cat >> /etc/nginx/proxies.conf <<CONF
+location = /$1/refresh-downloads {
+  limit_except POST { deny all; }
+  auth_request /seerr-session;
+  rewrite ^ /api/v3/command break;
+  proxy_pass ${2%/};
+  proxy_ssl_server_name on;
+  proxy_set_header X-Api-Key "$3";
+  proxy_set_header Cookie "";
+  proxy_set_header Content-Type application/json;
+  proxy_set_body '{"name":"RefreshMonitoredDownloads"}';
+}
+CONF
+}
 arr sonarr "$SONARR_URL" "$SONARR_API_KEY" 'series|episode|queue'
 # Imports only: other history events carry download links with indexer keys.
 arr sonarr "$SONARR_URL" "$SONARR_API_KEY" 'history/series' '^seriesId=[0-9]+&eventType=3$'
 arr radarr "$RADARR_URL" "$RADARR_API_KEY" 'movie|queue'
+refresh sonarr "$SONARR_URL" "$SONARR_API_KEY"
+refresh radarr "$RADARR_URL" "$RADARR_API_KEY"

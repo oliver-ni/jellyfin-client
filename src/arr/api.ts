@@ -1,6 +1,6 @@
 /**
- * Sonarr and Radarr, read-only, through the same-origin `/sonarr` and `/radarr` proxies that hold
- * their API keys (vite in development, nginx in the container). They own what is wanted, what has
+ * Sonarr and Radarr, read-only but for `refreshDownloads`, through the same-origin `/sonarr` and
+ * `/radarr` proxies that hold their API keys (vite in development, nginx in the container). They own what is wanted, what has
  * aired, what is on disk and what is downloading, so their rows are kept as they send them, with
  * only the fields the client reads declared.
  */
@@ -95,8 +95,17 @@ async function request<T>(path: string): Promise<T> {
   return res.json() as Promise<T>
 }
 
-const queue = async (app: string) =>
+export type App = 'sonarr' | 'radarr'
+
+const queue = async (app: App) =>
   (await request<{ records: QueueItem[] }>(`/${app}/api/v3/queue?pageSize=1000`)).records
+
+/**
+ * Has the app ask its download clients how far along they are, which it otherwise does once a
+ * minute. It answers before it is done; a host whose proxy lacks the route keeps that minute.
+ */
+export const refreshDownloads = (app: App) =>
+  fetch(`/${app}/refresh-downloads`, { method: 'POST' }).catch(() => undefined)
 
 export const sonarr = {
   series: () => request<Series[]>('/sonarr/api/v3/series'),
