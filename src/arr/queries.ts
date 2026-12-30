@@ -1,5 +1,5 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import { radarr, seriesFor, sonarr } from './api'
+import { radarr, refreshDownloads, seriesFor, sonarr, type App, type QueueItem } from './api'
 import { showSources } from './sources'
 import {
   byProgress,
@@ -15,6 +15,20 @@ import { absoluteNumbers, isContinuousAnime } from '@/lib/episode-numbering'
 import { requestReasonsQuery } from '@/lib/request-reasons'
 import type { MediaType, Requested } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
+
+const downloading = (queue?: QueueItem[]) => !!queue?.some((d) => d.sizeleft > 0)
+
+// Kept fresh while on screen, and quicker while there is progress to show.
+const queueQuery = (app: App, read: () => Promise<QueueItem[]>) =>
+  queryOptions({
+    queryKey: [app, 'queue'],
+    queryFn: async ({ client, queryKey }) => {
+      if (downloading(client.getQueryData<QueueItem[]>(queryKey))) await refreshDownloads(app)
+      return read()
+    },
+    staleTime: 15_000,
+    refetchInterval: ({ state: { data } }) => (downloading(data) ? 3_000 : 15_000),
+  })
 
 // The lists double as the check for whether the app is there at all, so they are not retried.
 export const arrQueries = {
@@ -43,14 +57,7 @@ export const arrQueries = {
       },
       staleTime: 60_000,
     }),
-  // Kept fresh while on screen so download progress moves.
-  sonarrQueue: () =>
-    queryOptions({
-      queryKey: ['sonarr', 'queue'],
-      queryFn: sonarr.queue,
-      staleTime: 15_000,
-      refetchInterval: 15_000,
-    }),
+  sonarrQueue: () => queueQuery('sonarr', sonarr.queue),
   movies: () =>
     queryOptions({
       queryKey: ['radarr', 'movies'],
@@ -58,13 +65,7 @@ export const arrQueries = {
       staleTime: 60_000,
       retry: false,
     }),
-  radarrQueue: () =>
-    queryOptions({
-      queryKey: ['radarr', 'queue'],
-      queryFn: radarr.queue,
-      staleTime: 15_000,
-      refetchInterval: 15_000,
-    }),
+  radarrQueue: () => queueQuery('radarr', radarr.queue),
 }
 
 /**
