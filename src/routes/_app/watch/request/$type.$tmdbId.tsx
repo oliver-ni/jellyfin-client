@@ -58,9 +58,7 @@ function RequestPage() {
   })
   const standings = useStandings(title.data ? [title.data] : [])
   // Something of it on disk means the page to play it on is about to exist.
-  const arrived =
-    title.data?.requests.some((r) => r.status === 'approved') &&
-    !!standings?.(title.data, false).counts.here
+  const arrived = !!title.data && !!standings?.(title.data, false).counts.here
   const library = useQuery({
     ...queries.titleIds(useRequiredSession().userId),
     refetchInterval: arrived && 5_000,
