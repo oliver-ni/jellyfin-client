@@ -53,6 +53,13 @@ const arrProxy = (
 // nginx.conf) in the container. The SSO plugin's pages have to run on this origin too (see
 // src/lib/sso.ts), so `/sso` is passed through with the Host header kept.
 const proxies = (env: Record<string, string>) => ({
+  ...(env.SUWAYOMI_REQUESTS_URL && {
+    '/suwayomi': {
+      target: env.SUWAYOMI_REQUESTS_URL,
+      changeOrigin: true,
+      rewrite: (p: string) => p.slice(9),
+    },
+  }),
   ...(env.VITE_SSO_PROVIDER &&
     env.VITE_JELLYFIN_URL && { '/sso': { target: env.VITE_JELLYFIN_URL } }),
   ...(env.SEERR_URL && {

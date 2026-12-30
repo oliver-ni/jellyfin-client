@@ -1,5 +1,5 @@
 import * as stylex from '@stylexjs/stylex'
-import { useRef } from 'react'
+import { useRef, type ReactNode, type Ref } from 'react'
 import type { QueueItem } from '@/arr/api'
 import { downloaded, leading, stuck, type Standing as StandingValue } from '@/arr/state'
 import { episodes, formatDate, timeAgo, timeLeft } from '@/lib/format'
@@ -74,18 +74,50 @@ export function Standing({
           .join(' · ')
       : null
   return (
-    <span ref={root} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
-      <span>{here ? `${here} of ${episodes(s.tracked)}` : status}</span>
-      <span {...stylex.props(styles.detail)}>
-        {here > 0 && status}
-        {here > 0 && progress && ' · '}
-        {progress}
-      </span>
-      <Progress
-        value={unmeasured ? undefined : moving ? arrived : here / s.tracked}
-        active={active}
-        tone={moving ? undefined : 'faint'}
-      />
+    <ProgressLine
+      ref={root}
+      label={here ? `${here} of ${episodes(s.tracked)}` : status}
+      detail={
+        <>
+          {here > 0 && status}
+          {here > 0 && progress && ' · '}
+          {progress}
+        </>
+      }
+      fraction={unmeasured ? undefined : moving ? arrived : here / s.tracked}
+      active={active}
+      faint={!moving}
+      size={size}
+      style={style}
+    />
+  )
+}
+
+/** The shared progress presentation; each service supplies its own counts and status words. */
+export function ProgressLine({
+  label,
+  detail,
+  fraction,
+  active,
+  faint,
+  size,
+  style,
+  ref,
+}: {
+  label: ReactNode
+  detail?: ReactNode
+  fraction?: number
+  active?: boolean
+  faint?: boolean
+  size?: 'lg'
+  style?: stylex.StyleXStyles
+  ref?: Ref<HTMLSpanElement>
+}) {
+  return (
+    <span ref={ref} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
+      <span>{label}</span>
+      <span {...stylex.props(styles.detail)}>{detail}</span>
+      <Progress value={fraction} active={active} tone={faint ? 'faint' : undefined} />
     </span>
   )
 }

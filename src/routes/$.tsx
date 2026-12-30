@@ -1,6 +1,6 @@
 import { createFileRoute, notFound, redirect } from '@tanstack/react-router'
 
-const ROOTS = ['/watch', '/play', '/login', '/web']
+const ROOTS = ['/watch', '/read', '/reader', '/play', '/login', '/web']
 
 /** Paths that used to live at the root are under `/watch` now. */
 export const Route = createFileRoute('/$')({
