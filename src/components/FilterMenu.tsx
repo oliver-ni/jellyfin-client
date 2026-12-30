@@ -1,5 +1,6 @@
 import * as stylex from '@stylexjs/stylex'
 import { CaretDown, Check } from '@phosphor-icons/react'
+import { useRef } from 'react'
 import {
   Button as AriaButton,
   Menu,
@@ -20,6 +21,7 @@ export interface FilterMenuProps<K extends Key> {
   options: readonly { key: K; label: string }[]
   selected: readonly K[]
   onChange: (keys: K[]) => void
+  onOpenChange: (isOpen: boolean) => void
 }
 
 /** Multi-select dropdown for a filter facet (genres, years). Shows a count badge when active. */
@@ -28,10 +30,18 @@ export function FilterMenu<K extends Key>({
   options,
   selected,
   onChange,
+  onOpenChange,
 }: FilterMenuProps<K>) {
   const active = selected.length > 0
+  const menuRef = useRef<HTMLDivElement>(null)
+  const clear = () => {
+    onChange([])
+    // The clear button is about to unmount; without focus in the menu, Escape wouldn't close it.
+    menuRef.current?.focus()
+  }
+
   return (
-    <MenuTrigger>
+    <MenuTrigger onOpenChange={onOpenChange}>
       <AriaButton
         {...stylex.props(
           focus.ring,
@@ -45,35 +55,33 @@ export function FilterMenu<K extends Key>({
         <CaretDown size={14} {...stylex.props(styles.chevron)} />
       </AriaButton>
       <DropdownPopover>
-        {options.length === 0 ? (
-          <div {...stylex.props(styles.empty)}>Nothing to filter by</div>
-        ) : (
-          <Menu
-            items={options}
-            selectionMode="multiple"
-            selectedKeys={selected}
-            onSelectionChange={(keys) => {
-              if (keys === 'all') onChange(options.map((o) => o.key))
-              else onChange([...keys] as K[])
-            }}
-            {...stylex.props(menu.list)}
-          >
-            {(opt) => (
-              <MenuItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
-                {({ isSelected }) => (
-                  <>
-                    <span {...stylex.props(menu.check)}>
-                      {isSelected && <Check size={14} weight="bold" />}
-                    </span>
-                    {opt.label}
-                  </>
-                )}
-              </MenuItem>
-            )}
-          </Menu>
-        )}
+        <Menu
+          ref={menuRef}
+          items={options}
+          renderEmptyState={() => <div {...stylex.props(styles.empty)}>Nothing to filter by</div>}
+          selectionMode="multiple"
+          selectedKeys={selected}
+          onSelectionChange={(keys) => {
+            if (keys === 'all') onChange(options.map((o) => o.key))
+            else onChange([...keys] as K[])
+          }}
+          {...stylex.props(menu.list)}
+        >
+          {(opt) => (
+            <MenuItem id={opt.key} textValue={opt.label} {...stylex.props(menu.item)}>
+              {({ isSelected }) => (
+                <>
+                  <span {...stylex.props(menu.check)}>
+                    {isSelected && <Check size={14} weight="bold" />}
+                  </span>
+                  {opt.label}
+                </>
+              )}
+            </MenuItem>
+          )}
+        </Menu>
         {active && (
-          <button type="button" onClick={() => onChange([])} {...stylex.props(styles.clear)}>
+          <button type="button" onClick={clear} {...stylex.props(styles.clear)}>
             Clear
           </button>
         )}

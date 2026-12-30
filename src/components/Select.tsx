@@ -27,6 +27,7 @@ export interface SelectProps<K extends Key> {
   value: K
   options: readonly SelectOption<K>[]
   onChange: (key: K) => void
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 // Select preserves its collection between opens, so restored focus may not scroll again.
@@ -47,6 +48,7 @@ export function Select<K extends Key>({
   value,
   options,
   onChange,
+  onOpenChange,
   ...rest
 }: SelectProps<K>) {
   return (
@@ -56,6 +58,7 @@ export function Select<K extends Key>({
       onSelectionChange={(k) => {
         if (k != null) onChange(k as K)
       }}
+      onOpenChange={onOpenChange}
       {...stylex.props(styles.root)}
     >
       <AriaButton {...stylex.props(focus.ring, glass.surface, toolbarControl.trigger)}>
