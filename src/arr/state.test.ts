@@ -13,6 +13,8 @@ import {
   showStanding,
   untrackedStanding,
   untrackedState,
+  type Standing,
+  type State,
 } from './state'
 
 const NOW = new Date('2026-12-27T00:00:00Z')
@@ -208,23 +210,57 @@ describe('downloaded', () => {
 })
 
 describe('settled', () => {
-  const skipped = { counts: count(['unmonitored']), tracked: 1, downloads: [], searches: [] }
-  const wanted = { counts: count(['missing']), tracked: 1, downloads: [], searches: [] }
+  const now = Date.parse('2026-12-27T00:00:00Z')
+  const ask = (status: 'pending' | 'approved' | 'declined', secondsAgo = 3600) => ({
+    status,
+    seasons: [],
+    updatedAt: new Date(now - secondsAgo * 1000).toISOString(),
+  })
+  const tracked = (state: State, over: Partial<Standing> = {}): Standing => ({
+    counts: count([state]),
+    tracked: 1,
+    downloads: [],
+    searches: [],
+    ...over,
+  })
+  const skipped = tracked('unmonitored')
+  const wanted = tracked('missing')
 
   it('is what Sonarr says of what it tracks', () => {
-    expect(settled(wanted, false, ['pending'])).toBe(wanted)
-    expect(settled(skipped, false, ['approved'])).toBe(skipped)
+    expect(settled(wanted, false, [ask('pending')], now)).toEqual(wanted)
+    expect(settled(skipped, false, [ask('approved')], now)).toEqual(skipped)
   })
 
   it('is requested while a skipped season waits on an admin', () => {
-    expect(leading(settled(skipped, false, ['pending']).counts)).toBe('requested')
-    expect(leading(settled(skipped, true, ['pending']).counts)).toBe('requested')
+    expect(leading(settled(skipped, false, [ask('pending')]).counts)).toBe('requested')
+    expect(leading(settled(skipped, true, [ask('pending')]).counts)).toBe('requested')
   })
 
   it('falls to Jellyfin and the requests for what Sonarr has no episodes of', () => {
-    const none = { counts: count([]), tracked: 0, downloads: [], searches: [] }
+    const none = { ...wanted, counts: count([]), tracked: 0 }
     expect(leading(settled(none, true, []).counts)).toBe('here')
-    expect(leading(settled(undefined, false, ['declined']).counts)).toBe('declined')
+    expect(leading(settled(undefined, false, [ask('declined')]).counts)).toBe('declined')
+  })
+
+  it('is at work from the request to the end of its search', () => {
+    const working = (known: Standing | undefined, secondsAgo: number) =>
+      settled(known, false, [ask('approved', secondsAgo)], now).working
+    const searched = (secondsAgo: number) =>
+      tracked('missing', { lastSearch: new Date(now - secondsAgo * 1000).toISOString() })
+    expect(working(undefined, 2)).toBe('Requested')
+    expect(working(wanted, 2)).toBe('Searching')
+    expect(working(searched(90), 60)).toBe('Searching')
+    expect(working(searched(5), 60)).toBe('Searching')
+    expect(working(searched(30), 60)).toBeUndefined()
+    expect(working(wanted, 3600)).toBeUndefined()
+    expect(settled(undefined, false, [ask('pending', 2)], now).working).toBeUndefined()
+  })
+
+  it('is being added while only the library lacks it', () => {
+    const working = (inLibrary: boolean) =>
+      settled(tracked('here'), inLibrary, [ask('approved')], now).working
+    expect(working(false)).toBe('Adding to library')
+    expect(working(true)).toBeUndefined()
   })
 })
 

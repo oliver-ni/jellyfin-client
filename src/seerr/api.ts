@@ -47,7 +47,7 @@ export interface Episode {
 
 /** Who has asked for a title, or some seasons of it, and what the admins said. */
 export interface Asked {
-  requests: { status: RequestStatus; seasons: number[] }[]
+  requests: { status: RequestStatus; seasons: number[]; updatedAt: string }[]
 }
 
 /** What it takes to tell where a title stands. */
@@ -96,6 +96,8 @@ export interface Request {
   /** A show's id in Sonarr's terms. */
   tvdbId?: number
   status: RequestStatus
+  /** When it was last asked for, approved or finished. */
+  updatedAt: string
   seasons: number[]
   requestedBy: string
 }
@@ -132,6 +134,7 @@ export class SeerrError extends Error {
 interface RawRequest {
   id: number
   status: number
+  updatedAt: string
   type: string
   media: { tmdbId: number; tvdbId?: number | null }
   seasons: { seasonNumber: number }[]
@@ -141,7 +144,7 @@ interface RawRequest {
 interface RawMediaInfo {
   status?: number
   tvdbId?: number | null
-  requests?: { status: number; seasons?: { seasonNumber: number }[] }[]
+  requests?: { status: number; updatedAt: string; seasons?: { seasonNumber: number }[] }[]
 }
 
 interface RawEpisode {
@@ -203,6 +206,7 @@ const still = (url: string | null | undefined) =>
 const toAsked = (raw: RawTitle): Asked => ({
   requests: (raw.mediaInfo?.requests ?? []).map((r) => ({
     status: REQUEST_STATUS[r.status] ?? 'pending',
+    updatedAt: r.updatedAt,
     seasons: r.seasons?.map((x) => x.seasonNumber) ?? [],
   })),
 })
@@ -312,6 +316,7 @@ export async function requests(
     tmdbId: r.media.tmdbId,
     tvdbId: r.media.tvdbId ?? undefined,
     status: REQUEST_STATUS[r.status] ?? 'pending',
+    updatedAt: r.updatedAt,
     seasons: r.seasons.map((s) => s.seasonNumber),
     requestedBy: r.requestedBy.displayName,
   }))

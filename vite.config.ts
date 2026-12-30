@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import stylex from '@stylexjs/unplugin'
 import { tanstackRouter } from '@tanstack/router-plugin/vite'
 import react from '@vitejs/plugin-react'
-import { defineConfig, loadEnv } from 'vite'
+import { defineConfig, loadEnv, type ProxyOptions } from 'vite'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as {
   version: string
@@ -18,13 +18,32 @@ const ARR_READS = {
   radarr: /^\/radarr\/api\/v3\/(movie|queue)(\?|$)/,
 }
 
-const arrProxy = (app: keyof typeof ARR_READS, target: string, key = '') => ({
+// The one command they take, sent from here so that no other can be.
+const REFRESH_DOWNLOADS = JSON.stringify({ name: 'RefreshMonitoredDownloads' })
+
+const arrProxy = (
+  app: keyof typeof ARR_READS,
+  target: string,
+  key = '',
+): Record<string, ProxyOptions> => ({
+  [`/${app}/refresh-downloads`]: {
+    target,
+    changeOrigin: true,
+    rewrite: () => '/api/v3/command',
+    headers: {
+      'X-Api-Key': key,
+      'Content-Type': 'application/json',
+      'Content-Length': `${REFRESH_DOWNLOADS.length}`,
+    },
+    bypass: (req) => (req.method === 'POST' ? undefined : false),
+    configure: (proxy) => proxy.on('proxyReq', (req) => req.write(REFRESH_DOWNLOADS)),
+  },
   [`/${app}`]: {
     target,
     changeOrigin: true,
     rewrite: (p: string) => p.slice(app.length + 1),
     headers: { 'X-Api-Key': key },
-    bypass: (req: { method?: string; url?: string }) =>
+    bypass: (req) =>
       req.method === 'GET' && ARR_READS[app].test(req.url ?? '') ? undefined : false,
   },
 })

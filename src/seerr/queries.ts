@@ -97,6 +97,8 @@ export function useSeerrSeries(tmdbId: number | null): seerr.TvDetails | null {
   const title = useQuery({
     ...seerrQueries.title('tv', tmdbId ?? 0),
     enabled: session?.state === 'signedIn' && tmdbId !== null,
+    refetchInterval: ({ state: { data } }) =>
+      data?.requests.some((r) => r.status === 'pending' || r.status === 'approved') && 15_000,
   })
   return session?.state === 'signedIn' && title.data?.type === 'tv' ? title.data : null
 }

@@ -24,6 +24,7 @@ export const chapters = (n: number) => `${n} chapter${n === 1 ? '' : 's'}`
 export function mangaProgress(m: MangaRequest) {
   if (m.chapters === 0) return null
   return {
+    active: m.queued > 0,
     faint: m.queued === 0,
     fraction: m.downloaded / m.chapters,
     label: `${m.downloaded} of ${chapters(m.chapters)}`,

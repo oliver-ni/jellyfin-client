@@ -56,7 +56,8 @@ server's settings.
 
 With Sonarr reachable too, the request pages say why a show isn't downloading (unmonitored, not
 aired, last searched, import blocked). It and Radarr are read through same-origin `/sonarr` and
-`/radarr` proxies that add the API key on the way and admit only a handful of GETs, so the keys
+`/radarr` proxies that add the API key on the way and admit only a handful of GETs and a
+`refresh-downloads` POST (it keeps download progress moving), so the keys
 never reach the browser: `SONARR_URL=https://sonarr.example.com SONARR_API_KEY=… npm run dev`, and
 `RADARR_URL` with `RADARR_API_KEY` the same way. The Docker image does the same from the same
 variables (see `docker/proxies.sh`); behind another server, copy its `/sonarr/` and `/radarr/`

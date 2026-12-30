@@ -2,18 +2,23 @@ import * as stylex from '@stylexjs/stylex'
 import { Clock } from '@phosphor-icons/react'
 import type { ReactNode } from 'react'
 import { Tab, TabList, TabPanel, Tabs } from 'react-aria-components'
-import { downloaded, leading } from '@/arr/state'
+import { downloaded, leading, stuck } from '@/arr/state'
 import type { SeasonEntry } from '@/lib/seasons'
 import { focus } from '@/theme/focus'
 import { pill } from '@/theme/pill'
+import { busy } from '@/theme/busy'
 import { colors, motion, radii, space } from '@/theme/tokens.stylex'
 import { Select } from './Select'
 
 /** What is happening to a season that isn't all here: downloading, or still waited on. */
 function Hint({ entry: { standing } }: { entry: SeasonEntry }) {
   if (!standing) return null
+  if (standing.working) return <DownloadRing label={standing.working} />
   if (standing.downloads.length) {
-    return <DownloadRing fraction={downloaded(standing.downloads)} label="Downloading" />
+    const arrived = downloaded(standing.downloads)
+    const moving = standing.downloads.some((d) => !stuck(d))
+    const fraction = moving && (arrived === 0 || arrived === 1) ? undefined : arrived
+    return <DownloadRing fraction={fraction} label="Downloading" />
   }
   const state = leading(standing.counts)
   return state === 'requested' || state === 'missing' || state === 'unaired' ? (
@@ -27,7 +32,8 @@ const RING = 2 * Math.PI * 96
 const ARROW =
   'M168.49,127.51a12,12,0,0,1,0,17l-32,32a12,12,0,0,1-17,0l-32-32a12,12,0,1,1,17-17L116,139V88a12,12,0,0,1,24,0v51l11.51-11.52A12,12,0,0,1,168.49,127.51Z'
 
-function DownloadRing({ fraction, label }: { fraction: number; label: string }) {
+/** Filled by `fraction`, or turning without one. */
+function DownloadRing({ fraction, label }: { fraction?: number; label: string }) {
   return (
     <svg
       viewBox="0 0 256 256"
@@ -39,13 +45,14 @@ function DownloadRing({ fraction, label }: { fraction: number; label: string }) 
     >
       <g fill="none" stroke="currentColor" strokeWidth={24} transform="rotate(-90 128 128)">
         <circle cx={128} cy={128} r={96} opacity={0.3} />
-        {fraction > 0 && (
+        {fraction !== 0 && (
           <circle
             cx={128}
             cy={128}
             r={96}
             strokeLinecap="round"
-            strokeDasharray={`${fraction * RING} ${RING}`}
+            {...stylex.props(fraction === undefined ? busy.spin : busy.glide)}
+            strokeDasharray={`${(fraction ?? 0.25) * RING} ${RING}`}
           />
         )}
       </g>

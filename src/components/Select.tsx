@@ -5,13 +5,13 @@ import {
   Select as AriaSelect,
   ListBox,
   ListBoxItem,
-  Popover,
   SelectValue,
   type Key,
 } from 'react-aria-components'
 import { colors, space } from '@/theme/tokens.stylex'
 import { focus } from '@/theme/focus'
-import { glass, overlay } from '@/theme/glass'
+import { DropdownPopover } from '@/components/DropdownPopover'
+import { glass } from '@/theme/glass'
 import { menu } from '@/theme/menu'
 import { toolbarControl } from '@/theme/toolbar'
 
@@ -27,6 +27,7 @@ export interface SelectProps<K extends Key> {
   value: K
   options: readonly SelectOption<K>[]
   onChange: (key: K) => void
+  onOpenChange?: (isOpen: boolean) => void
 }
 
 // Select preserves its collection between opens, so restored focus may not scroll again.
@@ -47,6 +48,7 @@ export function Select<K extends Key>({
   value,
   options,
   onChange,
+  onOpenChange,
   ...rest
 }: SelectProps<K>) {
   return (
@@ -56,6 +58,7 @@ export function Select<K extends Key>({
       onSelectionChange={(k) => {
         if (k != null) onChange(k as K)
       }}
+      onOpenChange={onOpenChange}
       {...stylex.props(styles.root)}
     >
       <AriaButton {...stylex.props(focus.ring, glass.surface, toolbarControl.trigger)}>
@@ -63,12 +66,7 @@ export function Select<K extends Key>({
         <SelectValue {...stylex.props(styles.value)} />
         <CaretDown size={14} {...stylex.props(styles.chevron)} />
       </AriaButton>
-      <Popover
-        placement="bottom start"
-        offset={6}
-        maxHeight={360}
-        {...stylex.props(glass.panel, overlay.popover, menu.popover, styles.popover)}
-      >
+      <DropdownPopover style={styles.popover}>
         <ListBox
           ref={revealInitialOption}
           items={options}
@@ -87,7 +85,7 @@ export function Select<K extends Key>({
             </ListBoxItem>
           )}
         </ListBox>
-      </Popover>
+      </DropdownPopover>
     </AriaSelect>
   )
 }

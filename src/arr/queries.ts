@@ -1,13 +1,24 @@
 import { queryOptions, useQueries, useQuery } from '@tanstack/react-query'
-import { radarr, seriesFor, sonarr } from './api'
+import {
+  radarr,
+  refreshDownloads,
+  seriesFor,
+  sonarr,
+  type App,
+  type QueueItem,
+  type Series,
+} from './api'
 import { showSources } from './sources'
 import {
+  askedAt,
   byProgress,
   movieDownloads,
   movieStanding,
   settled,
   showDownloads,
   showStanding,
+  stuck,
+  unsearched,
   type Download,
   type Standing,
 } from './state'
@@ -15,6 +26,29 @@ import { absoluteNumbers, isContinuousAnime } from '@/lib/episode-numbering'
 import { requestReasonsQuery } from '@/lib/request-reasons'
 import type { MediaType, Requested } from '@/seerr/api'
 import { useSeerr } from '@/seerr/queries'
+
+const downloading = (queue?: QueueItem[]) => !!queue?.some((d) => d.sizeleft > 0)
+
+// Kept fresh while on screen, and quicker while there is progress to show or a download is `due`.
+const queueQuery = (app: App, read: () => Promise<QueueItem[]>, due = false) =>
+  queryOptions({
+    queryKey: [app, 'queue'],
+    queryFn: async ({ client, queryKey }) => {
+      const before = client.getQueryData<QueueItem[]>(queryKey)
+      if (downloading(before)) await refreshDownloads(app)
+      const queue = await read()
+      // What has left the queue is on disk, so the lists say so before the download goes.
+      if (before?.some((d) => !queue.some((q) => q.id === d.id))) {
+        await client.invalidateQueries({
+          predicate: (q) => q.queryKey[0] === app && q.queryKey[1] !== 'queue',
+        })
+      }
+      return queue
+    },
+    staleTime: 15_000,
+    refetchInterval: ({ state: { data } }) =>
+      due || data?.some((d) => !stuck(d)) ? 3_000 : 15_000,
+  })
 
 // The lists double as the check for whether the app is there at all, so they are not retried.
 export const arrQueries = {
@@ -43,14 +77,7 @@ export const arrQueries = {
       },
       staleTime: 60_000,
     }),
-  // Kept fresh while on screen so download progress moves.
-  sonarrQueue: () =>
-    queryOptions({
-      queryKey: ['sonarr', 'queue'],
-      queryFn: sonarr.queue,
-      staleTime: 15_000,
-      refetchInterval: 15_000,
-    }),
+  sonarrQueue: (due?: boolean) => queueQuery('sonarr', sonarr.queue, due),
   movies: () =>
     queryOptions({
       queryKey: ['radarr', 'movies'],
@@ -58,13 +85,7 @@ export const arrQueries = {
       staleTime: 60_000,
       retry: false,
     }),
-  radarrQueue: () =>
-    queryOptions({
-      queryKey: ['radarr', 'queue'],
-      queryFn: radarr.queue,
-      staleTime: 15_000,
-      refetchInterval: 15_000,
-    }),
+  radarrQueue: (due?: boolean) => queueQuery('radarr', radarr.queue, due),
 }
 
 /**
@@ -87,18 +108,63 @@ export function useAbsoluteNumbers(tvdbId: number): Map<string, number> | null {
 export function useStandings(titles: Requested[]) {
   const on = useSeerr()?.state === 'signedIn'
   const lists = (type: MediaType) => on && titles.some((t) => t.type === type)
-  const series = useQuery({ ...arrQueries.series(), enabled: lists('tv') })
-  const movies = useQuery({ ...arrQueries.movies(), enabled: lists('movie') })
+  // Those just asked for, whose rows and searches are seconds away.
+  const due = titles.flatMap((t) => {
+    const at = askedAt(t.requests)
+    return at === undefined ? [] : [{ t, at }]
+  })
+  const series = useQuery({
+    ...arrQueries.series(),
+    enabled: lists('tv'),
+    refetchInterval: ({ state: { data } }) =>
+      due.some(({ t }) => t.type === 'tv' && !seriesFor(data, t)) && 3_000,
+  })
+  const movies = useQuery({
+    ...arrQueries.movies(),
+    enabled: lists('movie'),
+    refetchInterval: ({ state: { data } }) =>
+      due.some(({ t, at }) => {
+        const movie = data?.find((m) => m.tmdbId === t.tmdbId)
+        return (
+          t.type === 'movie' && (!movie || (!movie.hasFile && unsearched(movie.lastSearchTime, at)))
+        )
+      }) && 3_000,
+  })
   const showOf = (t: Requested) => (t.type === 'tv' ? seriesFor(series.data, t) : undefined)
   const movieOf = (t: Requested) =>
     t.type === 'movie' ? movies.data?.find((m) => m.tmdbId === t.tmdbId) : undefined
   const shows = on ? titles.flatMap((t) => showOf(t) ?? []) : []
-  const episodes = useQueries({ queries: shows.map((s) => arrQueries.episodes(s.id)) })
-  const sonarrQueue = useQuery({ ...arrQueries.sonarrQueue(), enabled: shows.length > 0 })
-  const radarrQueue = useQuery({ ...arrQueries.radarrQueue(), enabled: on && titles.some(movieOf) })
+  const dueOf = (s: Series) => due.find(({ t }) => showOf(t) === s)
+  const sonarrQueue = useQuery({
+    ...arrQueries.sonarrQueue(due.some(({ t }) => t.type === 'tv')),
+    enabled: lists('tv'),
+  })
+  const radarrQueue = useQuery({
+    ...arrQueries.radarrQueue(due.some(({ t }) => t.type === 'movie')),
+    enabled: lists('movie'),
+  })
+  const episodes = useQueries({
+    queries: shows.map((s) => ({
+      ...arrQueries.episodes(s.id),
+      refetchInterval: () => {
+        if (dueOf(s)) return 3_000
+        // A pack's episodes can land one by one while the rest downloads.
+        return sonarrQueue.data?.some((q) => q.seriesId === s.id) ? 15_000 : false
+      },
+    })),
+  })
   const searches = useQuery({ ...requestReasonsQuery(), enabled: on }).data ?? []
-  const answers = [series, movies, sonarrQueue, radarrQueue, ...episodes]
+  // A show that was only just added stands as requested until its episodes are read.
+  const answers = [
+    series,
+    movies,
+    sonarrQueue,
+    radarrQueue,
+    ...episodes.filter((_, i) => !dueOf(shows[i])),
+  ]
   if (!on || answers.some((q) => q.isEnabled && q.isPending)) return undefined
+  // Reading when the queues were last polled redraws with every poll, so a search ends on screen too.
+  const polled = Math.max(sonarrQueue.dataUpdatedAt, radarrQueue.dataUpdatedAt)
   return (title: Requested, inLibrary: boolean, seasons: number[] = []): Standing => {
     const show = showOf(title)
     const movie = movieOf(title)
@@ -114,11 +180,7 @@ export function useStandings(titles: Requested[]) {
     const asked = title.requests.filter(
       (r) => !seasons.length || r.seasons.some((n) => seasons.includes(n)),
     )
-    return settled(
-      known,
-      inLibrary,
-      asked.map((r) => r.status),
-    )
+    return settled(known, inLibrary, asked, Math.max(Date.now(), polled))
   }
 }
 

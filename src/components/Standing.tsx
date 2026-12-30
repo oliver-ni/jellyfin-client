@@ -1,10 +1,11 @@
 import * as stylex from '@stylexjs/stylex'
 import { useRef, type ReactNode, type Ref } from 'react'
 import type { QueueItem } from '@/arr/api'
-import { downloaded, leading, type Standing as StandingValue } from '@/arr/state'
+import { downloaded, leading, stuck, type Standing as StandingValue } from '@/arr/state'
 import { episodes, formatDate, timeAgo, timeLeft } from '@/lib/format'
 import { markDownloading, outcome } from '@/lib/request-reasons'
-import { colors, motion, radii, space } from '@/theme/tokens.stylex'
+import { colors, space } from '@/theme/tokens.stylex'
+import { Progress } from './Progress'
 import { Reason } from './Reason'
 
 const downloadText = (downloads: QueueItem[], n: number) => {
@@ -19,6 +20,7 @@ const downloadText = (downloads: QueueItem[], n: number) => {
 
 /** What is happening to whatever isn't here, in a line; `null` when all of it is. */
 function text(s: StandingValue): string | null {
+  if (s.working) return s.working
   switch (leading(s.counts)) {
     case 'downloading':
       return downloadText(s.downloads, s.counts.downloading)
@@ -41,7 +43,8 @@ function text(s: StandingValue): string | null {
 /**
  * Where something stands, drawn the same wherever it shows: a line, under how much is here when
  * part of it is, over a bar while there is a part or a download to measure. The bar is how much of
- * the downloads has arrived while there are any, and otherwise, faint, how much is here.
+ * the downloads has arrived while there are any, and otherwise, faint, how much is here. Work with
+ * nothing to measure it by slides along it.
  */
 export function Standing({
   standing: s,
@@ -56,16 +59,20 @@ export function Standing({
   const line = text(s)
   if (!line) return null
   const searches = s.searches.length ? markDownloading(s.searches, s.downloads) : undefined
-  const { here } = s.counts
+  // With all of it here, what's left is the library noticing.
+  const here = s.working === 'Adding to library' ? 0 : s.counts.here
   const moving = s.downloads.length > 0
   const status = <Reason text={line} searches={searches} anchor={root} />
-  if (!here && !moving) return <Reason text={line} searches={searches} />
+  if (!here && !moving && !s.working) return <Reason text={line} searches={searches} />
   const arrived = downloaded(s.downloads)
-  const progress = moving
-    ? [`${Math.round(arrived * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
-        .filter(Boolean)
-        .join(' · ')
-    : null
+  const active = s.downloads.some((d) => !stuck(d))
+  const unmeasured = s.working ?? (active && (arrived === 0 || arrived === 1))
+  const progress =
+    moving && !unmeasured
+      ? [`${Math.round(arrived * 100)}%`, timeLeft(s.downloads.map((d) => d.timeleft))]
+          .filter(Boolean)
+          .join(' · ')
+      : null
   return (
     <ProgressLine
       ref={root}
@@ -77,7 +84,8 @@ export function Standing({
           {progress}
         </>
       }
-      fraction={moving ? arrived : here / s.tracked}
+      fraction={unmeasured ? undefined : moving ? arrived : here / s.tracked}
+      active={active}
       faint={!moving}
       size={size}
       style={style}
@@ -90,6 +98,7 @@ export function ProgressLine({
   label,
   detail,
   fraction,
+  active,
   faint,
   size,
   style,
@@ -97,7 +106,8 @@ export function ProgressLine({
 }: {
   label: ReactNode
   detail?: ReactNode
-  fraction: number
+  fraction?: number
+  active?: boolean
   faint?: boolean
   size?: 'lg'
   style?: stylex.StyleXStyles
@@ -107,12 +117,7 @@ export function ProgressLine({
     <span ref={ref} {...stylex.props(styles.root, size === 'lg' && styles.lg, style)}>
       <span>{label}</span>
       <span {...stylex.props(styles.detail)}>{detail}</span>
-      <span {...stylex.props(styles.track)}>
-        <span
-          {...stylex.props(styles.bar, faint && styles.faint)}
-          style={{ width: `${fraction * 100}%` }}
-        />
-      </span>
+      <Progress value={fraction} active={active} tone={faint ? 'faint' : undefined} />
     </span>
   )
 }
@@ -143,25 +148,5 @@ const styles = stylex.create({
   },
   detail: {
     marginBottom: space.xs,
-  },
-  track: {
-    display: 'flex',
-    width: '100%',
-    height: 3,
-    borderRadius: radii.full,
-    backgroundColor: colors.surfaceHover,
-    overflow: 'hidden',
-  },
-  bar: {
-    display: 'block',
-    height: '100%',
-    flexShrink: 0,
-    backgroundColor: colors.progress,
-    transitionProperty: 'width',
-    transitionDuration: motion.slow,
-    transitionTimingFunction: motion.ease,
-  },
-  faint: {
-    opacity: 0.35,
   },
 })
