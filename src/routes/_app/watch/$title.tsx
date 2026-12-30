@@ -24,7 +24,7 @@ import { itemLink } from '@/lib/item-link'
 import { itemFacts } from '@/lib/facts'
 import { fadeUp, stagger } from '@/lib/motion'
 import { queries } from '@/lib/queries'
-import { defaultSeason, seasonEntries, type SeasonEntry } from '@/lib/seasons'
+import { catchUp, defaultSeason, seasonEntries, type SeasonEntry } from '@/lib/seasons'
 import { useRequiredSession } from '@/lib/session'
 import { MissingSeason } from '@/seerr/MissingSeason'
 import { useSeerrSeries } from '@/seerr/queries'
@@ -156,8 +156,15 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
   const [navigated, setNavigated] = useState(false)
   if (!navigated && search !== arrival) setNavigated(true)
   const navigate = useNavigate()
-  const seasons = useQuery(queries.seasons(userId, series.Id ?? ''))
   const title = useSeerrSeries(Number(series.ProviderIds?.Tmdb) || null)
+  const standings = useStandings(title ? [title] : [])
+  const seasons = useQuery({
+    ...queries.seasons(userId, series.Id ?? ''),
+    refetchInterval: ({ state: { data } }) =>
+      seasonEntries(data?.Items ?? [], title, standings).some((e) =>
+        catchUp(e.expected, e.item?.ChildCount ?? 0),
+      ) && 5_000,
+  })
   const numbers = useAbsoluteNumbers(Number(series.ProviderIds?.Tvdb))
   const go = useCallback(
     (search: ItemSearch) =>
@@ -169,7 +176,6 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
       }),
     [navigate, series],
   )
-  const standings = useStandings(title ? [title] : [])
   const entries = seasonEntries(seasons.data?.Items ?? [], title, standings)
   const active = defaultSeason(entries, selected)
 
@@ -208,6 +214,7 @@ function SeriesSeasons({ series, userId }: { series: BaseItemDto; userId: string
                 <Episodes
                   userId={userId}
                   season={entry.item}
+                  expected={entry.expected}
                   expanded={episode}
                   expandedSeason={selected}
                   revealOnMount={navigated}
@@ -240,7 +247,16 @@ function AllSeasons({
   absoluteNumbers: Map<string, number> | null
   onNavigate: (search: ItemSearch) => void
 }) {
-  const episodes = useQuery(queries.episodes(userId, seriesId))
+  const episodes = useQuery({
+    ...queries.episodes(userId, seriesId),
+    refetchInterval: ({ state: { data } }) =>
+      entries.some((e) =>
+        catchUp(
+          e.expected,
+          data?.Items?.filter((i) => i.ParentIndexNumber === e.number).length ?? 0,
+        ),
+      ) && 5_000,
+  })
   const list = episodes.data?.Items ?? []
   // Stable, so that opening an episode doesn't render every tile again.
   const select = useCallback(
@@ -279,6 +295,7 @@ function AllSeasons({
 function Episodes({
   userId,
   season,
+  expected,
   expanded,
   expandedSeason,
   revealOnMount,
@@ -286,6 +303,7 @@ function Episodes({
 }: {
   userId: string
   season: BaseItemDto
+  expected?: number
   expanded?: number
   expandedSeason?: number
   revealOnMount: boolean
@@ -295,6 +313,7 @@ function Episodes({
   const episodes = useQuery({
     ...queries.episodes(userId, season.SeriesId ?? '', season.Id ?? ''),
     placeholderData: keepPreviousData,
+    refetchInterval: ({ state: { data } }) => catchUp(expected, data?.Items?.length ?? 0),
   })
   const shown = useSettled(season.Id, !episodes.isPlaceholderData)
   const list = episodes.data?.Items ?? []

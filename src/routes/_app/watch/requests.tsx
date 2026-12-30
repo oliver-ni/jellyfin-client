@@ -64,13 +64,18 @@ function RequestList({ user }: { user: SeerrUser }) {
       byKey: new Map(results.flatMap((t) => (t.data ? [[titleKey(t.data), t.data] as const] : []))),
     }),
   })
+  const standings = useStandings(shown)
   // Checked as often as Sonarr and Radarr, so a film that just arrived opens to play.
   const library = useQuery({
     ...queries.titleIds(userId),
     staleTime: 60_000,
-    refetchInterval: 60_000,
+    refetchInterval: ({ state: { data } }) =>
+      shown.some(
+        (r) => standings?.(r, !!itemFor(data, r), r.seasons).working === 'Adding to library',
+      )
+        ? 5_000
+        : 60_000,
   })
-  const standings = useStandings(shown)
   // Seerr hands requests back in the chosen order, which holds within each group.
   const entries = shown.flatMap((r) => {
     const title = titles.byKey.get(titleKey(r))
@@ -79,7 +84,8 @@ function RequestList({ user }: { user: SeerrUser }) {
     if (!standing) return []
     const link = item?.Id ? titleLink(item.Id, title?.name) : requestLink(r)
     const name = title?.name ?? 'Unknown title'
-    const group = leading(standing.counts) ?? 'absent'
+    const adding = standing.working === 'Adding to library'
+    const group = adding ? 'downloading' : (leading(standing.counts) ?? 'absent')
     const content =
       group === 'here' ? (
         <Card

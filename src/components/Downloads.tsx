@@ -7,8 +7,10 @@ import { downloaded, stuck, type Download } from '@/arr/state'
 import { timeLeft } from '@/lib/format'
 import { focus } from '@/theme/focus'
 import { glass, overlay } from '@/theme/glass'
+import { busy } from '@/theme/busy'
 import { heading } from '@/theme/text'
 import { colors, motion, radii, sizes, space } from '@/theme/tokens.stylex'
+import { Progress } from './Progress'
 
 const STATUS: Record<string, string> = {
   importPending: 'Importing',
@@ -27,6 +29,7 @@ const gigabytes = (bytes: number) => (bytes / 1e9).toFixed(1)
 function Row({ download, titled }: { download: Download; titled: boolean }) {
   const { item, title, part, detail } = download
   const arrived = downloaded([item])
+  const active = !stuck(item)
   const [name, rest] = titled ? [title, part] : [part ?? title, detail]
   return (
     <li title={item.title} {...stylex.props(styles.row)}>
@@ -35,14 +38,13 @@ function Row({ download, titled }: { download: Download; titled: boolean }) {
           {name}
           {rest && <span {...stylex.props(styles.muted)}> {rest}</span>}
         </span>
-        <span>{Math.round(arrived * 100)}%</span>
+        {arrived < 1 && <span>{Math.round(arrived * 100)}%</span>}
       </span>
-      <span {...stylex.props(styles.track)}>
-        <span
-          {...stylex.props(styles.bar, stuck(item) && styles.stuckBar)}
-          style={{ width: `${arrived * 100}%` }}
-        />
-      </span>
+      <Progress
+        value={active && (arrived === 0 || arrived === 1) ? undefined : arrived}
+        active={active}
+        tone={active ? undefined : 'danger'}
+      />
       <span {...stylex.props(styles.line, styles.small)}>
         <span {...stylex.props(stuck(item) && styles.stuck)}>{status(item)}</span>
         <span>
@@ -79,13 +81,19 @@ export function DownloadsButton({ show }: { show?: { tvdbId?: number; tmdbId: nu
   const downloads = useDownloads(show)
   if (downloads.length === 0) return null
   const arrived = downloaded(downloads.map((d) => d.item))
+  const active = downloads.some((d) => !stuck(d.item))
+  const unmeasured = active && (arrived === 0 || arrived === 1)
   return (
     <DialogTrigger>
       <Button
         aria-label={show ? 'Downloads' : 'All downloads'}
         {...stylex.props(focus.ring, styles.button, show ? styles.onHero : glass.surface)}
       >
-        <svg viewBox="0 0 40 40" aria-hidden {...stylex.props(styles.ring)}>
+        <svg
+          viewBox="0 0 40 40"
+          aria-hidden
+          {...stylex.props(styles.ring, unmeasured && busy.spin)}
+        >
           <circle
             cx={20}
             cy={20}
@@ -93,10 +101,11 @@ export function DownloadsButton({ show }: { show?: { tvdbId?: number; tmdbId: nu
             fill="none"
             stroke="currentColor"
             strokeWidth={2.5}
-            strokeDasharray={`${arrived * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+            {...stylex.props(!unmeasured && busy.glide)}
+            strokeDasharray={`${(unmeasured ? 0.25 : arrived) * CIRCUMFERENCE} ${CIRCUMFERENCE}`}
           />
         </svg>
-        <ArrowDown size={show ? 18 : 16} weight="bold" />
+        <ArrowDown size={show ? 18 : 16} weight="bold" {...stylex.props(active && busy.pulse)} />
       </Button>
       <Popover
         placement={show ? 'bottom start' : 'bottom end'}
@@ -151,23 +160,6 @@ const styles = stylex.create({
   },
   stuck: {
     color: colors.danger,
-  },
-  track: {
-    height: 3,
-    borderRadius: radii.full,
-    backgroundColor: colors.surfaceHover,
-    overflow: 'hidden',
-  },
-  bar: {
-    display: 'block',
-    height: '100%',
-    backgroundColor: colors.progress,
-    transitionProperty: 'width',
-    transitionDuration: motion.slow,
-    transitionTimingFunction: motion.ease,
-  },
-  stuckBar: {
-    backgroundColor: colors.danger,
   },
   button: {
     position: 'relative',
